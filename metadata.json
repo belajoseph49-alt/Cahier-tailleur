@@ -1,0 +1,6 @@
+{
+  "name": "Cahier du tailleur",
+  "description": "Cahier de commandes pour tailleurs et couturières : clients, mesures, acomptes, paiements, dates de livraison et rappels WhatsApp en français, anglais, arabe et fulfulde.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
