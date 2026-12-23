@@ -2,21 +2,32 @@ import { useEffect, useState } from 'react';
 import { Check, Copy, MessageCircle, Printer, X } from 'lucide-react';
 import {
   buildReceiptMessage,
+  buildReminderMessage,
   buildWhatsAppUrl,
+  formatDateDisplay,
   formatMoney,
+  isSafeImageDataUrl,
   t,
+  type AtelierProfile,
   type Lang,
   type TailorOrder,
 } from '../utils/tailor';
 
 interface ReceiptModalProps {
   order: TailorOrder | null;
-  atelier: string;
+  atelierProfile: AtelierProfile;
   lang: Lang;
+  todayISO: string;
   onClose: () => void;
 }
 
-export function ReceiptModal({ order, atelier, lang, onClose }: ReceiptModalProps) {
+export function ReceiptModal({
+  order,
+  atelierProfile,
+  lang,
+  todayISO,
+  onClose,
+}: ReceiptModalProps) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -35,9 +46,18 @@ export function ReceiptModal({ order, atelier, lang, onClose }: ReceiptModalProp
   if (!order) return null;
 
   const todayDisplay = new Date().toLocaleDateString('fr-FR');
-  const receiptText = buildReceiptMessage(order, atelier, lang, todayDisplay);
-  const waUrl = buildWhatsAppUrl(order.tel, receiptText);
+  const receiptText = buildReceiptMessage(order, atelierProfile, lang, todayDisplay);
+  const reminderText = buildReminderMessage(order, atelierProfile, lang, todayISO);
+  const waReceiptUrl = buildWhatsAppUrl(order.tel, receiptText);
+  const waReminderUrl = buildWhatsAppUrl(order.tel, reminderText);
   const balance = Math.max(0, order.prix - order.paye);
+  const isOverdue = !order.livre && order.date < todayISO;
+  const hasLogo = isSafeImageDataUrl(atelierProfile.logo);
+  const hasFooterContacts = Boolean(
+    atelierProfile.phone?.trim() ||
+      atelierProfile.email?.trim() ||
+      atelierProfile.address?.trim(),
+  );
 
   const handleCopy = async () => {
     try {
@@ -51,7 +71,7 @@ export function ReceiptModal({ order, atelier, lang, onClose }: ReceiptModalProp
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0c1d29]/55 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0c1d29]/55 backdrop-blur-xs p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="receipt-modal-title"
@@ -61,11 +81,11 @@ export function ReceiptModal({ order, atelier, lang, onClose }: ReceiptModalProp
     >
       <div
         id="printable-receipt"
-        className="w-full max-w-md bg-white dark:bg-[#132b3b] text-[#0f2d42] dark:text-[#e6f4fc] rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] shadow-2xl overflow-hidden"
+        className="w-full max-w-md bg-white dark:bg-[#132b3b] text-[#0f2d42] dark:text-[#e6f4fc] rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] shadow-2xl overflow-hidden my-auto"
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-[#d9e6f0] dark:border-[#24445a] no-print">
           <h2 id="receipt-modal-title" className="text-lg font-bold">
-            {t(lang, 'Reçu')}
+            {t(lang, 'Facture / Reçu')}
           </h2>
           <button
             type="button"
@@ -78,12 +98,23 @@ export function ReceiptModal({ order, atelier, lang, onClose }: ReceiptModalProp
         </div>
 
         <div className="p-6 space-y-5">
-          <div className="text-center border-b border-dashed border-[#c9dceb] dark:border-[#2e526b] pb-4">
+          {/* Branded Invoice Header (Logo + Workshop Name) */}
+          <div className="text-center border-b border-dashed border-[#c9dceb] dark:border-[#2e526b] pb-4 space-y-2">
+            {hasLogo && (
+              <div className="flex justify-center">
+                <img
+                  src={atelierProfile.logo}
+                  alt={atelierProfile.name || t(lang, 'Cahier du tailleur')}
+                  className="h-16 w-16 rounded-xl object-contain border border-[#dce8f1] dark:border-[#2a4a60] bg-white p-1"
+                />
+              </div>
+            )}
             <p className="text-xl font-bold font-display">
-              {atelier.trim() || t(lang, 'Cahier du tailleur')}
+              {atelierProfile.name.trim() || t(lang, 'Cahier du tailleur')}
             </p>
-            <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2] mt-1">
-              {t(lang, 'Reçu')} · <span className="font-mono-num ltr-num">{todayDisplay}</span>
+            <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2]">
+              {t(lang, 'Facture / Reçu')} ·{' '}
+              <span className="font-mono-num ltr-num">{todayDisplay}</span>
             </p>
           </div>
 
@@ -92,10 +123,28 @@ export function ReceiptModal({ order, atelier, lang, onClose }: ReceiptModalProp
               <span className="text-[#4b677d] dark:text-[#9dbdd2]">{t(lang, 'Client')}</span>
               <span className="font-semibold text-end">{order.nom}</span>
             </div>
+            {order.tel && (
+              <div className="flex justify-between gap-4">
+                <span className="text-[#4b677d] dark:text-[#9dbdd2]">{t(lang, 'Téléphone')}</span>
+                <span className="font-mono-num ltr-num text-end">{order.tel}</span>
+              </div>
+            )}
             <div className="flex justify-between gap-4">
               <span className="text-[#4b677d] dark:text-[#9dbdd2]">{t(lang, 'Vêtement')}</span>
               <span className="font-medium text-end">{order.habit}</span>
             </div>
+            {!order.livre && order.date && (
+              <div className="flex justify-between gap-4">
+                <span className="text-[#4b677d] dark:text-[#9dbdd2]">{t(lang, 'À livrer le')}</span>
+                <span
+                  className={`font-mono-num ltr-num font-medium text-end ${
+                    isOverdue ? 'text-[#b42318] dark:text-[#ff9d9d]' : ''
+                  }`}
+                >
+                  {formatDateDisplay(order.date)}
+                </span>
+              </div>
+            )}
             <div className="flex justify-between gap-4 pt-2 border-t border-[#e5eff6] dark:border-[#1f3c50]">
               <span className="text-[#4b677d] dark:text-[#9dbdd2]">{t(lang, 'Prix')}</span>
               <span className="font-mono-num font-medium ltr-num">{formatMoney(order.prix)}</span>
@@ -120,21 +169,47 @@ export function ReceiptModal({ order, atelier, lang, onClose }: ReceiptModalProp
             </div>
           </div>
 
-          <p className="text-center text-sm text-[#4b677d] dark:text-[#9dbdd2]">
-            {t(lang, 'Merci')}
-          </p>
+          <div className="pt-3 border-t border-dashed border-[#c9dceb] dark:border-[#2e526b] text-center space-y-1">
+            <p className="text-sm font-medium text-[#0f2d42] dark:text-[#e6f4fc]">
+              {t(lang, 'Merci')}
+            </p>
+            {hasFooterContacts && (
+              <div className="pt-1 text-xs text-[#4b677d] dark:text-[#9dbdd2] space-y-0.5">
+                {atelierProfile.phone?.trim() && (
+                  <p>
+                    <span className="font-mono-num ltr-num">{atelierProfile.phone.trim()}</span>
+                  </p>
+                )}
+                {atelierProfile.email?.trim() && (
+                  <p className="break-all">{atelierProfile.email.trim()}</p>
+                )}
+                {atelierProfile.address?.trim() && <p>{atelierProfile.address.trim()}</p>}
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="px-5 py-4 bg-[#f4f8fb] dark:bg-[#0e2230] border-t border-[#d9e6f0] dark:border-[#24445a] flex flex-wrap gap-2 no-print">
-          {waUrl && (
+          {waReceiptUrl && (
             <a
-              href={waUrl}
+              href={waReceiptUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="flex-1 min-h-[44px] px-4 py-2 rounded-xl bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:text-[#08202f] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
             >
-              <MessageCircle className="w-4 h-4" />
+              <MessageCircle className="w-4 h-4 shrink-0" />
               <span>{t(lang, 'Envoyer le reçu')}</span>
+            </a>
+          )}
+          {waReminderUrl && balance > 0 && (
+            <a
+              href={waReminderUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-[44px] px-4 py-2 rounded-xl border border-[#b9d9ea] dark:border-[#2f5b77] bg-white dark:bg-[#132b3b] text-sm font-semibold text-[#0b6fa8] dark:text-[#7cc9f2] hover:bg-[#eef7fd] dark:hover:bg-[#1b3a4e] flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
+            >
+              <MessageCircle className="w-4 h-4 shrink-0" />
+              <span>{t(lang, 'Rappel WhatsApp')}</span>
             </a>
           )}
           <button

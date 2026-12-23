@@ -2,21 +2,34 @@ import 'dotenv/config';
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { requireAuth, type AuthRequest } from './src/middleware/auth.ts';
 import {
+  isAdminUser,
+  requireAdmin,
+  requireAuth,
+  type AuthRequest,
+} from './src/middleware/auth.ts';
+import {
+  adminExtendUserSubscription,
   createOrderForUid,
   deleteOrderForUid,
+  getAdminOverview,
   getAtelierDataForUid,
   importOrdersForUid,
+  isUserAccessAllowed,
   recordPaymentForUid,
+  recordSubscriptionPaymentForUid,
   setOrderDeliveredForUid,
   updateOrderForUid,
   updateUserSettings,
 } from './src/db/atelier.ts';
 import {
+  isSafeImageDataUrl,
   isValidLang,
+  isValidPaymentMethodId,
+  isValidPlanId,
   parseBackupJson,
   validateOrderInput,
+  validateSubscriptionPhone,
 } from './src/utils/tailor.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -25,9 +38,8 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = Number(process.env['PORT'] || 3000);
 
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({ limit: '4mb' }));
 
-// Health endpoint (does not probe DB at startup)
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true });
 });
@@ -38,7 +50,7 @@ app.get('/api/atelier', requireAuth, async (req: AuthRequest, res) => {
       req.user!.uid,
       req.user!.email ?? '',
     );
-    res.json(data);
+    res.json({ ...data, isAdmin: isAdminUser(req.user) });
   } catch (error) {
     console.error('GET /api/atelier failed:', error);
     res.status(500).json({ error: 'Impossible de charger vos commandes.' });
@@ -49,11 +61,26 @@ app.put('/api/settings', requireAuth, async (req: AuthRequest, res) => {
   try {
     const body = req.body ?? {};
     const atelier = typeof body.atelier === 'string' ? body.atelier : undefined;
+    const atelierLogo =
+      typeof body.atelierLogo === 'string' ? body.atelierLogo : undefined;
+    const atelierPhone =
+      typeof body.atelierPhone === 'string' ? body.atelierPhone : undefined;
+    const atelierEmail =
+      typeof body.atelierEmail === 'string' ? body.atelierEmail : undefined;
+    const atelierAddress =
+      typeof body.atelierAddress === 'string' ? body.atelierAddress : undefined;
     const lang = isValidLang(body.lang) ? body.lang : undefined;
     const updated = await updateUserSettings(
       req.user!.uid,
       req.user!.email ?? '',
-      { atelier, lang },
+      {
+        atelier,
+        atelierLogo,
+        atelierPhone,
+        atelierEmail,
+        atelierAddress,
+        lang,
+      },
     );
     res.json(updated);
   } catch (error) {
@@ -62,9 +89,97 @@ app.put('/api/settings', requireAuth, async (req: AuthRequest, res) => {
   }
 });
 
+app.get('/api/admin/overview', requireAuth, requireAdmin, async (_req, res) => {
+  try {
+    const overview = await getAdminOverview();
+    res.json(overview);
+  } catch (error) {
+    console.error('GET /api/admin/overview failed:', error);
+    res.status(500).json({ error: 'Impossible de charger le tableau de bord.' });
+  }
+});
+
+app.patch(
+  '/api/admin/users/:id/subscription',
+  requireAuth,
+  requireAdmin,
+  async (req, res) => {
+    const targetId = Number(req.params.id);
+    if (!Number.isInteger(targetId) || targetId <= 0) {
+      res.status(400).json({ error: 'Identifiant invalide.' });
+      return;
+    }
+    const action = req.body?.action;
+    if (action !== 'trial_reset' && !isValidPlanId(action)) {
+      res.status(400).json({ error: 'Action invalide.' });
+      return;
+    }
+    try {
+      const updated = await adminExtendUserSubscription(targetId, action);
+      if (!updated) {
+        res.status(404).json({ error: 'Atelier introuvable.' });
+        return;
+      }
+      const overview = await getAdminOverview();
+      res.json(overview);
+    } catch (error) {
+      console.error('PATCH /api/admin/users/:id/subscription failed:', error);
+      res.status(500).json({ error: 'Impossible de mettre à jour l’abonnement.' });
+    }
+  },
+);
+
+app.post('/api/subscription/pay', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const body = req.body ?? {};
+    const planId = body.plan;
+    const methodId = body.method;
+    const phone = typeof body.phone === 'string' ? body.phone : '';
+
+    if (!isValidPlanId(planId)) {
+      res.status(400).json({ error: 'Formule d’abonnement invalide.' });
+      return;
+    }
+    if (!isValidPaymentMethodId(methodId)) {
+      res.status(400).json({ error: 'Moyen de paiement invalide.' });
+      return;
+    }
+    const phoneErr = validateSubscriptionPhone(methodId, phone, 'fr');
+    if (phoneErr) {
+      res.status(400).json({ error: phoneErr });
+      return;
+    }
+
+    const result = await recordSubscriptionPaymentForUid(
+      req.user!.uid,
+      req.user!.email ?? '',
+      planId,
+      methodId,
+      phone,
+    );
+    res.status(201).json(result);
+  } catch (error) {
+    console.error('POST /api/subscription/pay failed:', error);
+    res.status(500).json({ error: 'Impossible d’activer l’abonnement.' });
+  }
+});
+
 app.post('/api/orders', requireAuth, async (req: AuthRequest, res) => {
   try {
+    const allowed = await isUserAccessAllowed(
+      req.user!.uid,
+      req.user!.email ?? '',
+    );
+    if (!allowed) {
+      res.status(402).json({
+        error: 'Votre essai gratuit de 7 jours est terminé.',
+      });
+      return;
+    }
+
     const b = req.body ?? {};
+    const rawPhoto = typeof b.photo === 'string' ? b.photo : '';
+    const photo = isSafeImageDataUrl(rawPhoto) ? rawPhoto : '';
     const payload = {
       nom: typeof b.nom === 'string' ? b.nom : '',
       tel: typeof b.tel === 'string' ? b.tel : '',
@@ -75,6 +190,7 @@ app.post('/api/orders', requireAuth, async (req: AuthRequest, res) => {
       livre: Boolean(b.livre),
       m: b.m && typeof b.m === 'object' ? b.m : {},
       autres: typeof b.autres === 'string' ? b.autres : '',
+      photo,
     };
     const err = validateOrderInput(payload, 'fr');
     if (err) {
@@ -100,7 +216,20 @@ app.put('/api/orders/:id', requireAuth, async (req: AuthRequest, res) => {
     return;
   }
   try {
+    const allowed = await isUserAccessAllowed(
+      req.user!.uid,
+      req.user!.email ?? '',
+    );
+    if (!allowed) {
+      res.status(402).json({
+        error: 'Votre essai gratuit de 7 jours est terminé.',
+      });
+      return;
+    }
+
     const b = req.body ?? {};
+    const hasPhoto = typeof b.photo === 'string';
+    const photo = hasPhoto && isSafeImageDataUrl(b.photo) ? b.photo : '';
     const payload = {
       nom: typeof b.nom === 'string' ? b.nom : '',
       tel: typeof b.tel === 'string' ? b.tel : '',
@@ -111,6 +240,7 @@ app.put('/api/orders/:id', requireAuth, async (req: AuthRequest, res) => {
       livre: typeof b.livre === 'boolean' ? b.livre : undefined,
       m: b.m && typeof b.m === 'object' ? b.m : {},
       autres: typeof b.autres === 'string' ? b.autres : '',
+      ...(hasPhoto ? { photo } : {}),
     };
     const err = validateOrderInput(payload, 'fr');
     if (err) {
@@ -149,6 +279,17 @@ app.post(
       return;
     }
     try {
+      const allowed = await isUserAccessAllowed(
+        req.user!.uid,
+        req.user!.email ?? '',
+      );
+      if (!allowed) {
+        res.status(402).json({
+          error: 'Votre essai gratuit de 7 jours est terminé.',
+        });
+        return;
+      }
+
       const result = await recordPaymentForUid(
         req.user!.uid,
         req.user!.email ?? '',
@@ -181,6 +322,17 @@ app.patch(
       return;
     }
     try {
+      const allowed = await isUserAccessAllowed(
+        req.user!.uid,
+        req.user!.email ?? '',
+      );
+      if (!allowed) {
+        res.status(402).json({
+          error: 'Votre essai gratuit de 7 jours est terminé.',
+        });
+        return;
+      }
+
       const updated = await setOrderDeliveredForUid(
         req.user!.uid,
         req.user!.email ?? '',
@@ -206,6 +358,17 @@ app.delete('/api/orders/:id', requireAuth, async (req: AuthRequest, res) => {
     return;
   }
   try {
+    const allowed = await isUserAccessAllowed(
+      req.user!.uid,
+      req.user!.email ?? '',
+    );
+    if (!allowed) {
+      res.status(402).json({
+        error: 'Votre essai gratuit de 7 jours est terminé.',
+      });
+      return;
+    }
+
     const deleted = await deleteOrderForUid(
       req.user!.uid,
       req.user!.email ?? '',

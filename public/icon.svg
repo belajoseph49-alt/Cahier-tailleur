@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Cahier du tailleur">
+  <rect width="512" height="512" rx="108" fill="#0b6fa8"/>
+  <rect x="116" y="88" width="280" height="336" rx="28" fill="#f4f8fb"/>
+  <rect x="116" y="88" width="52" height="336" rx="14" fill="#0f2d42"/>
+  <circle cx="142" cy="148" r="9" fill="#7cc9f2"/>
+  <circle cx="142" cy="256" r="9" fill="#7cc9f2"/>
+  <circle cx="142" cy="364" r="9" fill="#7cc9f2"/>
+  <path d="M214 176h126M214 232h126M214 288h88" stroke="#0b6fa8" stroke-width="18" stroke-linecap="round"/>
+  <path d="M222 362c18-32 42-48 70-48 16 0 28 12 28 28 0 18-16 32-36 32-24 0-36-22-18-46" fill="none" stroke="#0f2d42" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="334" cy="340" r="14" fill="#e06d3b"/>
+</svg>

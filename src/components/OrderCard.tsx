@@ -15,15 +15,17 @@ import {
   formatMeasurementsText,
   formatMoney,
   getDeadlineStatus,
+  isSafeImageDataUrl,
   t,
   validatePaymentAmount,
+  type AtelierProfile,
   type Lang,
   type TailorOrder,
 } from '../utils/tailor';
 
 interface OrderCardProps {
   order: TailorOrder;
-  atelier: string;
+  atelierProfile: AtelierProfile;
   lang: Lang;
   todayISO: string;
   onAddPayment: (order: TailorOrder, amount: number) => Promise<void>;
@@ -36,7 +38,7 @@ interface OrderCardProps {
 
 export function OrderCard({
   order,
-  atelier,
+  atelierProfile,
   lang,
   todayISO,
   onAddPayment,
@@ -58,11 +60,11 @@ export function OrderCard({
 
   const reminderUrl = buildWhatsAppUrl(
     order.tel,
-    buildReminderMessage(order, atelier, lang),
+    buildReminderMessage(order, atelierProfile, lang, todayISO),
   );
   const receiptUrl = buildWhatsAppUrl(
     order.tel,
-    buildReceiptMessage(order, atelier, lang),
+    buildReceiptMessage(order, atelierProfile, lang),
   );
 
   const statusText =
@@ -173,6 +175,16 @@ export function OrderCard({
           </p>
         </div>
       </div>
+
+      {isSafeImageDataUrl(order.photo) && (
+        <div className="mt-3">
+          <img
+            src={order.photo}
+            alt={`${order.habit} — ${order.nom}`}
+            className="max-h-56 w-auto max-w-full rounded-xl object-cover border border-[#dce8f1] dark:border-[#24445a]"
+          />
+        </div>
+      )}
 
       {hasMeasurements && (
         <div className="mt-3 pt-2.5 border-t border-[#e5eff6] dark:border-[#1f3c50]">

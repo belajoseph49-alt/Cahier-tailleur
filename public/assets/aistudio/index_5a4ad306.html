@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cahier du tailleur</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b6fa8">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="claude:search" content="Un cahier de commandes pour tailleurs et couturières. On note le client, le prix, l’avance, la date de livraison et les mesures, puis on envoie un rappel par WhatsApp. Interface simple pour téléphone.">
+<style>
+:root{--bg:#eef7fd;--card:#fff;--ink:#10324a;--soft:#52708a;--blue:#0b6fa8;--on:#fff;--line:#b9dcf1;--late:#a32d2d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d1f2c;--card:#15303f;--ink:#e6f4fc;--soft:#9dbdd2;--blue:#7cc9f2;--on:#08202f;--line:#2d5268;--late:#ff9d9d;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0d1f2c;--card:#15303f;--ink:#e6f4fc;--soft:#9dbdd2;--blue:#7cc9f2;--on:#08202f;--line:#2d5268;--late:#ff9d9d;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:34rem;margin:auto;padding:1rem}
+h1{font-size:1.4rem;margin:.2rem 0}
+.total{border-bottom:3px dashed var(--blue);padding:.5rem 0 1rem;margin-bottom:1rem}
+.total b{display:block;font-size:2.2rem}
+input,textarea{width:100%;font:inherit;padding:.65rem;margin:.2rem 0 .6rem;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+button,a.btn{font:inherit;padding:.6rem .8rem;border-radius:6px;border:1px solid var(--blue);background:var(--blue);color:var(--on);text-decoration:none;cursor:pointer;display:inline-block}
+.alt{background:transparent!important;color:var(--blue)!important}
+article{background:var(--card);border-inline-start:5px solid var(--blue);padding:.8rem;margin:.8rem 0}
+article p{margin:.25rem 0;color:var(--soft);overflow-wrap:anywhere;white-space:pre-line}
+article h2{font-size:1.1rem;margin:0}
+.late{border-color:var(--late)}.late .date{color:var(--late);font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.5rem}
+.row input{width:8rem;margin:0}
+summary{cursor:pointer;font-weight:700;color:var(--blue);padding:.5rem 0}
+#ajout>summary{list-style:none;text-align:center;background:var(--blue);color:var(--on);border-radius:8px;padding:1rem;font-size:1.15rem;margin-bottom:.8rem}
+fieldset{display:grid;grid-template-columns:1fr 1fr;gap:0 .6rem;align-items:end;border:1px solid var(--line);border-radius:8px;margin:0 0 .8rem;min-width:0}
+legend{font-weight:700}
+select{display:block;margin-inline-start:auto;width:auto;font:inherit;font-size:.8rem;padding:.2rem;border:0;background:var(--bg);color:var(--soft)}
+#mesClients>summary{font-size:1.15rem;text-align:center;border:2px solid var(--blue);border-radius:10px;padding:.8rem;margin-bottom:.8rem}
+.client{border-bottom:1px solid var(--line)}
+.client>summary{font-size:1.15rem;color:var(--ink);overflow-wrap:anywhere}
+.client.late>summary{color:var(--late)}
+article img{max-width:100%;border-radius:8px}
+h1{background:#0b6fa8;color:#fff;border-radius:14px;padding:1rem;text-align:center}
+#proches{display:block;color:var(--soft)}
+article{border-radius:0 12px 12px 0}
+input,textarea,button,a.btn{min-height:2.9rem;border-radius:10px}
+</style>
+</head>
+<body>
+<main>
+<select id="langue" aria-label="Langue / Language"><option value="fr">Français</option><option value="en">English</option><option value="ar">العربية</option><option value="ff">Fulfulde</option></select>
+<h1 id="titre">Cahier du tailleur</h1>
+<div class="total">Argent à encaisser<b id="total">0 F</b><span id="proches"></span><span id="mois" style="display:block"></span></div>
+<details id="ajout"><summary>➕ Ajouter une commande</summary>
+<form id="f">
+<label>Client<input name="nom" list="clients" autocomplete="off" required></label><datalist id="clients"></datalist>
+<label>Numéro WhatsApp<input name="tel" inputmode="tel" placeholder="6XX XX XX XX"></label>
+<label>Vêtement<input name="habit" required placeholder="Ex. robe en pagne"></label>
+<label>Prix total (F)<input name="prix" type="number" min="0" required></label>
+<label>Avance reçue (F)<input name="paye" type="number" min="0" value="0"></label>
+<label>Date de livraison<input name="date" type="date" required></label>
+<label>Photo du tissu ou du modèle<input id="photo" type="file" accept="image/*"></label>
+<div id="champs"></div>
+<label>Autres mesures ou détails<textarea name="autres" rows="2"></textarea></label>
+<button>Enregistrer la commande</button>
+</form>
+</details>
+<p id="msg" role="status"></p>
+<details id="mesClients"><summary>Clients</summary>
+<input id="cherche" type="search" aria-label="Chercher un client" placeholder="Chercher un client">
+<div id="liste"></div>
+</details>
+<details><summary>Nom de mon atelier</summary><input id="atelier" aria-label="Nom de mon atelier" placeholder="Ex. Couture La Grâce"></details>
+<p class="row"><button id="sauver" type="button" class="alt">Sauvegarder mes notes</button></p>
+<label>Recharger une sauvegarde<input id="charger" type="file" accept=".json,application/json"></label>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let d={atelier:'',cmd:[]};
+const DIC={'Photo du tissu ou du modèle':['Fabric or style photo','صورة القماش أو الموديل','Foto limse'],
+'Encaissé ce mois':['Collected this month','المقبوض هذا الشهر','Ceede keɓaaɗe ndu lewru'],
+'Clients':['Customers','الزبائن','Soodooɓe'],
+'Envoyer le reçu':['Send receipt','إرسال الوصل','Neldu resi'],
+'Reçu':['Receipt','وصل','Resi'],
+'Date':['Date','التاريخ','Nyalannde'],
+'Prix':['Price','السعر','Coggu'],
+'Total versé':['Total paid','مجموع المدفوع','Ko yoɓaama fuu'],
+'Dernier paiement':['Last payment','آخر دفعة','Yoɓugo sakitiingo'],
+'Modifier':['Edit','تعديل','Waylu'],
+'Sauvegarder mes notes':['Back up my notes','حفظ نسخة من دفتري','Resu deftere am'],
+'Recharger une sauvegarde':['Restore a backup','استرجاع نسخة محفوظة','Wartir deftere'],
+'Sauvegarde rechargée.':['Backup restored.','تم استرجاع النسخة.','Deftere wartaama.'],
+'Ce fichier n’est pas une sauvegarde.':['This file is not a backup.','هذا الملف ليس نسخة محفوظة.','Ɗum wonaa deftere resaande.'],
+'Cahier du tailleur':['Tailor’s notebook','دفتر الخياط','Deftere ñootoowo'],
+'Argent à encaisser':['Money to collect','المبلغ المنتظر','Ceede je heɓata'],
+'➕ Ajouter une commande':['➕ Add an order','➕ إضافة طلب','➕ Ɓesdu kuugal'],
+'Client':['Customer','الزبون','Soodoowo'],
+'Numéro WhatsApp':['WhatsApp number','رقم واتساب','Limgal WhatsApp'],
+'Vêtement':['Garment','اللباس','Limse'],
+'Ex. robe en pagne':['E.g. wax dress','مثال: فستان','Bana: robe'],
+'Prix total (F)':['Total price (F)','السعر الكامل (F)','Coggu fuu (F)'],
+'Avance reçue (F)':['Deposit received (F)','العربون المستلم (F)','Ceede arandeere (F)'],
+'Date de livraison':['Delivery date','تاريخ التسليم','Nyalannde hokkuki'],
+'Autres mesures ou détails':['Other measurements or details','قياسات أو تفاصيل أخرى','Ko woni kadi'],
+'Enregistrer la commande':['Save order','حفظ الطلب','Resu kuugal'],
+'Chercher un client':['Search for a customer','ابحث عن زبون','Ɗaɓɓu soodoowo'],
+'Nom de mon atelier':['My workshop name','اسم ورشتي','Inde babal kuugal am'],
+'Ex. Couture La Grâce':['E.g. Grace Tailoring','مثال: خياطة النعمة','Bana: Couture La Grâce'],
+'En retard':['Late','متأخر','Ko neeɓi'],
+'Aujourd’hui':['Today','اليوم','Hannde'],
+'Dans les 7 jours suivants':['Next 7 days','خلال الأيام السبعة القادمة','Balɗe 7 garooje'],
+'Livré':['Delivered','تم التسليم','Hokkaama'],
+'À livrer le':['Due on','التسليم يوم','Hokkete nyalannde'],
+'Reste à payer':['Balance due','الباقي للدفع','Ko heddi'],
+'Tout est payé':['Fully paid','تم دفع كل المبلغ','Fuu yoɓaama'],
+'Montant':['Amount','المبلغ','Ceede'],
+'Ajouter le paiement':['Add payment','إضافة دفعة','Ɓesdu yoɓugo'],
+'Vérifiez le montant':['Check the amount','تحقق من المبلغ','Ƴeewu ceede'],
+'Rappel WhatsApp':['WhatsApp reminder','تذكير واتساب','Siftinol WhatsApp'],
+'Bonjour':['Hello','السلام عليكم','Jam na'],
+'Merci':['Thank you','شكرا','Useko'],
+'Marquer livré':['Mark delivered','تم التسليم؟','Winndu hokkaama'],
+'Supprimer':['Delete','حذف','Itta'],
+'Confirmer la suppression':['Confirm delete','تأكيد الحذف','Tabitin ittugo'],
+'L’avance dépasse le prix total.':['The deposit is more than the price.','العربون أكبر من السعر.','Ceede arandeere ɓuri coggu.'],
+'Commande enregistrée.':['Order saved.','تم حفظ الطلب.','Kuugal resaama.'],
+'Erreur de sauvegarde':['Could not save','تعذر الحفظ','Resaaki'],
+'Haut du corps':['Upper body','الجزء العلوي','Dow ɓanndu'],
+'Bas du corps et longueurs':['Lower body and lengths','الجزء السفلي والأطوال','Les ɓanndu'],
+'Tour de cou':['Neck','محيط الرقبة','Daande'],
+'Largeur d’épaules':['Shoulder width','عرض الكتفين','Balbe'],
+'Tour de poitrine':['Chest','محيط الصدر','Ɓernde'],
+'Hauteur de poitrine':['Bust height','ارتفاع الصدر','Toowal ɓernde'],
+'Dessous de poitrine':['Under bust','تحت الصدر','Les ɓernde'],
+'Tour de taille':['Waist','محيط الخصر','Reedu'],
+'Longueur du dos':['Back length','طول الظهر','Juutal ɓaawo'],
+'Longueur du haut':['Top length','طول القطعة العلوية','Juutal dow'],
+'Longueur de manche':['Sleeve length','طول الكم','Juutal junngo saaya'],
+'Tour de bras':['Upper arm','محيط الذراع','Junngo'],
+'Tour de poignet':['Wrist','محيط المعصم','Jokkol junngo'],
+'Tour de hanches':['Hips','محيط الوركين','Ɓuhal'],
+'Longueur de robe':['Dress length','طول الفستان','Juutal robe'],
+'Longueur de jupe':['Skirt length','طول التنورة','Juutal jupe'],
+'Longueur du pantalon':['Trouser length','طول البنطلون','Juutal sarla'],
+'Entrejambe':['Inseam','الطول الداخلي للساق','Hakkunde koyɗe'],
+'Tour de cuisse':['Thigh','محيط الفخذ','Busal'],
+'Tour de genou':['Knee','محيط الركبة','Hofru'],
+'Bas du pantalon':['Trouser hem','فتحة أسفل البنطلون','Les sarla'],
+'help':['How it works:\n1. Tap “Add an order”.\n2. Enter the customer, garment, price and date, then save.\n3. When the customer pays, enter the amount and tap “Add payment”.','طريقة الاستعمال:\n1. اضغط «إضافة طلب».\n2. اكتب الزبون واللباس والسعر والتاريخ ثم احفظ.\n3. عندما يدفع الزبون اكتب المبلغ واضغط «إضافة دفعة».','No ngol huwrata:\n1. Ɓiɓɓu “Ɓesdu kuugal”.\n2. Winndu soodoowo, limse, coggu e nyalannde, resu.\n3. To soodoowo yoɓi, winndu ceede, ɓiɓɓu “Ɓesdu yoɓugo”.']};
+try{d=JSON.parse(localStorage.getItem('cahier'))||d}catch(e){}
+const LG=['en','ar','ff'].indexOf(d.lang),T=k=>LG<0?(k==='help'?'Comment ça marche :\n1. Touchez le grand bouton « Ajouter une commande ».\n2. Écrivez le client, le vêtement, le prix et la date, puis enregistrez.\n3. Quand le client paie, écrivez le montant et touchez « Ajouter le paiement ».':k):DIC[k][LG];
+document.documentElement.lang=d.lang||'fr';document.documentElement.dir=d.lang==='ar'?'rtl':'ltr';
+const w=document.createTreeWalker(document.querySelector('main'),NodeFilter.SHOW_TEXT);
+while(w.nextNode()){const n=w.currentNode,k=n.textContent.trim();if(DIC[k])n.textContent=T(k)}
+document.querySelectorAll('[placeholder],[aria-label]').forEach(e=>['placeholder','aria-label'].forEach(a=>{const k=e.getAttribute(a);if(DIC[k])e.setAttribute(a,T(k))}));
+$('langue').value=d.lang||'fr';$('langue').onchange=e=>{d.lang=e.target.value;save();location.reload()};
+function save(){try{localStorage.setItem('cahier',JSON.stringify(d))}catch(e){$('msg').textContent=(d.lang&&d.lang!=='fr'?DIC['Erreur de sauvegarde'][['en','ar','ff'].indexOf(d.lang)]:'Erreur de sauvegarde')}}
+const F=n=>n.toLocaleString('fr-FR')+' F';
+function el(tag,text,parent,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;parent.append(e);return e}
+let edit=null;const ouverts=new Set();
+let photo='';const moisActuel=()=>{const t=new Date();return t.getFullYear()+'-'+(t.getMonth()+1)};
+$('f').onreset=()=>{photo=''};
+$('photo').onchange=async e=>{try{const i=await createImageBitmap(e.target.files[0]),k=Math.min(1,480/Math.max(i.width,i.height)),v=document.createElement('canvas');v.width=i.width*k;v.height=i.height*k;v.getContext('2d').drawImage(i,0,0,v.width,v.height);photo=v.toDataURL('image/jpeg',.7)}catch(x){photo=''}};
+function show(){
+ $('titre').textContent=d.atelier||T('Cahier du tailleur');
+ $('total').textContent=F(d.cmd.reduce((s,c)=>s+c.prix-c.paye,0));
+ const L=$('liste');L.textContent='';
+ const t=new Date(),today=[t.getFullYear(),t.getMonth()+1,t.getDate()].map(x=>String(x).padStart(2,'0')).join('-');
+ if(!d.cmd.length)el('p',T('help'),L).style.whiteSpace='pre-line';
+ const s=new Date(t.getFullYear(),t.getMonth(),t.getDate()+7),fin=[s.getFullYear(),s.getMonth()+1,s.getDate()].map(x=>String(x).padStart(2,'0')).join('-'),av=d.cmd.filter(c=>!c.livre);
+ $('proches').textContent=''+T('En retard')+' : '+av.filter(c=>c.date<today).length+'. '+T('Aujourd’hui')+' : '+av.filter(c=>c.date===today).length+'. '+T('Dans les 7 jours suivants')+' : '+av.filter(c=>c.date>today&&c.date<=fin).length+'.';
+ $('clients').replaceChildren(...[...new Set(d.cmd.map(c=>c.nom))].map(n=>new Option(n)));
+ const q=$('cherche').value.trim().toLowerCase();
+ const G=new Map();
+ $('mois').textContent=T('Encaissé ce mois')+' : '+F(d.cmd.flatMap(c=>c.hist||[]).filter(h=>h.m===moisActuel()).reduce((s,h)=>s+h.v,0));
+ d.cmd.filter(c=>c.nom.toLowerCase().includes(q)).sort((a,b)=>a.livre-b.livre||a.date.localeCompare(b.date)).forEach(c=>{
+  const reste=c.prix-c.paye,retard=!c.livre&&c.date<today,cle=c.nom.trim().toLowerCase();
+  let g=G.get(cle);
+  if(!g){const x=el('details','',L,'client');x.open=!!q||ouverts.has(cle);x.ontoggle=()=>{if(!q)x.open?ouverts.add(cle):ouverts.delete(cle)};el('summary',c.nom,x);G.set(cle,x);g=x}
+  if(retard)g.className='client late';
+  const a=el('article','',g,retard?'late':'');
+  el('h2',c.habit,a);
+  if(c.photo&&c.photo.startsWith('data:image/'))el('img','',a).src=c.photo;
+  el('p',(c.livre?T('Livré'):T('À livrer le')+' '+c.date.split('-').reverse().join('/')),a,'date');
+  el('p',reste?T('Reste à payer')+' : '+F(reste)+' / '+F(c.prix):T('Tout est payé')+' : '+F(c.prix),a);
+  const mm=c.m?[...Object.entries(c.m).map(([k,v])=>T(k)+' : '+v+' cm'),c.autres].filter(Boolean).join('\n'):c.mesures;if(mm)el('p',mm,a);
+  const r=el('div','',a,'row');
+  if(reste){const i=el('input','',r);i.type='number';i.placeholder=T('Montant');i.setAttribute('aria-label',T('Montant'));
+   el('button',T('Ajouter le paiement'),r).onclick=()=>{const v=Number(i.value);if(v>0&&v<=reste){c.paye+=v;(c.hist=c.hist||[]).push({v,m:moisActuel()});c.dernier={v,j:new Date().toLocaleDateString('fr-FR')};save();show()}else $('msg').textContent=T('Vérifiez le montant')+' (max '+F(reste)+')'}}
+  let n=c.tel.replace(/\D/g,'');if(n.length===9)n='237'+n;
+  if(n){const w=el('a',T('Rappel WhatsApp'),r,'btn');w.target='_blank';w.rel='noopener';
+   w.href='https://wa.me/'+n+'?text='+encodeURIComponent(T('Bonjour')+' '+c.nom+' ('+c.habit+')'+(c.livre?'':'. '+T('À livrer le')+' '+c.date.split('-').reverse().join('/'))+(reste?'. '+T('Reste à payer')+' : '+F(reste):'')+'. '+T('Merci')+'. '+d.atelier)}
+  if(n){const q=el('a',T('Envoyer le reçu'),r,'btn');q.target='_blank';q.rel='noopener';
+   q.href='https://wa.me/'+n+'?text='+encodeURIComponent([T('Reçu')+(d.atelier?' - '+d.atelier:''),T('Date')+' : '+new Date().toLocaleDateString('fr-FR'),c.nom+' ('+c.habit+')',T('Prix')+' : '+F(c.prix),c.dernier?T('Dernier paiement')+' : '+F(c.dernier.v)+' ('+c.dernier.j+')':'',T('Total versé')+' : '+F(c.paye),T('Reste à payer')+' : '+F(reste),T('Merci')].filter(Boolean).join('\n'))}
+  if(!c.livre)el('button',T('Marquer livré'),r,'alt').onclick=()=>{c.livre=true;save();show()};
+  el('button',T('Modifier'),r,'alt').onclick=()=>{const f=$('f').elements;$('f').reset();edit=c;['nom','tel','habit','prix','paye','date'].forEach(k=>f[k].value=c[k]);MES.forEach(k=>f[k].value=(c.m&&c.m[k])||'');f.autres.value=(c.m?c.autres:c.mesures)||'';$('ajout').open=true;$('ajout').scrollIntoView()};
+  const x=el('button',T('Supprimer'),r,'alt');x.onclick=()=>{if(x.dataset.ok){d.cmd.splice(d.cmd.indexOf(c),1);save();show()}else{x.dataset.ok=1;x.textContent=T('Confirmer la suppression')}};
+ });
+}
+$('mesClients').open=!d.cmd.length;
+$('cherche').oninput=show;
+$('ajout').ontoggle=()=>{if(!$('ajout').open&&edit){edit=null;$('f').reset()}};
+$('sauver').onclick=async()=>{const file=new File([JSON.stringify(d)],'cahier-tailleur-sauvegarde.json',{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click()};
+$('charger').onchange=async e=>{try{const b=JSON.parse(await e.target.files[0].text());
+ if(!b.cmd.every(c=>typeof c.nom==='string'&&typeof c.tel==='string'&&typeof c.date==='string'&&Number.isFinite(c.prix)&&Number.isFinite(c.paye)))throw 0;
+ const deja=new Set(d.cmd.map(c=>JSON.stringify(c)));d.cmd.push(...b.cmd.filter(c=>!deja.has(JSON.stringify(c))));d.atelier=d.atelier||b.atelier||'';$('atelier').value=d.atelier;save();show();$('msg').textContent=T('Sauvegarde rechargée.')}
+ catch(x){$('msg').textContent=T('Ce fichier n’est pas une sauvegarde.')}e.target.value=''};
+$('f').elements.nom.onchange=e=>{const v=e.target.value.trim().toLowerCase(),c=[...d.cmd].reverse().find(c=>c.nom.trim().toLowerCase()===v),f=$('f').elements;if(c){f.tel.value=f.tel.value||c.tel;f.mesures.value=f.mesures.value||c.mesures;MES.forEach(k=>f[k].value=f[k].value||(c.m&&c.m[k])||'');f.autres.value=f.autres.value||(c.m?c.autres:c.mesures)||''}};
+const GROUPES={'Haut du corps':['Tour de cou','Largeur d’épaules','Tour de poitrine','Hauteur de poitrine','Dessous de poitrine','Tour de taille','Longueur du dos','Longueur du haut','Longueur de manche','Tour de bras','Tour de poignet'],'Bas du corps et longueurs':['Tour de hanches','Longueur de robe','Longueur de jupe','Longueur du pantalon','Entrejambe','Tour de cuisse','Tour de genou','Bas du pantalon']};
+const MES=Object.values(GROUPES).flat();
+for(const [titre,noms] of Object.entries(GROUPES)){const g=el('fieldset','',$('champs'));el('legend',T(titre)+' (cm)',g);noms.forEach(k=>{const i=el('input','',el('label',T(k),g));i.name=k;i.inputMode='decimal'})}
+$('atelier').value=d.atelier;
+$('atelier').oninput=e=>{d.atelier=e.target.value;save();$('titre').textContent=d.atelier||T('Cahier du tailleur')};
+$('f').onsubmit=e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));o.prix=Number(o.prix);o.paye=Number(o.paye)||0;
+ if(o.paye>o.prix){$('msg').textContent=T('L’avance dépasse le prix total.');return}
+ o.m={};MES.forEach(k=>{if(o[k])o.m[k]=o[k];delete o[k]});o.mesures=[...Object.entries(o.m).map(([k,v])=>k+' : '+v+' cm'),o.autres].filter(Boolean).join('\n');
+ const ancien=d.cmd.includes(edit)?edit:null,diff=o.paye-(ancien?ancien.paye:0);o.photo=photo||(ancien&&ancien.photo)||'';o.hist=[...((ancien&&ancien.hist)||[])];if(diff)o.hist.push({v:diff,m:moisActuel()});
+ if(d.cmd.includes(edit)){o.livre=edit.livre;d.cmd[d.cmd.indexOf(edit)]=o}else{o.livre=false;d.cmd.push(o)}edit=null;$('msg').textContent=T('Commande enregistrée.');save();e.target.reset();$('ajout').open=false;show()};
+show();
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
+</body>
+</html>

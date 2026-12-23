@@ -4,50 +4,100 @@ import {
   ChevronDown,
   ChevronRight,
   ClipboardList,
+  CreditCard,
   LogIn,
   Moon,
   Plus,
   Search,
   Settings,
+  Shield,
   Sun,
   Users,
+  WifiOff,
 } from 'lucide-react';
 import { auth, authFetch, logOut, signInWithGoogle } from './lib/firebase';
 import {
+  calculateSubscriptionExpiry,
+  computeCollectedThisMonth,
+  computeSubscriptionStatus,
   computeSummary,
   createSeedData,
+  currentMonthKey,
   filterOrders,
   formatDateISO,
   formatMoney,
   getLangDir,
   groupOrdersByClient,
+  isSafeImageDataUrl,
   mergeBackupOrders,
   parseBackupJson,
   t,
   type AtelierData,
+  type AtelierProfile,
   type ClientGroup,
   type Lang,
   type OrderFilter,
   type OrderInput,
+  type PaymentMethodId,
+  type SubscriptionPaymentRecord,
+  type SubscriptionPlanId,
   type TailorOrder,
 } from './utils/tailor';
+import {
+  enqueueSyncItem,
+  isNetworkError,
+  makeQueueId,
+  readSyncQueue,
+  replaceOrderIdInQueue,
+  writeSyncQueue,
+} from './utils/offlineSync';
+import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { OrderCard } from './components/OrderCard';
 import { OrderFormModal } from './components/OrderFormModal';
 import { ReceiptModal } from './components/ReceiptModal';
 import { ClientsView } from './components/ClientsView';
 import { SettingsView } from './components/SettingsView';
+import { SubscriptionView } from './components/SubscriptionView';
+import { AdminView } from './components/AdminView';
+import { PWAInstallButton } from './components/PWAInstallButton';
 
 const STORAGE_KEY = 'cahier';
 const THEME_KEY = 'cahier-theme';
 
-type ActiveTab = 'orders' | 'clients' | 'settings';
+type ActiveTab = 'orders' | 'clients' | 'subscription' | 'settings' | 'admin';
+
+function getInitialTab(): ActiveTab {
+  if (typeof window === 'undefined') return 'orders';
+  const path = window.location.pathname.toLowerCase();
+  const params = new URLSearchParams(window.location.search);
+  if (path === '/admin' || path.startsWith('/admin/') || params.get('tab') === 'admin') {
+    return 'admin';
+  }
+  return 'orders';
+}
 
 function readLocalData(): AtelierData {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = parseBackupJson(raw);
-      if (parsed) return parsed;
+      if (parsed) {
+        let dirty = false;
+        const normalized: AtelierData = {
+          ...parsed,
+          trialStartedAt: parsed.trialStartedAt || new Date().toISOString(),
+          subscription: parsed.subscription || { plan: null, expiresAt: null, history: [] },
+        };
+        if (!parsed.trialStartedAt || !parsed.subscription) dirty = true;
+        if (dirty) {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+          } catch {
+            // ignore quota errors
+          }
+        }
+        return normalized;
+      }
     }
   } catch {
     // ignore storage errors
@@ -89,7 +139,9 @@ export default function App() {
     }
   });
 
-  const [tab, setTab] = useState<ActiveTab>('orders');
+  const [tab, setTab] = useState<ActiveTab>(() => getInitialTab());
+  const isOnline = useOnlineStatus();
+  const [pendingSyncCount, setPendingSyncCount] = useState<number>(() => readSyncQueue().length);
   const [searchQuery, setSearchQuery] = useState('');
   const [clientSearch, setClientSearch] = useState('');
   const [filter, setFilter] = useState<OrderFilter>('all');
@@ -104,11 +156,24 @@ export default function App() {
     autres: string;
   } | null>(null);
   const [savingOrder, setSavingOrder] = useState(false);
+  const [payingSubscription, setPayingSubscription] = useState(false);
   const [receiptOrder, setReceiptOrder] = useState<TailorOrder | null>(null);
   const [statusMessage, setStatusMessage] = useState<{ text: string; isError?: boolean } | null>(null);
 
   const todayISO = formatDateISO(new Date());
   const lang = data.lang;
+
+  const navigateTab = useCallback((nextTab: ActiveTab) => {
+    setTab(nextTab);
+    try {
+      const targetUrl = nextTab === 'admin' ? '/admin' : '/';
+      if (window.location.pathname !== targetUrl) {
+        window.history.replaceState(null, '', targetUrl);
+      }
+    } catch {
+      // ignore history errors
+    }
+  }, []);
 
   const showToast = useCallback((text: string, isError = false) => {
     setStatusMessage({ text, isError });
@@ -134,30 +199,146 @@ export default function App() {
     }
   }, [darkMode]);
 
+  const persistLocal = useCallback(
+    (next: AtelierData) => {
+      setData(next);
+      setLocalSnapshotCount(next.cmd.length);
+      if (!writeLocalData(next)) {
+        showToast(t(next.lang, 'Erreur de sauvegarde'), true);
+      }
+    },
+    [showToast],
+  );
+
   const loadCloudData = useCallback(async () => {
     setLoadingCloud(true);
     try {
       const res = await authFetch('/api/atelier');
       if (!res.ok) throw new Error('Failed to load');
       const cloudData = (await res.json()) as AtelierData;
-      setData(cloudData);
+      persistLocal(cloudData);
       setOpenClients((prev) => {
         if (prev.size > 0 || cloudData.cmd.length === 0) return prev;
         return new Set([cloudData.cmd[0].nom.trim().toLowerCase()]);
       });
     } catch {
-      showToast(t(lang, 'Erreur de sauvegarde'), true);
+      // Offline fallback: keep local snapshot visible
+      const local = readLocalData();
+      setData(local);
+      setLocalSnapshotCount(local.cmd.length);
     } finally {
       setLoadingCloud(false);
     }
-  }, [lang, showToast]);
+  }, [persistLocal]);
+
+  const flushSyncQueue = useCallback(
+    async (silent = false) => {
+      if (!user || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
+      let queue = readSyncQueue();
+      if (queue.length === 0) return;
+
+      setSyncing(true);
+      try {
+        while (queue.length > 0) {
+          const item = queue[0];
+          let res: Response;
+
+          if (item.type === 'create_order') {
+            res = await authFetch('/api/orders', {
+              method: 'POST',
+              body: JSON.stringify(item.payload),
+            });
+            if (res.ok) {
+              const { order } = (await res.json()) as { order: TailorOrder };
+              queue = replaceOrderIdInQueue(queue.slice(1), item.localOrderId, order.id);
+              writeSyncQueue(queue);
+              setPendingSyncCount(queue.length);
+              continue;
+            }
+          } else if (item.type === 'update_order') {
+            res = await authFetch(`/api/orders/${item.orderId}`, {
+              method: 'PUT',
+              body: JSON.stringify(item.payload),
+            });
+          } else if (item.type === 'add_payment') {
+            res = await authFetch(`/api/orders/${item.orderId}/payments`, {
+              method: 'POST',
+              body: JSON.stringify({ amount: item.amount }),
+            });
+          } else if (item.type === 'toggle_delivered') {
+            res = await authFetch(`/api/orders/${item.orderId}/delivered`, {
+              method: 'PATCH',
+              body: JSON.stringify({ livre: item.livre }),
+            });
+          } else if (item.type === 'delete_order') {
+            res = await authFetch(`/api/orders/${item.orderId}`, {
+              method: 'DELETE',
+            });
+          } else if (item.type === 'update_settings') {
+            res = await authFetch('/api/settings', {
+              method: 'PUT',
+              body: JSON.stringify(item.payload),
+            });
+          } else {
+            res = await authFetch('/api/subscription/pay', {
+              method: 'POST',
+              body: JSON.stringify({
+                plan: item.plan,
+                method: item.method,
+                phone: item.phone,
+              }),
+            });
+          }
+
+          if (res.ok) {
+            queue = queue.slice(1);
+            writeSyncQueue(queue);
+            setPendingSyncCount(queue.length);
+          } else if (res.status === 402) {
+            // Trial expired on server — drop blocked write and notify user
+            queue = queue.slice(1);
+            writeSyncQueue(queue);
+            setPendingSyncCount(queue.length);
+            navigateTab('subscription');
+            showToast(t(lang, 'Votre essai gratuit de 7 jours est terminé.'), true);
+            break;
+          } else if (res.status >= 400 && res.status < 500) {
+            // Drop invalid stale item so queue cannot deadlock
+            queue = queue.slice(1);
+            writeSyncQueue(queue);
+            setPendingSyncCount(queue.length);
+          } else {
+            // Server error: keep remaining queue for next retry
+            break;
+          }
+        }
+
+        if (readSyncQueue().length === 0) {
+          await loadCloudData();
+          if (!silent) {
+            showToast(t(lang, 'Tout est synchronisé.'));
+          }
+        }
+      } catch {
+        // Still offline — keep queue intact
+      } finally {
+        setSyncing(false);
+        setPendingSyncCount(readSyncQueue().length);
+      }
+    },
+    [lang, loadCloudData, navigateTab, showToast, user],
+  );
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (nextUser) => {
       setUser(nextUser);
       setAuthReady(true);
       if (nextUser) {
-        void loadCloudData();
+        if (readSyncQueue().length > 0 && navigator.onLine) {
+          void flushSyncQueue(true);
+        } else {
+          void loadCloudData();
+        }
       } else {
         const local = readLocalData();
         setData(local);
@@ -167,6 +348,13 @@ export default function App() {
     return () => unsub();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Automatically flush offline queue whenever connectivity returns
+  useEffect(() => {
+    if (isOnline && user && readSyncQueue().length > 0) {
+      void flushSyncQueue(false);
+    }
+  }, [isOnline, user, flushSyncQueue]);
 
   // Open the first client group initially when orders exist
   useEffect(() => {
@@ -180,18 +368,23 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data.cmd.length]);
 
-  const persistLocal = useCallback(
-    (next: AtelierData) => {
-      setData(next);
-      setLocalSnapshotCount(next.cmd.length);
-      if (!writeLocalData(next)) {
-        showToast(t(next.lang, 'Erreur de sauvegarde'), true);
-      }
-    },
-    [showToast],
+  const atelierProfile = useMemo<AtelierProfile>(
+    () => ({
+      name: data.atelier ?? '',
+      logo: isSafeImageDataUrl(data.atelierLogo) ? data.atelierLogo : '',
+      phone: data.atelierPhone ?? '',
+      email: data.atelierEmail ?? '',
+      address: data.atelierAddress ?? '',
+    }),
+    [data.atelier, data.atelierLogo, data.atelierPhone, data.atelierEmail, data.atelierAddress],
   );
 
   const summary = useMemo(() => computeSummary(data.cmd, todayISO), [data.cmd, todayISO]);
+  const collectedThisMonth = useMemo(() => computeCollectedThisMonth(data.cmd), [data.cmd]);
+  const subscriptionStatus = useMemo(
+    () => computeSubscriptionStatus(data.trialStartedAt, data.subscription),
+    [data.trialStartedAt, data.subscription],
+  );
   const allClientGroups = useMemo(
     () => groupOrdersByClient(data.cmd, todayISO),
     [data.cmd, todayISO],
@@ -205,13 +398,22 @@ export default function App() {
     [filteredOrders, todayISO],
   );
 
+  const ensureAccessOrPrompt = useCallback((): boolean => {
+    if (subscriptionStatus.isAccessAllowed) return true;
+    setTab('subscription');
+    showToast(t(lang, 'Votre essai gratuit de 7 jours est terminé.'), true);
+    return false;
+  }, [lang, showToast, subscriptionStatus.isAccessAllowed]);
+
   const handleOpenNewOrder = () => {
+    if (!ensureAccessOrPrompt()) return;
     setEditingOrder(null);
     setPrefillClient(null);
     setFormOpen(true);
   };
 
   const handleOpenNewOrderForClient = (client: ClientGroup) => {
+    if (!ensureAccessOrPrompt()) return;
     setEditingOrder(null);
     setPrefillClient({
       nom: client.name,
@@ -223,6 +425,7 @@ export default function App() {
   };
 
   const handleEditOrder = (order: TailorOrder) => {
+    if (!ensureAccessOrPrompt()) return;
     setPrefillClient(null);
     setEditingOrder(order);
     setFormOpen(true);
@@ -233,48 +436,116 @@ export default function App() {
     existingId: string | null,
   ): Promise<string | null> => {
     setSavingOrder(true);
-    try {
-      if (user) {
-        const res = await authFetch(
-          existingId ? `/api/orders/${existingId}` : '/api/orders',
-          {
-            method: existingId ? 'PUT' : 'POST',
-            body: JSON.stringify({
+    const todayDisplay = new Date().toLocaleDateString('fr-FR');
+    const monthKey = currentMonthKey();
+    const livreValue = existingId ? editingOrder?.livre ?? false : false;
+    const localId = existingId || `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+
+    const buildLocalOrder = (orderId: string): TailorOrder =>
+      existingId
+        ? (() => {
+            const prev = editingOrder as TailorOrder;
+            const prevHist = Array.isArray(prev.hist) ? prev.hist : [];
+            const diff = input.paye - prev.paye;
+            return {
+              ...prev,
               ...input,
-              livre: existingId ? editingOrder?.livre ?? false : false,
-            }),
-          },
-        );
-        if (!res.ok) {
-          const errJson = await res.json().catch(() => ({}));
-          return errJson.error || t(lang, 'Erreur de sauvegarde');
-        }
-        const { order } = (await res.json()) as { order: TailorOrder };
-        setData((prev) => ({
-          ...prev,
-          cmd: existingId
-            ? prev.cmd.map((c) => (c.id === existingId ? order : c))
-            : [...prev.cmd, order],
-        }));
-      } else {
-        const todayDisplay = new Date().toLocaleDateString('fr-FR');
-        const nextOrder: TailorOrder = existingId
-          ? {
-              ...(editingOrder as TailorOrder),
-              ...input,
-              id: existingId,
-            }
-          : {
-              ...input,
-              id: `loc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-              livre: false,
-              dernier: input.paye > 0 ? { v: input.paye, j: todayDisplay } : null,
+              id: orderId,
+              hist: diff !== 0 ? [...prevHist, { v: diff, m: monthKey }] : prevHist,
+              dernier: diff > 0 ? { v: diff, j: todayDisplay } : prev.dernier ?? null,
             };
-        const nextCmd = existingId
-          ? data.cmd.map((c) => (c.id === existingId ? nextOrder : c))
-          : [...data.cmd, nextOrder];
-        persistLocal({ ...data, cmd: nextCmd });
+          })()
+        : {
+            ...input,
+            id: orderId,
+            livre: false,
+            hist: input.paye > 0 ? [{ v: input.paye, m: monthKey }] : [],
+            dernier: input.paye > 0 ? { v: input.paye, j: todayDisplay } : null,
+          };
+
+    try {
+      // Save immediately on the phone first (offline-first)
+      const localOrder = buildLocalOrder(localId);
+      const localNextCmd = existingId
+        ? data.cmd.map((c) => (c.id === existingId ? localOrder : c))
+        : [...data.cmd, localOrder];
+      persistLocal({ ...data, cmd: localNextCmd });
+
+      if (user) {
+        const shouldQueueOffline = !isOnline || Boolean(existingId && existingId.startsWith('tmp-'));
+        if (shouldQueueOffline) {
+          const q = enqueueSyncItem(
+            existingId
+              ? {
+                  id: makeQueueId(),
+                  type: 'update_order',
+                  orderId: existingId,
+                  payload: { ...input, livre: livreValue },
+                  createdAt: Date.now(),
+                }
+              : {
+                  id: makeQueueId(),
+                  type: 'create_order',
+                  localOrderId: localId,
+                  payload: { ...input, livre: false },
+                  createdAt: Date.now(),
+                },
+          );
+          setPendingSyncCount(q.length);
+        } else {
+          try {
+            const res = await authFetch(
+              existingId ? `/api/orders/${existingId}` : '/api/orders',
+              {
+                method: existingId ? 'PUT' : 'POST',
+                body: JSON.stringify({ ...input, livre: livreValue }),
+              },
+            );
+            if (!res.ok) {
+              if (res.status === 402) {
+                await loadCloudData();
+                setFormOpen(false);
+                setEditingOrder(null);
+                setPrefillClient(null);
+                navigateTab('subscription');
+                showToast(t(lang, 'Votre essai gratuit de 7 jours est terminé.'), true);
+                return null;
+              }
+              const errJson = await res.json().catch(() => ({}));
+              return errJson.error || t(lang, 'Erreur de sauvegarde');
+            }
+            const { order } = (await res.json()) as { order: TailorOrder };
+            const syncedCmd = existingId
+              ? localNextCmd.map((c) => (c.id === existingId ? order : c))
+              : localNextCmd.map((c) => (c.id === localId ? order : c));
+            persistLocal({ ...data, cmd: syncedCmd });
+          } catch (err) {
+            if (isNetworkError(err)) {
+              const q = enqueueSyncItem(
+                existingId
+                  ? {
+                      id: makeQueueId(),
+                      type: 'update_order',
+                      orderId: existingId,
+                      payload: { ...input, livre: livreValue },
+                      createdAt: Date.now(),
+                    }
+                  : {
+                      id: makeQueueId(),
+                      type: 'create_order',
+                      localOrderId: localId,
+                      payload: { ...input, livre: false },
+                      createdAt: Date.now(),
+                    },
+              );
+              setPendingSyncCount(q.length);
+            } else {
+              return t(lang, 'Erreur de sauvegarde');
+            }
+          }
+        }
       }
+
       setOpenClients((prev) => new Set(prev).add(input.nom.trim().toLowerCase()));
       setFormOpen(false);
       setEditingOrder(null);
@@ -289,120 +560,355 @@ export default function App() {
   };
 
   const handleAddPayment = async (order: TailorOrder, amount: number) => {
+    if (!ensureAccessOrPrompt()) return;
     const todayDisplay = new Date().toLocaleDateString('fr-FR');
-    try {
-      if (user) {
-        const res = await authFetch(`/api/orders/${order.id}/payments`, {
-          method: 'POST',
-          body: JSON.stringify({ amount }),
+    const monthKey = currentMonthKey();
+    const localNextCmd = data.cmd.map((c) =>
+      c.id === order.id
+        ? {
+            ...c,
+            paye: c.paye + amount,
+            hist: [...(Array.isArray(c.hist) ? c.hist : []), { v: amount, m: monthKey }],
+            dernier: { v: amount, j: todayDisplay },
+          }
+        : c,
+    );
+    persistLocal({ ...data, cmd: localNextCmd });
+
+    if (user) {
+      if (!isOnline || order.id.startsWith('tmp-')) {
+        const q = enqueueSyncItem({
+          id: makeQueueId(),
+          type: 'add_payment',
+          orderId: order.id,
+          amount,
+          createdAt: Date.now(),
         });
-        if (!res.ok) {
-          const errJson = await res.json().catch(() => ({}));
-          showToast(errJson.error || t(lang, 'Vérifiez le montant'), true);
-          return;
-        }
-        const { order: updated } = (await res.json()) as { order: TailorOrder };
-        setData((prev) => ({
-          ...prev,
-          cmd: prev.cmd.map((c) => (c.id === order.id ? updated : c)),
-        }));
+        setPendingSyncCount(q.length);
       } else {
-        const nextCmd = data.cmd.map((c) =>
-          c.id === order.id
-            ? {
-                ...c,
-                paye: c.paye + amount,
-                dernier: { v: amount, j: todayDisplay },
-              }
-            : c,
-        );
-        persistLocal({ ...data, cmd: nextCmd });
+        try {
+          const res = await authFetch(`/api/orders/${order.id}/payments`, {
+            method: 'POST',
+            body: JSON.stringify({ amount }),
+          });
+          if (!res.ok) {
+            if (res.status === 402) {
+              await loadCloudData();
+              navigateTab('subscription');
+              showToast(t(lang, 'Votre essai gratuit de 7 jours est terminé.'), true);
+              return;
+            }
+            const errJson = await res.json().catch(() => ({}));
+            showToast(errJson.error || t(lang, 'Vérifiez le montant'), true);
+            await loadCloudData();
+            return;
+          }
+          const { order: updated } = (await res.json()) as { order: TailorOrder };
+          persistLocal({
+            ...data,
+            cmd: data.cmd.map((c) => (c.id === order.id ? updated : c)),
+          });
+        } catch (err) {
+          if (isNetworkError(err)) {
+            const q = enqueueSyncItem({
+              id: makeQueueId(),
+              type: 'add_payment',
+              orderId: order.id,
+              amount,
+              createdAt: Date.now(),
+            });
+            setPendingSyncCount(q.length);
+          } else {
+            showToast(t(lang, 'Erreur de sauvegarde'), true);
+            return;
+          }
+        }
       }
-      showToast(t(lang, 'Paiement enregistré.'));
-    } catch {
-      showToast(t(lang, 'Erreur de sauvegarde'), true);
     }
+    showToast(t(lang, 'Paiement enregistré.'));
   };
 
   const handleToggleDelivered = async (order: TailorOrder, nextDelivered: boolean) => {
-    try {
-      if (user) {
-        const res = await authFetch(`/api/orders/${order.id}/delivered`, {
-          method: 'PATCH',
-          body: JSON.stringify({ livre: nextDelivered }),
+    if (!ensureAccessOrPrompt()) return;
+    const localNextCmd = data.cmd.map((c) =>
+      c.id === order.id ? { ...c, livre: nextDelivered } : c,
+    );
+    persistLocal({ ...data, cmd: localNextCmd });
+
+    if (user) {
+      if (!isOnline || order.id.startsWith('tmp-')) {
+        const q = enqueueSyncItem({
+          id: makeQueueId(),
+          type: 'toggle_delivered',
+          orderId: order.id,
+          livre: nextDelivered,
+          createdAt: Date.now(),
         });
-        if (!res.ok) throw new Error('Failed');
-        const { order: updated } = (await res.json()) as { order: TailorOrder };
-        setData((prev) => ({
-          ...prev,
-          cmd: prev.cmd.map((c) => (c.id === order.id ? updated : c)),
-        }));
+        setPendingSyncCount(q.length);
       } else {
-        const nextCmd = data.cmd.map((c) =>
-          c.id === order.id ? { ...c, livre: nextDelivered } : c,
-        );
-        persistLocal({ ...data, cmd: nextCmd });
+        try {
+          const res = await authFetch(`/api/orders/${order.id}/delivered`, {
+            method: 'PATCH',
+            body: JSON.stringify({ livre: nextDelivered }),
+          });
+          if (!res.ok) {
+            if (res.status === 402) {
+              await loadCloudData();
+              navigateTab('subscription');
+              showToast(t(lang, 'Votre essai gratuit de 7 jours est terminé.'), true);
+              return;
+            }
+            throw new Error('Failed');
+          }
+          const { order: updated } = (await res.json()) as { order: TailorOrder };
+          persistLocal({
+            ...data,
+            cmd: data.cmd.map((c) => (c.id === order.id ? updated : c)),
+          });
+        } catch (err) {
+          if (isNetworkError(err)) {
+            const q = enqueueSyncItem({
+              id: makeQueueId(),
+              type: 'toggle_delivered',
+              orderId: order.id,
+              livre: nextDelivered,
+              createdAt: Date.now(),
+            });
+            setPendingSyncCount(q.length);
+          } else {
+            showToast(t(lang, 'Erreur de sauvegarde'), true);
+          }
+        }
       }
-    } catch {
-      showToast(t(lang, 'Erreur de sauvegarde'), true);
     }
   };
 
   const handleDeleteOrder = async (order: TailorOrder) => {
-    try {
-      if (user) {
-        const res = await authFetch(`/api/orders/${order.id}`, {
-          method: 'DELETE',
+    if (!ensureAccessOrPrompt()) return;
+    persistLocal({
+      ...data,
+      cmd: data.cmd.filter((c) => c.id !== order.id),
+    });
+
+    if (user) {
+      if (!isOnline || order.id.startsWith('tmp-')) {
+        const q = enqueueSyncItem({
+          id: makeQueueId(),
+          type: 'delete_order',
+          orderId: order.id,
+          createdAt: Date.now(),
         });
-        if (!res.ok) throw new Error('Failed');
-        setData((prev) => ({
-          ...prev,
-          cmd: prev.cmd.filter((c) => c.id !== order.id),
-        }));
+        setPendingSyncCount(q.length);
       } else {
+        try {
+          const res = await authFetch(`/api/orders/${order.id}`, {
+            method: 'DELETE',
+          });
+          if (!res.ok) {
+            if (res.status === 402) {
+              await loadCloudData();
+              navigateTab('subscription');
+              showToast(t(lang, 'Votre essai gratuit de 7 jours est terminé.'), true);
+              return;
+            }
+            throw new Error('Failed');
+          }
+        } catch (err) {
+          if (isNetworkError(err)) {
+            const q = enqueueSyncItem({
+              id: makeQueueId(),
+              type: 'delete_order',
+              orderId: order.id,
+              createdAt: Date.now(),
+            });
+            setPendingSyncCount(q.length);
+          } else {
+            showToast(t(lang, 'Erreur de sauvegarde'), true);
+            return;
+          }
+        }
+      }
+    }
+    showToast(t(lang, 'Commande supprimée.'));
+  };
+
+  const handleSubscriptionPay = async (
+    planId: SubscriptionPlanId,
+    methodId: PaymentMethodId,
+    phone: string,
+  ): Promise<string | null> => {
+    setPayingSubscription(true);
+    try {
+      const nowISO = new Date().toISOString();
+      const { periodStart, periodEnd, plan } = calculateSubscriptionExpiry(
+        data.subscription?.expiresAt,
+        planId,
+      );
+      const bytes = new Uint8Array(4);
+      crypto.getRandomValues(bytes);
+      const suffix = Array.from(bytes, (b) => b.toString(16).padStart(2, '0'))
+        .join('')
+        .toUpperCase();
+      const localRecord: SubscriptionPaymentRecord = {
+        id: `sub-${Date.now()}-${suffix}`,
+        plan: plan.id,
+        method: methodId,
+        amount: plan.price,
+        durationDays: plan.durationDays,
+        phone,
+        reference: `CT-${suffix}`,
+        status: 'confirmed_demo',
+        periodStart,
+        periodEnd,
+        createdAt: nowISO,
+      };
+
+      if (user && isOnline) {
+        try {
+          const res = await authFetch('/api/subscription/pay', {
+            method: 'POST',
+            body: JSON.stringify({ plan: planId, method: methodId, phone }),
+          });
+          if (!res.ok) {
+            const errJson = await res.json().catch(() => ({}));
+            return errJson.error || t(lang, 'Erreur de sauvegarde');
+          }
+          const payload = (await res.json()) as { subscription: AtelierData['subscription'] };
+          persistLocal({ ...data, subscription: payload.subscription });
+        } catch (err) {
+          if (isNetworkError(err)) {
+            const q = enqueueSyncItem({
+              id: makeQueueId(),
+              type: 'pay_subscription',
+              plan: planId,
+              method: methodId,
+              phone,
+              createdAt: Date.now(),
+            });
+            setPendingSyncCount(q.length);
+            persistLocal({
+              ...data,
+              subscription: {
+                plan: plan.id,
+                expiresAt: periodEnd,
+                history: [localRecord, ...(data.subscription?.history ?? [])],
+              },
+            });
+          } else {
+            return t(lang, 'Erreur de sauvegarde');
+          }
+        }
+      } else {
+        if (user) {
+          const q = enqueueSyncItem({
+            id: makeQueueId(),
+            type: 'pay_subscription',
+            plan: planId,
+            method: methodId,
+            phone,
+            createdAt: Date.now(),
+          });
+          setPendingSyncCount(q.length);
+        }
         persistLocal({
           ...data,
-          cmd: data.cmd.filter((c) => c.id !== order.id),
+          subscription: {
+            plan: plan.id,
+            expiresAt: periodEnd,
+            history: [localRecord, ...(data.subscription?.history ?? [])],
+          },
         });
       }
-      showToast(t(lang, 'Commande supprimée.'));
+      showToast(t(lang, 'Abonnement activé.'));
+      return null;
     } catch {
-      showToast(t(lang, 'Erreur de sauvegarde'), true);
+      return t(lang, 'Erreur de sauvegarde');
+    } finally {
+      setPayingSubscription(false);
     }
   };
 
-  const handleSaveAtelier = async (name: string) => {
+  const handleSaveProfile = async (profile: AtelierProfile) => {
+    const nextData: AtelierData = {
+      ...data,
+      atelier: profile.name,
+      atelierLogo: profile.logo ?? '',
+      atelierPhone: profile.phone ?? '',
+      atelierEmail: profile.email ?? '',
+      atelierAddress: profile.address ?? '',
+    };
+    persistLocal(nextData);
+
+    const payload = {
+      atelier: profile.name,
+      atelierLogo: profile.logo ?? '',
+      atelierPhone: profile.phone ?? '',
+      atelierEmail: profile.email ?? '',
+      atelierAddress: profile.address ?? '',
+    };
+
     if (user) {
-      try {
-        const res = await authFetch('/api/settings', {
-          method: 'PUT',
-          body: JSON.stringify({ atelier: name }),
+      if (!isOnline) {
+        const q = enqueueSyncItem({
+          id: makeQueueId(),
+          type: 'update_settings',
+          payload,
+          createdAt: Date.now(),
         });
-        if (!res.ok) throw new Error('Failed');
-        setData((prev) => ({ ...prev, atelier: name }));
-        showToast(t(lang, 'Enregistrer'));
-      } catch {
-        showToast(t(lang, 'Erreur de sauvegarde'), true);
+        setPendingSyncCount(q.length);
+      } else {
+        try {
+          const res = await authFetch('/api/settings', {
+            method: 'PUT',
+            body: JSON.stringify(payload),
+          });
+          if (!res.ok) throw new Error('Failed');
+        } catch (err) {
+          if (isNetworkError(err)) {
+            const q = enqueueSyncItem({
+              id: makeQueueId(),
+              type: 'update_settings',
+              payload,
+              createdAt: Date.now(),
+            });
+            setPendingSyncCount(q.length);
+          } else {
+            showToast(t(lang, 'Erreur de sauvegarde'), true);
+            return;
+          }
+        }
       }
-    } else {
-      persistLocal({ ...data, atelier: name });
-      showToast(t(lang, 'Enregistrer'));
     }
+    showToast(t(lang, 'Enregistrer'));
   };
 
   const handleChangeLang = async (nextLang: Lang) => {
+    persistLocal({ ...data, lang: nextLang });
     if (user) {
-      setData((prev) => ({ ...prev, lang: nextLang }));
-      try {
-        await authFetch('/api/settings', {
-          method: 'PUT',
-          body: JSON.stringify({ lang: nextLang }),
+      if (!isOnline) {
+        const q = enqueueSyncItem({
+          id: makeQueueId(),
+          type: 'update_settings',
+          payload: { lang: nextLang },
+          createdAt: Date.now(),
         });
-      } catch {
-        // local UI already switched
+        setPendingSyncCount(q.length);
+      } else {
+        try {
+          await authFetch('/api/settings', {
+            method: 'PUT',
+            body: JSON.stringify({ lang: nextLang }),
+          });
+        } catch {
+          const q = enqueueSyncItem({
+            id: makeQueueId(),
+            type: 'update_settings',
+            payload: { lang: nextLang },
+            createdAt: Date.now(),
+          });
+          setPendingSyncCount(q.length);
+        }
       }
-    } else {
-      persistLocal({ ...data, lang: nextLang });
     }
   };
 
@@ -417,14 +923,18 @@ export default function App() {
   const handleSignOut = async () => {
     try {
       await logOut();
-      setTab('orders');
+      navigateTab('orders');
     } catch {
       showToast(t(lang, 'Erreur de sauvegarde'), true);
     }
   };
 
-  const handleSyncLocalToCloud = async () => {
+  const handleSyncNow = async () => {
     if (!user) return;
+    if (readSyncQueue().length > 0) {
+      await flushSyncQueue(false);
+      return;
+    }
     setSyncing(true);
     try {
       const local = readLocalData();
@@ -434,7 +944,7 @@ export default function App() {
       });
       if (!res.ok) throw new Error('Sync failed');
       const merged = (await res.json()) as AtelierData;
-      setData(merged);
+      persistLocal(merged);
       showToast(t(lang, 'Synchronisation terminée.'));
     } catch {
       showToast(t(lang, 'Erreur de sauvegarde'), true);
@@ -475,6 +985,7 @@ export default function App() {
       } else {
         const mergedCmd = mergeBackupOrders(data.cmd, parsed.cmd);
         persistLocal({
+          ...data,
           atelier: data.atelier || parsed.atelier || '',
           lang: data.lang,
           cmd: mergedCmd,
@@ -489,6 +1000,7 @@ export default function App() {
   const handleLoadSampleData = () => {
     const seed = createSeedData(todayISO);
     persistLocal({
+      ...data,
       atelier: data.atelier || seed.atelier,
       lang: data.lang,
       cmd: mergeBackupOrders(data.cmd, seed.cmd),
@@ -497,7 +1009,7 @@ export default function App() {
   };
 
   const handleClearLocal = () => {
-    persistLocal({ atelier: data.atelier, lang: data.lang, cmd: [] });
+    persistLocal({ ...data, atelier: data.atelier, lang: data.lang, cmd: [] });
     setOpenClients(new Set());
   };
 
@@ -528,7 +1040,7 @@ export default function App() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4 sm:gap-8">
           <button
             type="button"
-            onClick={() => setTab('orders')}
+            onClick={() => navigateTab('orders')}
             className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#0f2d42] dark:text-[#e6f4fc] whitespace-nowrap shrink-0 truncate max-w-[200px] sm:max-w-[260px]"
           >
             {brandTitle}
@@ -536,11 +1048,11 @@ export default function App() {
 
           <nav
             aria-label="Navigation principale"
-            className="hidden md:flex items-center gap-7 text-sm font-medium"
+            className="hidden md:flex items-center gap-6 text-sm font-medium"
           >
             <button
               type="button"
-              onClick={() => setTab('orders')}
+              onClick={() => navigateTab('orders')}
               className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                 tab === 'orders'
                   ? 'border-[#0b6fa8] dark:border-[#7cc9f2] text-[#0f2d42] dark:text-[#e6f4fc]'
@@ -551,7 +1063,7 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => setTab('clients')}
+              onClick={() => navigateTab('clients')}
               className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                 tab === 'clients'
                   ? 'border-[#0b6fa8] dark:border-[#7cc9f2] text-[#0f2d42] dark:text-[#e6f4fc]'
@@ -562,7 +1074,18 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => setTab('settings')}
+              onClick={() => navigateTab('subscription')}
+              className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                tab === 'subscription'
+                  ? 'border-[#0b6fa8] dark:border-[#7cc9f2] text-[#0f2d42] dark:text-[#e6f4fc]'
+                  : 'border-transparent text-[#4b677d] dark:text-[#9dbdd2] hover:text-[#0f2d42] dark:hover:text-[#e6f4fc]'
+              }`}
+            >
+              {t(lang, 'Abonnement')}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateTab('settings')}
               className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                 tab === 'settings'
                   ? 'border-[#0b6fa8] dark:border-[#7cc9f2] text-[#0f2d42] dark:text-[#e6f4fc]'
@@ -571,6 +1094,20 @@ export default function App() {
             >
               {t(lang, 'Paramètres')}
             </button>
+            {data.isAdmin && (
+              <button
+                type="button"
+                onClick={() => navigateTab('admin')}
+                className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 flex items-center gap-1 ${
+                  tab === 'admin'
+                    ? 'border-[#0b6fa8] dark:border-[#7cc9f2] text-[#0f2d42] dark:text-[#e6f4fc]'
+                    : 'border-transparent text-[#4b677d] dark:text-[#9dbdd2] hover:text-[#0f2d42] dark:hover:text-[#e6f4fc]'
+                }`}
+              >
+                <Shield className="w-3.5 h-3.5" />
+                <span>{t(lang, 'Administration')}</span>
+              </button>
+            )}
           </nav>
 
           <button
@@ -588,13 +1125,70 @@ export default function App() {
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-24 md:pb-12 space-y-6">
         {/* Compact Workspace Utility Row */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs sm:text-sm text-[#4b677d] dark:text-[#9dbdd2]">
-            {authReady && user
-              ? user.email
-              : t(lang, 'Utilisé sur cet appareil.')}
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm text-[#4b677d] dark:text-[#9dbdd2]">
+            <span>
+              {authReady && user
+                ? user.email
+                : t(lang, 'Utilisé sur cet appareil.')}
+            </span>
+            <span aria-hidden="true">·</span>
+            <button
+              type="button"
+              onClick={() => navigateTab('subscription')}
+              className={`font-semibold hover:underline underline-offset-2 whitespace-nowrap inline-flex items-baseline gap-1 ${
+                subscriptionStatus.status === 'expired'
+                  ? 'text-[#b42318] dark:text-[#ff9d9d]'
+                  : subscriptionStatus.status === 'active'
+                    ? 'text-[#067647] dark:text-[#6ce9a6]'
+                    : 'text-[#0b6fa8] dark:text-[#7cc9f2]'
+              }`}
+            >
+              {subscriptionStatus.status === 'expired' ? (
+                t(lang, 'Essai gratuit terminé')
+              ) : subscriptionStatus.status === 'active' ? (
+                <>
+                  <span>{t(lang, 'Abonnement')}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-mono-num ltr-num">
+                    {subscriptionStatus.daysLeft}
+                  </span>
+                  <span>
+                    {subscriptionStatus.daysLeft > 1
+                      ? t(lang, 'jours restants')
+                      : t(lang, 'jour restant')}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span>{t(lang, 'Essai gratuit')}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-mono-num ltr-num">
+                    {subscriptionStatus.daysLeft}
+                  </span>
+                  <span>
+                    {subscriptionStatus.daysLeft > 1
+                      ? t(lang, 'jours restants')
+                      : t(lang, 'jour restant')}
+                  </span>
+                </>
+              )}
+            </button>
+            {(!isOnline || pendingSyncCount > 0) && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="inline-flex items-center gap-1 font-semibold text-[#b54708] dark:text-[#fdb022] whitespace-nowrap">
+                  <WifiOff className="w-3.5 h-3.5" />
+                  {!isOnline
+                    ? t(lang, 'Hors ligne')
+                    : `${pendingSyncCount} ${pendingSyncCount > 1 ? t(lang, 'modifications en attente') : t(lang, 'modification en attente')}`}
+                </span>
+              </>
+            )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <PWAInstallButton lang={lang} compact />
+
             <select
               value={lang}
               aria-label={t(lang, 'Langue')}
@@ -628,6 +1222,30 @@ export default function App() {
             )}
           </div>
         </div>
+
+        {/* Expired 7-day Trial Banner (non-popup, keeps orders readable) */}
+        {subscriptionStatus.status === 'expired' && tab !== 'subscription' && (
+          <div className="rounded-2xl border border-[#f1c4c1] dark:border-[#6e3030] bg-[#fef3f2] dark:bg-[#2d1a1a] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <p className="text-sm font-bold text-[#b42318] dark:text-[#ffb4ab]">
+                {t(lang, 'Votre essai gratuit de 7 jours est terminé.')}
+              </p>
+              <p className="text-xs sm:text-sm text-[#7a2a24] dark:text-[#f2c6c2]">
+                {t(
+                  lang,
+                  'Choisissez une formule pour continuer à ajouter ou modifier des commandes. Vos notes restent visibles et exportables.',
+                )}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setTab('subscription')}
+              className="min-h-[42px] px-4 py-2 rounded-xl bg-[#b42318] hover:bg-[#912018] text-white text-sm font-semibold whitespace-nowrap shrink-0"
+            >
+              {t(lang, 'Activer un abonnement')}
+            </button>
+          </div>
+        )}
 
         {/* Toast / Status message */}
         {statusMessage && (
@@ -670,6 +1288,12 @@ export default function App() {
                 </span>
                 <span className="block mt-1.5 text-xl sm:text-3xl font-bold font-mono-num text-[#067647] dark:text-[#6ce9a6] whitespace-nowrap">
                   <span className="ltr-num">{formatMoney(summary.totalPaid)}</span>
+                </span>
+                <span className="block mt-1 text-[11px] sm:text-xs text-[#4b677d] dark:text-[#9dbdd2] leading-snug">
+                  {t(lang, 'Encaissé ce mois')} :{' '}
+                  <span className="font-mono-num font-semibold text-[#067647] dark:text-[#6ce9a6] ltr-num whitespace-nowrap">
+                    {formatMoney(collectedThisMonth)}
+                  </span>
                 </span>
               </div>
 
@@ -880,7 +1504,7 @@ export default function App() {
                             <OrderCard
                               key={order.id}
                               order={order}
-                              atelier={data.atelier}
+                              atelierProfile={atelierProfile}
                               lang={lang}
                               todayISO={todayISO}
                               onAddPayment={handleAddPayment}
@@ -911,73 +1535,108 @@ export default function App() {
             onOpenClientOrders={(clientName) => {
               setSearchQuery(clientName);
               setFilter('all');
-              setTab('orders');
+              navigateTab('orders');
             }}
+          />
+        )}
+
+        {tab === 'subscription' && (
+          <SubscriptionView
+            lang={lang}
+            status={subscriptionStatus}
+            history={data.subscription?.history ?? []}
+            paying={payingSubscription}
+            onPay={handleSubscriptionPay}
           />
         )}
 
         {tab === 'settings' && (
           <SettingsView
-            atelier={data.atelier}
+            atelierProfile={atelierProfile}
             lang={lang}
             darkMode={darkMode}
             user={user}
+            isAdmin={Boolean(data.isAdmin)}
+            isOnline={isOnline}
+            pendingSyncCount={pendingSyncCount}
             localBackupCount={localSnapshotCount}
             syncing={syncing}
-            onSaveAtelier={handleSaveAtelier}
+            onSaveProfile={handleSaveProfile}
             onChangeLang={handleChangeLang}
             onToggleDark={() => setDarkMode((d) => !d)}
             onSignIn={handleSignIn}
             onSignOut={handleSignOut}
-            onSyncLocalToCloud={handleSyncLocalToCloud}
+            onSyncNow={handleSyncNow}
             onExportBackup={handleExportBackup}
             onImportBackup={handleImportBackup}
             onLoadSampleData={handleLoadSampleData}
             onClearLocal={handleClearLocal}
+            onOpenAdmin={() => navigateTab('admin')}
+          />
+        )}
+
+        {tab === 'admin' && (
+          <AdminView
+            lang={lang}
+            user={user}
+            onSignIn={handleSignIn}
+            onFeedback={showToast}
           />
         )}
       </main>
 
-      {/* Mobile Bottom Tab Navigation (<= 15% viewport height cap: 62px / 844px = 7.3%) */}
+      {/* Mobile Bottom Tab Navigation (<= 15% viewport height cap: 64px / 844px = 7.6%) */}
       <nav
         aria-label="Navigation mobile"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-white/95 dark:bg-[#102433]/95 backdrop-blur-md border-t border-[#d9e6f0] dark:border-[#24445a] grid grid-cols-3 items-center"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-white/95 dark:bg-[#102433]/95 backdrop-blur-md border-t border-[#d9e6f0] dark:border-[#24445a] grid grid-cols-4 items-center"
       >
         <button
           type="button"
           onClick={() => setTab('orders')}
-          className={`h-full flex flex-col items-center justify-center gap-0.5 text-xs font-medium ${
+          className={`h-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium px-1 ${
             tab === 'orders'
               ? 'text-[#0b6fa8] dark:text-[#7cc9f2]'
               : 'text-[#4b677d] dark:text-[#9dbdd2]'
           }`}
         >
           <ClipboardList className="w-5 h-5" />
-          <span>{t(lang, 'Commandes')}</span>
+          <span className="truncate max-w-full">{t(lang, 'Commandes')}</span>
         </button>
         <button
           type="button"
           onClick={() => setTab('clients')}
-          className={`h-full flex flex-col items-center justify-center gap-0.5 text-xs font-medium ${
+          className={`h-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium px-1 ${
             tab === 'clients'
               ? 'text-[#0b6fa8] dark:text-[#7cc9f2]'
               : 'text-[#4b677d] dark:text-[#9dbdd2]'
           }`}
         >
           <Users className="w-5 h-5" />
-          <span>{t(lang, 'Clients')}</span>
+          <span className="truncate max-w-full">{t(lang, 'Clients')}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('subscription')}
+          className={`h-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium px-1 ${
+            tab === 'subscription'
+              ? 'text-[#0b6fa8] dark:text-[#7cc9f2]'
+              : 'text-[#4b677d] dark:text-[#9dbdd2]'
+          }`}
+        >
+          <CreditCard className="w-5 h-5" />
+          <span className="truncate max-w-full">{t(lang, 'Abonnement')}</span>
         </button>
         <button
           type="button"
           onClick={() => setTab('settings')}
-          className={`h-full flex flex-col items-center justify-center gap-0.5 text-xs font-medium ${
+          className={`h-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium px-1 ${
             tab === 'settings'
               ? 'text-[#0b6fa8] dark:text-[#7cc9f2]'
               : 'text-[#4b677d] dark:text-[#9dbdd2]'
           }`}
         >
           <Settings className="w-5 h-5" />
-          <span>{t(lang, 'Paramètres')}</span>
+          <span className="truncate max-w-full">{t(lang, 'Paramètres')}</span>
         </button>
       </nav>
 
@@ -998,8 +1657,9 @@ export default function App() {
 
       <ReceiptModal
         order={receiptOrder}
-        atelier={data.atelier}
+        atelierProfile={atelierProfile}
         lang={lang}
+        todayISO={todayISO}
         onClose={() => setReceiptOrder(null)}
       />
     </div>

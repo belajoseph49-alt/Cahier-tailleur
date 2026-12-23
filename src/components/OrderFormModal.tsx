@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { X, ChevronDown, ChevronUp } from 'lucide-react';
+import { X, ChevronDown, ChevronUp, ImagePlus, Trash2 } from 'lucide-react';
 import {
   ALL_MEASUREMENTS,
   MEASUREMENT_GROUPS,
   formatDateISO,
+  isSafeImageDataUrl,
   t,
   validateOrderInput,
   type Lang,
@@ -51,6 +52,7 @@ export function OrderFormModal({
   const [date, setDate] = useState(() => formatDateISO(new Date()));
   const [measurements, setMeasurements] = useState<Record<string, string>>(emptyMeasurements);
   const [autres, setAutres] = useState('');
+  const [photo, setPhoto] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   const [showMeasurements, setShowMeasurements] = useState(true);
@@ -72,6 +74,7 @@ export function OrderFormModal({
       setDate(editingOrder.date);
       setMeasurements({ ...emptyMeasurements(), ...(editingOrder.m ?? {}) });
       setAutres(editingOrder.autres ?? '');
+      setPhoto(isSafeImageDataUrl(editingOrder.photo) ? editingOrder.photo : '');
       setShowMeasurements(true);
     } else if (prefillClient) {
       setNom(prefillClient.nom);
@@ -82,6 +85,7 @@ export function OrderFormModal({
       setDate(formatDateISO(new Date()));
       setMeasurements({ ...emptyMeasurements(), ...(prefillClient.m ?? {}) });
       setAutres(prefillClient.autres ?? '');
+      setPhoto('');
       setShowMeasurements(true);
     } else {
       setNom('');
@@ -92,6 +96,7 @@ export function OrderFormModal({
       setDate(formatDateISO(new Date()));
       setMeasurements(emptyMeasurements());
       setAutres('');
+      setPhoto('');
       setShowMeasurements(false);
     }
   }, [open, editingOrder, prefillClient]);
@@ -159,6 +164,7 @@ export function OrderFormModal({
       date,
       m: cleanedMeasurements,
       autres: autres.trim(),
+      photo,
     };
     const validationError = validateOrderInput(payload, lang);
     if (validationError) {
@@ -168,6 +174,31 @@ export function OrderFormModal({
     const serverError = await onSave(payload, editingOrder ? editingOrder.id : null);
     if (serverError) {
       setError(serverError);
+    }
+  };
+
+  const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, 480 / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+        if (isSafeImageDataUrl(dataUrl)) {
+          setPhoto(dataUrl);
+        }
+      }
+      bitmap.close?.();
+    } catch {
+      // ignore invalid image
+    } finally {
+      e.target.value = '';
     }
   };
 
@@ -307,6 +338,43 @@ export function OrderFormModal({
                 className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230] text-[#0f2d42] dark:text-[#e6f4fc] font-mono-num focus:outline-none focus:ring-2 focus:ring-[#0b6fa8]"
               />
             </label>
+
+            <div className="sm:col-span-2 space-y-2">
+              <span className="block text-sm font-medium text-[#0f2d42] dark:text-[#e6f4fc]">
+                {t(lang, 'Photo du tissu ou du modèle')}
+              </span>
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="min-h-[44px] px-4 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230] text-sm font-medium text-[#0b6fa8] dark:text-[#7cc9f2] hover:bg-[#eef7fd] dark:hover:bg-[#1c394d] flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap">
+                  <ImagePlus className="w-4 h-4" />
+                  <span>{t(lang, 'Photo du tissu ou du modèle')}</span>
+                  <input
+                    id="photo-input"
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => void handlePhotoChange(e)}
+                    className="sr-only"
+                  />
+                </label>
+                {photo && (
+                  <div className="flex items-center gap-2">
+                    <img
+                      src={photo}
+                      alt={t(lang, 'Photo du tissu ou du modèle')}
+                      className="w-16 h-16 rounded-xl object-cover border border-[#c9dceb] dark:border-[#2e526b]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setPhoto('')}
+                      aria-label={t(lang, 'Retirer la photo')}
+                      className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#d9e6f0] dark:border-[#2a4a60] text-xs font-medium text-[#b42318] dark:text-[#ff9d9d] hover:bg-[#fef3f2] dark:hover:bg-[#3a1a1a] flex items-center gap-1"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>{t(lang, 'Retirer la photo')}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
 
           <div className="border-t border-[#d9e6f0] dark:border-[#24445a] pt-4">
