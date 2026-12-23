@@ -1,16 +1,19 @@
 import React, { useEffect, useState } from 'react';
-import { X, ChevronDown, ChevronUp, ImagePlus, Trash2 } from 'lucide-react';
+import { X, ImagePlus, Trash2 } from 'lucide-react';
 import {
   ALL_MEASUREMENTS,
-  MEASUREMENT_GROUPS,
+  createDefaultPieceNames,
   formatDateISO,
+  formatMoney,
   isSafeImageDataUrl,
   t,
   validateOrderInput,
+  type GarmentPiece,
   type Lang,
   type OrderInput,
   type TailorOrder,
 } from '../utils/tailor';
+import { PiecesMeasurementsEditor } from './PiecesMeasurementsEditor';
 
 interface OrderFormModalProps {
   open: boolean;
@@ -47,15 +50,17 @@ export function OrderFormModal({
   const [nom, setNom] = useState('');
   const [tel, setTel] = useState('');
   const [habit, setHabit] = useState('');
+  const [quantity, setQuantity] = useState('1');
   const [prix, setPrix] = useState('');
   const [paye, setPaye] = useState('0');
   const [date, setDate] = useState(() => formatDateISO(new Date()));
-  const [measurements, setMeasurements] = useState<Record<string, string>>(emptyMeasurements);
+  const [pieces, setPieces] = useState<GarmentPiece[]>(() => [
+    { id: 'p-1', name: 'Pièce unique', qty: 1, m: emptyMeasurements() },
+  ]);
   const [autres, setAutres] = useState('');
   const [photo, setPhoto] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [hint, setHint] = useState<string | null>(null);
-  const [showMeasurements, setShowMeasurements] = useState(true);
 
   const clientNames = Array.from(
     new Set(orders.map((o) => o.nom.trim()).filter(Boolean)),
@@ -69,37 +74,68 @@ export function OrderFormModal({
       setNom(editingOrder.nom);
       setTel(editingOrder.tel);
       setHabit(editingOrder.habit);
+      setQuantity(String(Math.max(1, editingOrder.quantity ?? 1)));
       setPrix(String(editingOrder.prix));
       setPaye(String(editingOrder.paye));
       setDate(editingOrder.date);
-      setMeasurements({ ...emptyMeasurements(), ...(editingOrder.m ?? {}) });
+      if (Array.isArray(editingOrder.pieces) && editingOrder.pieces.length > 0) {
+        setPieces(
+          editingOrder.pieces.map((p, idx) => ({
+            ...p,
+            id: p.id || `p-${idx + 1}`,
+            m: { ...emptyMeasurements(), ...(p.m ?? {}) },
+          })),
+        );
+      } else {
+        setPieces([
+          {
+            id: 'p-1',
+            name: createDefaultPieceNames(1, lang)[0],
+            qty: Math.max(1, editingOrder.quantity ?? 1),
+            m: { ...emptyMeasurements(), ...(editingOrder.m ?? {}) },
+          },
+        ]);
+      }
       setAutres(editingOrder.autres ?? '');
       setPhoto(isSafeImageDataUrl(editingOrder.photo) ? editingOrder.photo : '');
-      setShowMeasurements(true);
     } else if (prefillClient) {
       setNom(prefillClient.nom);
       setTel(prefillClient.tel);
       setHabit('');
+      setQuantity('1');
       setPrix('');
       setPaye('0');
       setDate(formatDateISO(new Date()));
-      setMeasurements({ ...emptyMeasurements(), ...(prefillClient.m ?? {}) });
+      setPieces([
+        {
+          id: 'p-1',
+          name: createDefaultPieceNames(1, lang)[0],
+          qty: 1,
+          m: { ...emptyMeasurements(), ...(prefillClient.m ?? {}) },
+        },
+      ]);
       setAutres(prefillClient.autres ?? '');
       setPhoto('');
-      setShowMeasurements(true);
     } else {
       setNom('');
       setTel('');
       setHabit('');
+      setQuantity('1');
       setPrix('');
       setPaye('0');
       setDate(formatDateISO(new Date()));
-      setMeasurements(emptyMeasurements());
+      setPieces([
+        {
+          id: 'p-1',
+          name: createDefaultPieceNames(1, lang)[0],
+          qty: 1,
+          m: emptyMeasurements(),
+        },
+      ]);
       setAutres('');
       setPhoto('');
-      setShowMeasurements(false);
     }
-  }, [open, editingOrder, prefillClient]);
+  }, [open, editingOrder, prefillClient, lang]);
 
   useEffect(() => {
     if (!open) return;
@@ -127,15 +163,16 @@ export function OrderFormModal({
       filled = true;
     }
     if (prev.m && Object.keys(prev.m).length > 0) {
-      setMeasurements((curr) => {
-        const next = { ...curr };
+      setPieces((curr) => {
+        if (curr.length === 0) return curr;
+        const first = { ...curr[0], m: { ...curr[0].m } };
         for (const key of ALL_MEASUREMENTS) {
-          if (!next[key] && prev.m[key]) {
-            next[key] = prev.m[key];
+          if (!first.m[key] && prev.m[key]) {
+            first.m[key] = prev.m[key];
             filled = true;
           }
         }
-        return next;
+        return [first, ...curr.slice(1)];
       });
     }
     if (!autres.trim() && prev.autres) {
@@ -144,17 +181,35 @@ export function OrderFormModal({
     }
     if (filled) {
       setHint(t(lang, 'Mesures reprises du dernier dossier.'));
-      setShowMeasurements(true);
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    const cleanedMeasurements: Record<string, string> = {};
-    for (const [key, val] of Object.entries(measurements)) {
-      if (val.trim()) cleanedMeasurements[key] = val.trim();
+    const cleanedQty = Math.max(1, Math.min(10000, Math.round(Number(quantity) || 1)));
+    const isMulti = pieces.length > 1;
+    const cleanedPieces: GarmentPiece[] = isMulti
+      ? pieces.map((p, idx) => {
+          const cleanM: Record<string, string> = {};
+          for (const [k, v] of Object.entries(p.m)) {
+            if (String(v ?? '').trim()) cleanM[k] = String(v).trim();
+          }
+          return {
+            id: p.id || `p-${idx + 1}`,
+            name: p.name.trim() || `Pièce ${idx + 1}`,
+            qty: Math.max(1, Math.min(10000, Math.round(p.qty || 1))),
+            m: cleanM,
+            ...(p.note?.trim() ? { note: p.note.trim() } : {}),
+          };
+        })
+      : [];
+
+    const firstM: Record<string, string> = {};
+    for (const [k, v] of Object.entries(pieces[0]?.m ?? {})) {
+      if (String(v ?? '').trim()) firstM[k] = String(v).trim();
     }
+
     const payload: OrderInput = {
       nom: nom.trim(),
       tel: tel.trim(),
@@ -162,7 +217,11 @@ export function OrderFormModal({
       prix: Number(prix),
       paye: paye === '' ? 0 : Number(paye),
       date,
-      m: cleanedMeasurements,
+      quantity: isMulti
+        ? cleanedPieces.reduce((sum, p) => sum + p.qty, 0)
+        : cleanedQty,
+      pieces: cleanedPieces,
+      m: firstM,
       autres: autres.trim(),
       photo,
     };
@@ -227,7 +286,12 @@ export function OrderFormModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} noValidate className="flex-1 overflow-y-auto px-5 py-5 space-y-5">
+        <form
+          id="order-form"
+          onSubmit={handleSubmit}
+          noValidate
+          className="flex-1 overflow-y-auto px-5 py-5 space-y-5"
+        >
           {error && (
             <div
               role="alert"
@@ -278,22 +342,42 @@ export function OrderFormModal({
               />
             </label>
 
-            <label className="block space-y-1.5 sm:col-span-2">
-              <span className="text-sm font-medium text-[#0f2d42] dark:text-[#e6f4fc]">
-                {t(lang, 'Vêtement')} *
-              </span>
-              <input
-                name="habit"
-                placeholder={t(lang, 'Ex. robe en pagne')}
-                value={habit}
-                onChange={(e) => setHabit(e.target.value)}
-                required
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230] text-[#0f2d42] dark:text-[#e6f4fc] focus:outline-none focus:ring-2 focus:ring-[#0b6fa8]"
-              />
-            </label>
+            <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <label className={`block space-y-1.5 ${pieces.length <= 1 ? 'sm:col-span-2' : 'sm:col-span-3'}`}>
+                <span className="text-sm font-medium text-[#0f2d42] dark:text-[#e6f4fc]">
+                  {t(lang, 'Vêtement')} *
+                </span>
+                <input
+                  name="habit"
+                  placeholder={t(lang, 'Ex. robe en pagne')}
+                  value={habit}
+                  onChange={(e) => setHabit(e.target.value)}
+                  required
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230] text-[#0f2d42] dark:text-[#e6f4fc] focus:outline-none focus:ring-2 focus:ring-[#0b6fa8]"
+                />
+              </label>
+
+              {pieces.length <= 1 && (
+                <label className="block space-y-1.5">
+                  <span className="text-sm font-medium text-[#0f2d42] dark:text-[#e6f4fc]">
+                    {lang === 'en' ? 'Quantity' : lang === 'ar' ? 'الكمية' : 'Quantité (pcs)'}
+                  </span>
+                  <input
+                    name="quantity"
+                    type="number"
+                    inputMode="numeric"
+                    min="1"
+                    max="10000"
+                    value={quantity}
+                    onChange={(e) => setQuantity(e.target.value)}
+                    className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230] text-[#0f2d42] dark:text-[#e6f4fc] font-mono-num focus:outline-none focus:ring-2 focus:ring-[#0b6fa8]"
+                  />
+                </label>
+              )}
+            </div>
 
             <label className="block space-y-1.5">
-              <span className="text-sm font-medium text-[#0f2d42] dark:text-[#e6f4fc]">
+              <span className="text-sm font-semibold text-[#0f2d42] dark:text-[#e6f4fc]">
                 {t(lang, 'Prix total (F)')} *
               </span>
               <input
@@ -305,12 +389,12 @@ export function OrderFormModal({
                 value={prix}
                 onChange={(e) => setPrix(e.target.value)}
                 required
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230] text-[#0f2d42] dark:text-[#e6f4fc] font-mono-num focus:outline-none focus:ring-2 focus:ring-[#0b6fa8]"
+                className="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230] text-base text-[#0f2d42] dark:text-[#e6f4fc] font-mono-num focus:outline-none focus:ring-2 focus:ring-[#0b6fa8]"
               />
             </label>
 
             <label className="block space-y-1.5">
-              <span className="text-sm font-medium text-[#0f2d42] dark:text-[#e6f4fc]">
+              <span className="text-sm font-semibold text-[#0f2d42] dark:text-[#e6f4fc]">
                 {t(lang, 'Avance reçue (F)')}
               </span>
               <input
@@ -321,9 +405,26 @@ export function OrderFormModal({
                 step="100"
                 value={paye}
                 onChange={(e) => setPaye(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230] text-[#0f2d42] dark:text-[#e6f4fc] font-mono-num focus:outline-none focus:ring-2 focus:ring-[#0b6fa8]"
+                className="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230] text-base text-[#0f2d42] dark:text-[#e6f4fc] font-mono-num focus:outline-none focus:ring-2 focus:ring-[#0b6fa8]"
               />
             </label>
+
+            {Number(prix) > 0 && (
+              <div className="sm:col-span-2 flex items-center justify-between px-4 py-2.5 rounded-xl bg-[#f1f7fb] dark:bg-[#0e2230] text-sm">
+                <span className="font-medium text-[#4b677d] dark:text-[#9dbdd2]">
+                  {t(lang, 'Reste à payer')}
+                </span>
+                <span
+                  className={`font-bold font-mono-num ltr-num ${
+                    Number(prix) - (paye === '' ? 0 : Number(paye)) <= 0
+                      ? 'text-[#067647] dark:text-[#6ce9a6]'
+                      : 'text-[#0f2d42] dark:text-[#e6f4fc]'
+                  }`}
+                >
+                  {formatMoney(Math.max(0, Number(prix) - (paye === '' ? 0 : Number(paye))))}
+                </span>
+              </div>
+            )}
 
             <label className="block space-y-1.5 sm:col-span-2">
               <span className="text-sm font-medium text-[#0f2d42] dark:text-[#e6f4fc]">
@@ -378,53 +479,12 @@ export function OrderFormModal({
           </div>
 
           <div className="border-t border-[#d9e6f0] dark:border-[#24445a] pt-4">
-            <button
-              type="button"
-              onClick={() => setShowMeasurements((s) => !s)}
-              aria-expanded={showMeasurements}
-              className="w-full min-h-[44px] flex items-center justify-between text-sm font-semibold text-[#0b6fa8] dark:text-[#7cc9f2] hover:opacity-80 transition-opacity"
-            >
-              <span>{t(lang, 'Mesures')} (cm)</span>
-              {showMeasurements ? (
-                <ChevronUp className="w-4 h-4" />
-              ) : (
-                <ChevronDown className="w-4 h-4" />
-              )}
-            </button>
-
-            {showMeasurements && (
-              <div className="mt-4 space-y-5">
-                {Object.entries(MEASUREMENT_GROUPS).map(([groupTitle, keys]) => (
-                  <fieldset
-                    key={groupTitle}
-                    className="grid grid-cols-2 sm:grid-cols-3 gap-3 border-t border-[#e5eff6] dark:border-[#1f3c50] pt-3"
-                  >
-                    <legend className="text-xs font-semibold text-[#4b677d] dark:text-[#9dbdd2] pe-2">
-                      {t(lang, groupTitle)} (cm)
-                    </legend>
-                    {keys.map((key) => (
-                      <label key={key} className="block space-y-1">
-                        <span className="block text-xs text-[#4b677d] dark:text-[#9dbdd2] leading-tight">
-                          {t(lang, key)}
-                        </span>
-                        <input
-                          name={key}
-                          inputMode="decimal"
-                          value={measurements[key] ?? ''}
-                          onChange={(e) =>
-                            setMeasurements((prev) => ({
-                              ...prev,
-                              [key]: e.target.value,
-                            }))
-                          }
-                          className="w-full min-h-[40px] px-3 py-1.5 rounded-lg border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230] text-sm font-mono-num text-[#0f2d42] dark:text-[#e6f4fc] focus:outline-none focus:ring-2 focus:ring-[#0b6fa8]"
-                        />
-                      </label>
-                    ))}
-                  </fieldset>
-                ))}
-              </div>
-            )}
+            <PiecesMeasurementsEditor
+              lang={lang}
+              pieces={pieces}
+              onChange={setPieces}
+              defaultExpanded={Boolean(editingOrder || prefillClient)}
+            />
           </div>
 
           <label className="block space-y-1.5">
@@ -440,23 +500,25 @@ export function OrderFormModal({
             />
           </label>
 
-          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-2 border-t border-[#d9e6f0] dark:border-[#24445a]">
-            <button
-              type="button"
-              onClick={onClose}
-              className="min-h-[44px] px-5 py-2.5 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] text-sm font-medium text-[#0f2d42] dark:text-[#e6f4fc] hover:bg-[#eef5fa] dark:hover:bg-[#1c394d] transition-colors whitespace-nowrap"
-            >
-              {t(lang, 'Annuler')}
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="min-h-[44px] px-6 py-2.5 rounded-xl bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:hover:bg-[#5eb9ec] text-white dark:text-[#08202f] text-sm font-semibold transition-colors disabled:opacity-60 whitespace-nowrap"
-            >
-              {t(lang, 'Enregistrer la commande')}
-            </button>
-          </div>
         </form>
+
+        <div className="flex items-center justify-end gap-3 px-5 py-3.5 border-t border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#132b3b]">
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-[48px] px-5 py-2.5 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] text-sm font-semibold text-[#0f2d42] dark:text-[#e6f4fc] hover:bg-[#eef5fa] dark:hover:bg-[#1c394d] transition-colors whitespace-nowrap"
+          >
+            {t(lang, 'Annuler')}
+          </button>
+          <button
+            type="submit"
+            form="order-form"
+            disabled={saving}
+            className="flex-1 sm:flex-initial min-h-[48px] px-6 py-2.5 rounded-xl bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:hover:bg-[#5eb9ec] text-white dark:text-[#08202f] text-sm font-bold transition-colors disabled:opacity-60 whitespace-nowrap"
+          >
+            {t(lang, 'Enregistrer')}
+          </button>
+        </div>
       </div>
     </div>
   );

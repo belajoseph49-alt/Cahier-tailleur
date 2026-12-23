@@ -17,13 +17,43 @@ export default defineConfig(() => {
           id: '/',
           name: 'Cahier du tailleur',
           short_name: 'Tailleur',
+          lang: 'fr',
           description:
             'Cahier de commandes pour tailleurs et couturières : clients, mesures, factures, paiements et rappels WhatsApp, même hors ligne.',
           theme_color: '#0b6fa8',
           background_color: '#f4f8fb',
           display: 'standalone',
+          display_override: ['standalone', 'minimal-ui'],
+          orientation: 'portrait-primary',
+          categories: ['business', 'productivity'],
           start_url: '/',
           scope: '/',
+          shortcuts: [
+            {
+              name: 'Commandes',
+              short_name: 'Commandes',
+              url: '/?tab=orders',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+            {
+              name: 'Lots de groupe',
+              short_name: 'Lots',
+              url: '/?tab=lots',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+            {
+              name: 'Clients',
+              short_name: 'Clients',
+              url: '/?tab=clients',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+            {
+              name: 'Historique',
+              short_name: 'Historique',
+              url: '/?tab=history',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+          ],
           icons: [
             {
               src: '/pwa-192x192.png',

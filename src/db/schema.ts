@@ -1,5 +1,6 @@
 import { relations } from 'drizzle-orm';
 import {
+  bigint,
   boolean,
   integer,
   jsonb,
@@ -8,6 +9,26 @@ import {
   text,
   timestamp,
 } from 'drizzle-orm/pg-core';
+
+export interface GarmentPieceRecord {
+  id: string;
+  name: string;
+  qty: number;
+  m: Record<string, string>;
+  note?: string;
+}
+
+export interface LotMemberRecord {
+  id: string;
+  nom: string;
+  tel?: string;
+  role?: string;
+  pieces: GarmentPieceRecord[];
+  ready?: boolean;
+  livre?: boolean;
+  note?: string;
+  measuredByName?: string;
+}
 
 export const users = pgTable('users', {
   id: serial('id').primaryKey(),
@@ -19,9 +40,32 @@ export const users = pgTable('users', {
   atelierEmail: text('atelier_email').notNull().default(''),
   atelierAddress: text('atelier_address').notNull().default(''),
   lang: text('lang').notNull().default('fr'),
+  pinHash: text('pin_hash'),
+  pinUpdatedAt: timestamp('pin_updated_at'),
+  pinFailedAttempts: integer('pin_failed_attempts').notNull().default(0),
+  pinLockedUntil: timestamp('pin_locked_until'),
+  emailVerifiedAt: timestamp('email_verified_at'),
+  suspendedAt: timestamp('suspended_at'),
+  suspendedReason: text('suspended_reason').notNull().default(''),
   trialStartedAt: timestamp('trial_started_at').defaultNow().notNull(),
   subscriptionPlan: text('subscription_plan'),
   subscriptionExpiresAt: timestamp('subscription_expires_at'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const employees = pgTable('employees', {
+  id: serial('id').primaryKey(),
+  ownerUserId: integer('owner_user_id')
+    .references(() => users.id, { onDelete: 'cascade' })
+    .notNull(),
+  name: text('name').notNull(),
+  identifier: text('identifier').notNull().unique(),
+  phone: text('phone').notNull().default(''),
+  pinHash: text('pin_hash').notNull(),
+  active: boolean('active').notNull().default(true),
+  pinFailedAttempts: integer('pin_failed_attempts').notNull().default(0),
+  pinLockedUntil: timestamp('pin_locked_until'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
@@ -40,10 +84,17 @@ export const orders = pgTable('orders', {
   date: text('date').notNull(), // YYYY-MM-DD
   livre: boolean('livre').notNull().default(false),
   m: jsonb('m').$type<Record<string, string>>().notNull().default({}),
+  quantity: integer('quantity').notNull().default(1),
+  pieces: jsonb('pieces').$type<GarmentPieceRecord[]>().notNull().default([]),
   autres: text('autres').notNull().default(''),
   photo: text('photo').notNull().default(''),
   dernierMontant: integer('dernier_montant'),
   dernierDate: text('dernier_date'),
+  createdByEmployeeId: integer('created_by_employee_id').references(
+    () => employees.id,
+    { onDelete: 'set null' },
+  ),
+  createdByName: text('created_by_name').notNull().default(''),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
@@ -60,6 +111,55 @@ export const payments = pgTable('payments', {
   paidOn: text('paid_on').notNull(), // localized display date e.g. DD/MM/YYYY
   monthKey: text('month_key').notNull().default(''), // e.g. '2026-12'
   note: text('note').notNull().default(''),
+  collectedByEmployeeId: integer('collected_by_employee_id').references(
+    () => employees.id,
+    { onDelete: 'set null' },
+  ),
+  collectedByName: text('collected_by_name').notNull().default(''),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const lots = pgTable('lots', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id')
+    .references(() => users.id, { onDelete: 'cascade' })
+    .notNull(),
+  title: text('title').notNull(),
+  eventType: text('event_type').notNull().default('mariage'), // 'mariage' | 'fete' | 'equipe' | 'uniforme' | 'autre'
+  clientName: text('client_name').notNull(),
+  clientPhone: text('client_phone').notNull().default(''),
+  totalPieces: integer('total_pieces').notNull().default(1),
+  totalPrice: bigint('total_price', { mode: 'number' }).notNull().default(0),
+  paidAmount: bigint('paid_amount', { mode: 'number' }).notNull().default(0),
+  dueDate: text('due_date').notNull(), // YYYY-MM-DD
+  notes: text('notes').notNull().default(''),
+  members: jsonb('members').$type<LotMemberRecord[]>().notNull().default([]),
+  createdByEmployeeId: integer('created_by_employee_id').references(
+    () => employees.id,
+    { onDelete: 'set null' },
+  ),
+  createdByName: text('created_by_name').notNull().default(''),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const lotPayments = pgTable('lot_payments', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id')
+    .references(() => users.id, { onDelete: 'cascade' })
+    .notNull(),
+  lotId: integer('lot_id')
+    .references(() => lots.id, { onDelete: 'cascade' })
+    .notNull(),
+  amount: bigint('amount', { mode: 'number' }).notNull(),
+  paidOn: text('paid_on').notNull(),
+  monthKey: text('month_key').notNull().default(''),
+  note: text('note').notNull().default(''),
+  collectedByEmployeeId: integer('collected_by_employee_id').references(
+    () => employees.id,
+    { onDelete: 'set null' },
+  ),
+  collectedByName: text('collected_by_name').notNull().default(''),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
@@ -74,9 +174,58 @@ export const subscriptionPayments = pgTable('subscription_payments', {
   durationDays: integer('duration_days').notNull(),
   phone: text('phone').notNull().default(''),
   reference: text('reference').notNull(),
-  status: text('status').notNull().default('confirmed_demo'),
+  status: text('status').notNull().default('pending'),
   periodStart: timestamp('period_start').notNull(),
   periodEnd: timestamp('period_end').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const paymentSettings = pgTable('payment_settings', {
+  id: serial('id').primaryKey(),
+  singletonKey: text('singleton_key').notNull().unique().default('default'),
+  mtnNumber: text('mtn_number').notNull().default('651510060'),
+  mtnName: text('mtn_name').notNull().default('Fallonne Kelvine'),
+  orangeNumber: text('orange_number').notNull().default('640650009'),
+  orangeName: text('orange_name').notNull().default('Fallonne Kelvine'),
+  whatsappNumber: text('whatsapp_number').notNull().default(''),
+  note: text('note').notNull().default(''),
+  updatedBy: text('updated_by').notNull().default(''),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const admins = pgTable('admins', {
+  id: serial('id').primaryKey(),
+  email: text('email').notNull().unique(),
+  addedBy: text('added_by').notNull().default(''),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const authCodes = pgTable('auth_codes', {
+  id: serial('id').primaryKey(),
+  email: text('email').notNull(),
+  purpose: text('purpose').notNull().default('login'), // 'login' | 'pin_reset'
+  codeHash: text('code_hash').notNull(),
+  issuedBy: text('issued_by').notNull().default('self'),
+  deliveryMethod: text('delivery_method').notNull().default('admin'), // 'email' | 'admin'
+  attempts: integer('attempts').notNull().default(0),
+  expiresAt: timestamp('expires_at').notNull(),
+  usedAt: timestamp('used_at'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const appSessions = pgTable('app_sessions', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id')
+    .references(() => users.id, { onDelete: 'cascade' })
+    .notNull(),
+  role: text('role').notNull().default('owner'), // 'owner' | 'employee'
+  employeeId: integer('employee_id').references(() => employees.id, {
+    onDelete: 'cascade',
+  }),
+  tokenHash: text('token_hash').notNull().unique(),
+  authMethod: text('auth_method').notNull().default('pin'), // 'pin' | 'code'
+  expiresAt: timestamp('expires_at').notNull(),
+  lastSeenAt: timestamp('last_seen_at').defaultNow().notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
@@ -84,6 +233,16 @@ export const usersRelations = relations(users, ({ many }) => ({
   orders: many(orders),
   payments: many(payments),
   subscriptionPayments: many(subscriptionPayments),
+  employees: many(employees),
+  sessions: many(appSessions),
+}));
+
+export const employeesRelations = relations(employees, ({ one, many }) => ({
+  owner: one(users, {
+    fields: [employees.ownerUserId],
+    references: [users.id],
+  }),
+  orders: many(orders),
 }));
 
 export const ordersRelations = relations(orders, ({ one, many }) => ({
@@ -108,6 +267,32 @@ export const paymentsRelations = relations(payments, ({ one }) => ({
 export const subscriptionPaymentsRelations = relations(subscriptionPayments, ({ one }) => ({
   owner: one(users, {
     fields: [subscriptionPayments.userId],
+    references: [users.id],
+  }),
+}));
+
+export const lotsRelations = relations(lots, ({ one, many }) => ({
+  owner: one(users, {
+    fields: [lots.userId],
+    references: [users.id],
+  }),
+  payments: many(lotPayments),
+}));
+
+export const lotPaymentsRelations = relations(lotPayments, ({ one }) => ({
+  owner: one(users, {
+    fields: [lotPayments.userId],
+    references: [users.id],
+  }),
+  lot: one(lots, {
+    fields: [lotPayments.lotId],
+    references: [lots.id],
+  }),
+}));
+
+export const appSessionsRelations = relations(appSessions, ({ one }) => ({
+  owner: one(users, {
+    fields: [appSessions.userId],
     references: [users.id],
   }),
 }));

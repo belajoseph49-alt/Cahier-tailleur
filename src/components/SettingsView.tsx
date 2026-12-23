@@ -1,14 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import type { User } from 'firebase/auth';
 import {
   Check,
   Copy,
   Download,
+  FileText,
   ImagePlus,
+  KeyRound,
   LogIn,
   LogOut,
   Moon,
   RefreshCw,
+  Share2,
   Shield,
   Sun,
   Trash2,
@@ -16,14 +18,23 @@ import {
   Wifi,
   WifiOff,
 } from 'lucide-react';
-import { isSafeImageDataUrl, t, type AtelierProfile, type Lang } from '../utils/tailor';
+import { buildInstallShareMessage, buildInstallUrl } from '../utils/installLink';
+import { isSafeImageDataUrl, LANGUAGE_OPTIONS, t, type AtelierProfile, type Lang } from '../utils/tailor';
 import { PWAInstallButton } from './PWAInstallButton';
+import { PinSettingsSection } from './PinSettingsSection';
+import {
+  EmployeesSettingsSection,
+  type EmployeeItem,
+} from './EmployeesSettingsSection';
+import type { ActiveSessionAccount } from './AdminView';
 
 interface SettingsViewProps {
   atelierProfile: AtelierProfile;
   lang: Lang;
   darkMode: boolean;
-  user: User | null;
+  account: ActiveSessionAccount | null;
+  hasPin: boolean;
+  pinUpdatedAt: string | null;
   isAdmin: boolean;
   isOnline: boolean;
   pendingSyncCount: number;
@@ -33,6 +44,7 @@ interface SettingsViewProps {
   onChangeLang: (lang: Lang) => Promise<void>;
   onToggleDark: () => void;
   onSignIn: () => Promise<void>;
+  onOpenAuthModal: () => void;
   onSignOut: () => Promise<void>;
   onSyncNow: () => Promise<void>;
   onExportBackup: () => void;
@@ -40,6 +52,11 @@ interface SettingsViewProps {
   onLoadSampleData: () => void;
   onClearLocal: () => void;
   onOpenAdmin: () => void;
+  onOpenPrivacy: () => void;
+  onPinUpdated: (pinUpdatedAt: string) => void;
+  onFeedback: (msg: string, isError?: boolean) => void;
+  employees: EmployeeItem[];
+  onEmployeesChange: (next: EmployeeItem[]) => void;
 }
 
 async function compressLogoFile(file: File): Promise<string | null> {
@@ -69,7 +86,9 @@ export function SettingsView({
   atelierProfile,
   lang,
   darkMode,
-  user,
+  account,
+  hasPin,
+  pinUpdatedAt,
   isAdmin,
   isOnline,
   pendingSyncCount,
@@ -79,6 +98,7 @@ export function SettingsView({
   onChangeLang,
   onToggleDark,
   onSignIn,
+  onOpenAuthModal,
   onSignOut,
   onSyncNow,
   onExportBackup,
@@ -86,6 +106,11 @@ export function SettingsView({
   onLoadSampleData,
   onClearLocal,
   onOpenAdmin,
+  onOpenPrivacy,
+  onPinUpdated,
+  onFeedback,
+  employees,
+  onEmployeesChange,
 }: SettingsViewProps) {
   const [nameDraft, setNameDraft] = useState(atelierProfile.name);
   const [logoDraft, setLogoDraft] = useState(atelierProfile.logo ?? '');
@@ -172,8 +197,8 @@ export function SettingsView({
           <h3 className="text-base font-bold text-[#0f2d42] dark:text-[#e6f4fc]">
             {t(lang, 'Coordonnées de l’atelier')}
           </h3>
-          <p className="text-xs sm:text-sm text-[#4b677d] dark:text-[#9dbdd2] mt-0.5">
-            Affichées en haut et en bas de chaque facture / reçu et sur WhatsApp.
+          <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2] mt-0.5">
+            Sur chaque facture et WhatsApp.
           </p>
         </div>
 
@@ -315,8 +340,47 @@ export function SettingsView({
           </div>
           <PWAInstallButton lang={lang} />
         </div>
+        <div className="rounded-xl border border-[#dce8f1] dark:border-[#24445a] bg-[#f4f8fb] dark:bg-[#0c1d29] p-3.5 space-y-2.5">
+          <div className="space-y-0.5">
+            <p className="text-xs font-bold text-[#0f2d42] dark:text-[#e6f4fc]">
+              Lien direct d’installation et de connexion
+            </p>
+            <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2] font-mono-num break-all ltr-num">
+              {typeof window !== 'undefined' ? buildInstallUrl(window.location.origin) : '/?install=1'}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const url = buildInstallUrl(window.location.origin);
+                void navigator.clipboard?.writeText(url).then(
+                  () => onFeedback('Lien d’installation copié.'),
+                  () => onFeedback('Impossible de copier automatiquement.', true),
+                );
+              }}
+              className="min-h-[40px] px-3.5 py-1.5 rounded-lg border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#132b3b] text-xs font-semibold text-[#0f2d42] dark:text-[#e6f4fc] hover:bg-[#eef5fa] dark:hover:bg-[#1c394d] flex items-center gap-1.5 whitespace-nowrap"
+            >
+              <Copy className="w-3.5 h-3.5" />
+              <span>Copier le lien</span>
+            </button>
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(
+                typeof window !== 'undefined'
+                  ? buildInstallShareMessage(window.location.origin)
+                  : '',
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-[#067647] hover:bg-[#05603a] text-white text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              <span>Envoyer sur WhatsApp</span>
+            </a>
+          </div>
+        </div>
         <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2]">
-          Sur Android (Chrome) : menu <strong>⋮</strong> → <strong>Ajouter à l’écran d’accueil</strong>. Sur iPhone (Safari) : <strong>Partager</strong> → <strong>Sur l’écran d’accueil</strong>.
+          Android Chrome : <strong>⋮</strong> → <strong>Installer l’application</strong> · iPhone Safari : <strong>Partager</strong> → <strong>Sur l’écran d’accueil</strong>.
         </p>
       </div>
 
@@ -332,10 +396,11 @@ export function SettingsView({
             onChange={(e) => void onChangeLang(e.target.value as Lang)}
             className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230] text-[#0f2d42] dark:text-[#e6f4fc] focus:outline-none focus:ring-2 focus:ring-[#0b6fa8]"
           >
-            <option value="fr">Français</option>
-            <option value="en">English</option>
-            <option value="ar">العربية</option>
-            <option value="ff">Fulfulde</option>
+            {LANGUAGE_OPTIONS.map((opt) => (
+              <option key={opt.code} value={opt.code}>
+                {opt.label}
+              </option>
+            ))}
           </select>
         </div>
 
@@ -354,21 +419,21 @@ export function SettingsView({
         </div>
       </div>
 
-      {/* Account Sync */}
+      {/* Account & Security */}
       <div className="rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#132b3b] p-5 space-y-4">
         <div>
           <h3 className="text-base font-bold text-[#0f2d42] dark:text-[#e6f4fc]">
-            {t(lang, 'Compte Google')}
+            Compte & connexion
           </h3>
           <p className="text-sm text-[#4b677d] dark:text-[#9dbdd2] mt-1">
-            {user
-              ? `${user.email ?? ''} · ${t(lang, 'Sauvegarde automatique dans votre compte.')}`
+            {account
+              ? `${account.email} · ${t(lang, 'Sauvegarde automatique dans votre compte.')}`
               : t(lang, 'Connectez-vous pour retrouver votre cahier sur tous vos téléphones.')}
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {user ? (
+          {account ? (
             <>
               <button
                 type="button"
@@ -392,17 +457,51 @@ export function SettingsView({
               </button>
             </>
           ) : (
-            <button
-              type="button"
-              onClick={() => void onSignIn()}
-              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:text-[#08202f] text-white text-sm font-semibold flex items-center gap-2 transition-colors whitespace-nowrap"
-            >
-              <LogIn className="w-4 h-4" />
-              <span>{t(lang, 'Connexion Google')}</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => void onSignIn()}
+                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:text-[#08202f] text-white text-sm font-semibold flex items-center gap-2 transition-colors whitespace-nowrap"
+              >
+                <LogIn className="w-4 h-4" />
+                <span>{t(lang, 'Connexion Google')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={onOpenAuthModal}
+                className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#0b6fa8] dark:border-[#7cc9f2] text-sm font-semibold text-[#0b6fa8] dark:text-[#7cc9f2] hover:bg-[#eef7fd] dark:hover:bg-[#1b3a4e] flex items-center gap-2 transition-colors whitespace-nowrap"
+              >
+                <KeyRound className="w-4 h-4" />
+                <span>PIN 4 chiffres / Code</span>
+              </button>
+            </>
           )}
         </div>
       </div>
+
+      {/* 4-Digit Manual PIN Security */}
+      {account && (
+        <div className="rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#132b3b] p-5">
+          <PinSettingsSection
+            hasPin={hasPin}
+            pinUpdatedAt={pinUpdatedAt}
+            authMethod={account.authMethod}
+            userEmail={account.email}
+            onPinUpdated={onPinUpdated}
+            onFeedback={onFeedback}
+          />
+        </div>
+      )}
+
+      {/* Owner-only Team & Employees */}
+      {account && account.role !== 'employee' && (
+        <EmployeesSettingsSection
+          lang={lang}
+          employees={employees}
+          onEmployeesChange={onEmployeesChange}
+          onFeedback={onFeedback}
+        />
+      )}
 
       {/* Admin Direct Link (visible to admin, copyable for phone bookmarking) */}
       {isAdmin && (
@@ -447,9 +546,6 @@ export function SettingsView({
           <h3 className="text-base font-bold text-[#0f2d42] dark:text-[#e6f4fc]">
             {t(lang, 'Sauvegarde et restauration')}
           </h3>
-          <p className="text-sm text-[#4b677d] dark:text-[#9dbdd2] mt-1">
-            {t(lang, 'Exportez régulièrement une sauvegarde JSON pour garder une copie.')}
-          </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -474,7 +570,7 @@ export function SettingsView({
           </label>
         </div>
 
-        {!user && (
+        {!account && (
           <div className="pt-3 border-t border-[#e5eff6] dark:border-[#1f3c50] flex flex-wrap gap-2">
             <button
               type="button"
@@ -492,6 +588,42 @@ export function SettingsView({
             </button>
           </div>
         )}
+      </div>
+
+      {/* Privacy Policy (required for Google Play Store) */}
+      <div className="rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#132b3b] p-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-0.5 min-w-0">
+          <h3 className="text-base font-bold text-[#0f2d42] dark:text-[#e6f4fc] flex items-center gap-2">
+            <FileText className="w-4 h-4 text-[#0b6fa8] dark:text-[#7cc9f2] shrink-0" />
+            <span>Politique de confidentialité</span>
+          </h3>
+          <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2] font-mono-num break-all ltr-num">
+            {typeof window !== 'undefined' ? `${window.location.origin}/privacy` : '/privacy'}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={onOpenPrivacy}
+            className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:text-[#08202f] text-white text-xs font-semibold whitespace-nowrap"
+          >
+            Ouvrir la page
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const url = `${window.location.origin}/privacy`;
+              void navigator.clipboard?.writeText(url).then(
+                () => onFeedback('Lien de confidentialité copié.'),
+                () => onFeedback('Impossible de copier automatiquement.', true),
+              );
+            }}
+            className="min-h-[40px] px-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230] text-xs font-semibold text-[#0f2d42] dark:text-[#e6f4fc] hover:bg-[#eef5fa] dark:hover:bg-[#1c394d] flex items-center gap-1.5 whitespace-nowrap"
+          >
+            <Copy className="w-3.5 h-3.5" />
+            <span>Copier l’URL</span>
+          </button>
+        </div>
       </div>
     </section>
   );

@@ -1,14 +1,199 @@
-export type Lang = 'fr' | 'en' | 'ar' | 'ff';
+import { EXTRA_LANGS, translateExtra, type ExtraLang } from './i18nExtra';
+import { AFRICA_LANGS, translateAfrica, type AfricaLang } from './i18nAfrica';
+
+export type Lang = 'fr' | 'en' | 'ar' | 'ff' | ExtraLang | AfricaLang;
+
+export interface LanguageOption {
+  code: Lang;
+  shortLabel: string;
+  label: string;
+}
+
+export const LANGUAGE_OPTIONS: LanguageOption[] = [
+  { code: 'fr', shortLabel: 'FR', label: 'Français' },
+  { code: 'en', shortLabel: 'EN', label: 'English' },
+  { code: 'ar', shortLabel: 'AR', label: 'العربية' },
+  { code: 'ff', shortLabel: 'FF', label: 'Fulfulde' },
+  { code: 'wo', shortLabel: 'WO', label: 'Wolof (Ouolof)' },
+  { code: 'bas', shortLabel: 'BAS', label: 'Bassa (Basaa)' },
+  { code: 'baf', shortLabel: 'BAF', label: 'Bafang (Fe’fe’)' },
+  { code: 'bul', shortLabel: 'BUL', label: 'Boulou (Bulu)' },
+  { code: 'pcm', shortLabel: 'PCM', label: 'Pidgin (Cameroun)' },
+  { code: 'ewo', shortLabel: 'EWO', label: 'Ewondo' },
+  { code: 'dua', shortLabel: 'DUA', label: 'Duala' },
+  { code: 'bbj', shortLabel: 'BBJ', label: 'Ghomálá’ (Bamiléké)' },
+  { code: 'ha', shortLabel: 'HA', label: 'Hausa' },
+  { code: 'sw', shortLabel: 'SW', label: 'Swahili (Kiswahili)' },
+  { code: 'yo', shortLabel: 'YO', label: 'Yorùbá' },
+  { code: 'es', shortLabel: 'ES', label: 'Español' },
+  { code: 'de', shortLabel: 'DE', label: 'Deutsch' },
+  { code: 'zh', shortLabel: 'ZH', label: '中文 (Chinois)' },
+];
 
 export interface LastPayment {
   v: number;
   j: string;
+  par?: string;
 }
 
 export interface PaymentHistoryEntry {
   v: number;
   m: string; // e.g. '2026-12'
+  d?: string;
+  par?: string;
 }
+
+export interface GarmentPiece {
+  id: string;
+  name: string;
+  qty: number;
+  m: Record<string, string>;
+  note?: string;
+}
+
+export type LotEventType = 'mariage' | 'fete' | 'equipe' | 'uniforme' | 'autre';
+
+export interface LotMember {
+  id: string;
+  nom: string;
+  tel?: string;
+  role?: string;
+  pieces: GarmentPiece[];
+  ready?: boolean;
+  livre?: boolean;
+  note?: string;
+  measuredByName?: string;
+}
+
+export interface LotPaymentEntry {
+  id: string;
+  amount: number;
+  paidOn: string;
+  monthKey: string;
+  note?: string;
+  collectedByName?: string;
+}
+
+export interface LotOrder {
+  id: string;
+  title: string;
+  eventType: LotEventType;
+  clientName: string;
+  clientPhone: string;
+  totalPieces: number;
+  totalPrice: number;
+  paidAmount: number;
+  dueDate: string; // YYYY-MM-DD
+  notes: string;
+  members: LotMember[];
+  payments: LotPaymentEntry[];
+  createdByEmployeeId?: number | null;
+  createdByName?: string;
+  createdAt?: string;
+}
+
+export const LOT_EVENT_LABELS: Record<LotEventType, Record<Lang, string>> = {
+  mariage: {
+    fr: 'Mariage',
+    en: 'Wedding',
+    ar: 'زفاف',
+    ff: 'Dewgal',
+    wo: 'Takk',
+    bas: 'Bii',
+    baf: 'Ntsàh',
+    bul: 'Aluk',
+    pcm: 'Marriage',
+    ewo: 'Aluk',
+    dua: 'Díbá',
+    bbj: 'Ntsàh',
+    ha: 'Aure',
+    sw: 'Harusi',
+    yo: 'Ìgbéyàwó',
+    zh: '婚礼',
+    es: 'Boda',
+    de: 'Hochzeit',
+  },
+  fete: {
+    fr: 'Fête / Cérémonie',
+    en: 'Ceremony',
+    ar: 'حفل',
+    ff: 'Juurde',
+    wo: 'Xew',
+    bas: 'Ngaŋ',
+    baf: 'Mbwò',
+    bul: 'Abok',
+    pcm: 'Party / Ceremony',
+    ewo: 'Abok',
+    dua: 'Ngaŋ',
+    bbj: 'Mbwò',
+    ha: 'Biki',
+    sw: 'Sherehe',
+    yo: 'Ayẹyẹ',
+    zh: '庆典 / 聚会',
+    es: 'Fiesta / Ceremonia',
+    de: 'Feier / Zeremonie',
+  },
+  equipe: {
+    fr: 'Équipe / Groupe',
+    en: 'Team / Group',
+    ar: 'فريق / مجموعة',
+    ff: 'Goomu',
+    wo: 'Góór / Ekip',
+    bas: 'Ntóm',
+    baf: 'Kù’',
+    bul: 'Nsamba',
+    pcm: 'Team / Group',
+    ewo: 'Nsamba',
+    dua: 'Ntóm',
+    bbj: 'Kù’',
+    ha: 'Ƙungiya',
+    sw: 'Timu / Kikundi',
+    yo: 'Ẹgbẹ́',
+    zh: '团队 / 小组',
+    es: 'Equipo / Grupo',
+    de: 'Team / Gruppe',
+  },
+  uniforme: {
+    fr: 'Uniformes',
+    en: 'Uniforms',
+    ar: 'زي موحّد',
+    ff: 'Uniforme',
+    wo: 'Iniform',
+    bas: 'Uniforme',
+    baf: 'Ynifòm',
+    bul: 'Inifòm',
+    pcm: 'Uniform',
+    ewo: 'Inifòm',
+    dua: 'Inifòm',
+    bbj: 'Ynifòm',
+    ha: 'Unifom',
+    sw: 'Sare',
+    yo: 'Aṣọ ẹgbẹ́',
+    zh: '制服',
+    es: 'Uniformes',
+    de: 'Uniformen',
+  },
+  autre: {
+    fr: 'Autre lot',
+    en: 'Other batch',
+    ar: 'دفعة أخرى',
+    ff: 'Goɗɗo',
+    wo: 'Yeneen lot',
+    bas: 'Lot ipe',
+    baf: 'Lò pà’ ndà’',
+    bul: 'Bikôan bi mfe',
+    pcm: 'Other lot',
+    ewo: 'Bikôan bi mfe',
+    dua: 'Malot mape',
+    bbj: 'Lò pà’ ndà’',
+    ha: 'Wani rukuni',
+    sw: 'Kikundi kingine',
+    yo: 'Àkójọpọ̀ mìíràn',
+    zh: '其他批次',
+    es: 'Otro lote',
+    de: 'Anderes Los',
+  },
+};
 
 export type SubscriptionPlanId = '1m' | '6m' | '1y';
 
@@ -47,6 +232,33 @@ export interface SubscriptionState {
   plan: SubscriptionPlanId | null;
   expiresAt: string | null;
   history: SubscriptionPaymentRecord[];
+}
+
+export interface PaymentSettings {
+  mtnNumber: string;
+  mtnName: string;
+  orangeNumber: string;
+  orangeName: string;
+  whatsappNumber: string;
+  note: string;
+  updatedAt?: string;
+}
+
+export const DEFAULT_PAYMENT_SETTINGS: PaymentSettings = {
+  mtnNumber: '651510060',
+  mtnName: 'Fallonne Kelvine',
+  orangeNumber: '640650009',
+  orangeName: 'Fallonne Kelvine',
+  whatsappNumber: '',
+  note: '',
+};
+
+export function formatPhoneDisplay(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (digits.length === 9) {
+    return `${digits.slice(0, 3)} ${digits.slice(3, 5)} ${digits.slice(5, 7)} ${digits.slice(7, 9)}`;
+  }
+  return raw.trim();
 }
 
 export const FREE_TRIAL_DAYS = 7;
@@ -94,11 +306,15 @@ export interface TailorOrder {
   date: string; // YYYY-MM-DD
   livre: boolean;
   m: Record<string, string>;
+  quantity?: number;
+  pieces?: GarmentPiece[];
   autres: string;
   photo?: string;
   hist?: PaymentHistoryEntry[];
   dernier?: LastPayment | null;
   mesures?: string;
+  createdByEmployeeId?: number | null;
+  createdByName?: string;
 }
 
 export interface AtelierProfile {
@@ -120,6 +336,8 @@ export interface AtelierData {
   trialStartedAt?: string;
   subscription?: SubscriptionState;
   isAdmin?: boolean;
+  suspendedAt?: string | null;
+  suspendedReason?: string;
 }
 
 export type DeadlineStatus = 'delivered' | 'late' | 'today' | 'soon' | 'upcoming';
@@ -203,6 +421,68 @@ const DIC: Record<string, [string, string, string]> = {
   'Référence': ['Reference', 'المرجع', 'Seedantaagal'],
   'Renouveler': ['Renew', 'تجديد', 'Hesɗitin'],
   'Activer un abonnement': ['Activate a plan', 'تفعيل اشتراك', 'Uddit abonman'],
+  'Populaire': ['Popular', 'الأكثر شيوعاً', 'Ko ɓuri lollude'],
+  'Meilleur choix': ['Best value', 'أفضل خيار', 'Cuɓagol ɓurngol'],
+  'Résumé de la commande': ['Order summary', 'ملخص الطلب', 'Ɓiɓɓugol yoɓugol'],
+  'Inclus dans toutes les formules': ['Included in every plan', 'مشمول في جميع الخطط', 'Ina e peeje fuu'],
+  'Commandes et clients illimités': ['Unlimited orders & clients', 'طلبات وزبائن بلا حدود', 'Kuuɗe e soodooɓe alaa keeri'],
+  'Mode hors ligne et synchro auto': ['Offline mode & auto-sync', 'وضع غير متصل ومزامنة تلقائية', 'Alaa internet e kawral'],
+  'Factures avec logo & rappels WhatsApp': ['Branded receipts & WhatsApp alerts', 'فواتير بشعارك وتذكير واتساب', 'Faktuur e maandor e WhatsApp'],
+  'Ensembles multi-pièces, lots et employés': ['Multi-piece sets, batches & staff', 'أطقم متعددة القطع ودفعات وموظفون', 'Kuuɗe, lote e gollotooɓe'],
+  'Sans engagement · Annulation libre': ['No commitment · Cancel anytime', 'بدون التزام · إلغاء في أي وقت', 'Alaa haɓɓere'],
+  'Paiement sécurisé': ['Secure payment', 'دفع آمن', 'Yoɓugo keenaango'],
+  'Nouvelle échéance': ['New expiry date', 'تاريخ الانتهاء الجديد', 'Ñalawma keso'],
+  'Durée ajoutée': ['Time added', 'المدة المضافة', 'Balɗe ɓesdaaɗe'],
+  'Total à payer': ['Total due', 'الإجمالي المستحق', 'Ko yoɓetee fuu'],
+  'Aperçu de la carte': ['Card preview', 'معاينة البطاقة', 'Ƴeewndo karte'],
+  'Aucune donnée bancaire réelle n’est stockée en mode démonstration.': [
+    'No real card details are stored in demo mode.',
+    'لا يتم حفظ أي بيانات بنكية حقيقية في الوضع التجريبي.',
+    'Alaa kabaruuji banke goongaaji resaa e mbaydi ƴeewndo.',
+  ],
+  'Approchez votre carte ou téléphone pour confirmer': [
+    'Tap your card or phone to confirm',
+    'قرّب بطاقتك أو هاتفك للتأكيد',
+    'Ɓallin karte maa maa teleefoon ngam jaɓugo',
+  ],
+  'Vous recevrez une demande de confirmation sur ce numéro.': [
+    'You will receive a confirmation prompt on this number.',
+    'ستصلك رسالة تأكيد على هذا الرقم.',
+    'A heɓat ɓatakuure jaɓugol e ndee limgal.',
+  ],
+  'Demander l’activation': ['Request activation', 'طلب التفعيل', 'Ɗaɓɓu udditgol'],
+  'Demande envoyée. L’administrateur va vérifier et activer votre abonnement.': [
+    'Request sent. The administrator will verify and activate your subscription.',
+    'تم إرسال الطلب. سيقوم المشرف بالتحقق وتفعيل اشتراكك.',
+    'Ɗaɓɓaande neldaama. Njuɓɓudi ƴeewat uddita abonman maa.',
+  ],
+  'En attente de validation': ['Pending approval', 'قيد المراجعة', 'Ina fadi jaɓgol'],
+  'Activé': ['Activated', 'مفعّل', 'Udditaama'],
+  'Refusé': ['Rejected', 'مرفوض', 'Jaɓaaka'],
+  'Dépôt direct (validation par l’administrateur)': [
+    'Direct deposit (activated by admin)',
+    'إيداع مباشر (تفعيل بواسطة المشرف)',
+    'Neldugol ceede (njuɓɓudi uddita)',
+  ],
+  'En cas d’échec du paiement automatique, envoyez le montant sur l’un des numéros ci-dessous puis soumettez votre demande.': [
+    'If automatic payment fails, send the amount to one of the numbers below and submit your request.',
+    'في حال تعذّر الدفع التلقائي، أرسل المبلغ إلى أحد الأرقام أدناه ثم أرسل طلبك.',
+    'So yoɓugo waawaano, neldu ceede e limgal les ɗoo, neldu ɗaɓɓaande maa.',
+  ],
+  'Validation manuelle par l’administrateur après vérification du dépôt.': [
+    'Manual activation by the administrator after deposit verification.',
+    'تفعيل يدوي من المشرف بعد التحقق من الإيداع.',
+    'Njuɓɓudi uddita caggal ƴeewndugol.',
+  ],
+  'Nom du bénéficiaire': ['Account name', 'اسم المستفيد', 'Inde jom limgal'],
+  'Lots': ['Lots', 'الدفعات', 'Lote'],
+  'Historique': ['History', 'السجل', 'Taariika'],
+  'Payé ce mois': ['Paid this month', 'مدفوع هذا الشهر', 'Yoɓaama ndu lewru'],
+  'Total': ['Total', 'الإجمالي', 'Fuu'],
+  'Employé': ['Employee', 'موظف', 'Gollotooɗo'],
+  'Accepté par': ['Accepted by', 'استلم بواسطة', 'Jaɓiimo ko'],
+  'Encaissé par': ['Collected by', 'حُصّل بواسطة', 'Heɓi ceede ko'],
+  'pièces': ['pieces', 'قطع', 'taƴe'],
   'Logo de l’atelier': ['Workshop logo', 'شعار الورشة', 'Maandor babal kuugal'],
   'Retirer le logo': ['Remove logo', 'حذف الشعار', 'Ittu maandor'],
   'Téléphone de l’atelier': ['Workshop phone', 'هاتف الورشة', 'Limgal teleefoon'],
@@ -241,7 +521,48 @@ const DIC: Record<string, [string, string, string]> = {
   'Revenus abonnements': ['Subscription revenue', 'إيرادات الاشتراكات', 'Ceede abonman'],
   'Essais en cours': ['Active trials', 'فترات تجريبية', 'Ƴeewndooji'],
   'Expirés': ['Expired', 'منتهية', 'Timmuɗi'],
+  'Administrateurs': ['Administrators', 'المشرفون', 'Ardiiɓe njuɓɓudi'],
+  'Ajouter un administrateur': ['Add an administrator', 'إضافة مشرف', 'Ɓesdu ardiido njuɓɓudi'],
+  'Adresse e-mail Google': ['Google email address', 'بريد جوجل الإلكتروني', 'Adrees imeel Google'],
+  'Ajouter': ['Add', 'إضافة', 'Ɓesdu'],
+  'Retirer': ['Remove', 'إزالة', 'Ittu'],
+  'Confirmer': ['Confirm', 'تأكيد', 'Jaɓ'],
+  'Propriétaire principal': ['Primary owner', 'المالك الرئيسي', 'Jom suudu mawɗo'],
+  'Configuration serveur': ['Server configuration', 'إعداد الخادم', 'Teelte gollorde'],
+  'Ajouté par': ['Added by', 'أُضيف بواسطة', 'Ɓesdiimo ko'],
+  'L’administrateur doit se connecter avec cette adresse Google.': [
+    'The administrator must sign in with this Google account.',
+    'يجب على المشرف تسجيل الدخول بهذا الحساب على جوجل.',
+    'Ardiido ina foti naatde e ndee konte Google.',
+  ],
+  'Adresse e-mail invalide.': ['Invalid email address.', 'بريد إلكتروني غير صالح.', 'Adrees imeel moƴƴaani.'],
+  'Cet administrateur existe déjà.': [
+    'This administrator already exists.',
+    'هذا المشرف مضاف بالفعل.',
+    'O ardiido ina woodi kaba.',
+  ],
+  'Administrateur ajouté.': ['Administrator added.', 'تمت إضافة المشرف.', 'Ardiido ɓesdaama.'],
+  'Administrateur retiré.': ['Administrator removed.', 'تمت إزالة المشرف.', 'Ardiido ittaama.'],
+  'Impossible de retirer cet administrateur.': [
+    'This administrator cannot be removed.',
+    'لا يمكن إزالة هذا المشرف.',
+    'Waawaa ittude o ardiido.',
+  ],
+  'Impossible de retirer votre propre accès.': [
+    'You cannot remove your own access.',
+    'لا يمكنك إزالة صلاحيتك الحالية.',
+    'Waawaa ittude naatgol maa.',
+  ],
   'Facture / Reçu': ['Invoice / Receipt', 'فاتورة / وصل', 'Faktuur / Resi'],
+  'Payer': ['Pay', 'دفع', 'Yoɓ'],
+  'Tout': ['All', 'الكل', 'Fuu'],
+  'Plus': ['More', 'المزيد', 'Goɗɗum'],
+  'Moins': ['Less', 'أقل', 'Famiɗ'],
+  'Payé': ['Paid', 'مدفوع', 'Yoɓaama'],
+  'À recevoir': ['To collect', 'للاستلام', 'Ko heɓetee'],
+  'Ce mois': ['This month', 'هذا الشهر', 'Ndu lewru'],
+  'Reste': ['Left', 'المتبقي', 'Ko heddi'],
+  'Nouveau': ['New', 'جديد', 'Kesal'],
   'Clients': ['Customers', 'الزبائن', 'Soodooɓe'],
   'Commandes': ['Orders', 'الطلبات', 'Kuuɗe'],
   'Mesures': ['Measurements', 'القياسات', 'Poonɗe'],
@@ -438,7 +759,14 @@ const DIC: Record<string, [string, string, string]> = {
 };
 
 export function isValidLang(value: unknown): value is Lang {
-  return value === 'fr' || value === 'en' || value === 'ar' || value === 'ff';
+  return (
+    value === 'fr' ||
+    value === 'en' ||
+    value === 'ar' ||
+    value === 'ff' ||
+    (typeof value === 'string' && (EXTRA_LANGS as string[]).includes(value)) ||
+    (typeof value === 'string' && (AFRICA_LANGS as string[]).includes(value))
+  );
 }
 
 export function t(lang: Lang, key: string): string {
@@ -446,6 +774,16 @@ export function t(lang: Lang, key: string): string {
     if (key === 'help') {
       return 'Comment ça marche :\n1. Touchez « Ajouter une commande ».\n2. Écrivez le client, le vêtement, le prix et la date, puis enregistrez.\n3. Quand le client paie, écrivez le montant et touchez « Ajouter le paiement ».';
     }
+    return key;
+  }
+  if ((EXTRA_LANGS as string[]).includes(lang)) {
+    const extra = translateExtra(lang as ExtraLang, key);
+    if (extra !== undefined) return extra;
+    return key;
+  }
+  if ((AFRICA_LANGS as string[]).includes(lang)) {
+    const africa = translateAfrica(lang as AfricaLang, key);
+    if (africa !== undefined) return africa;
     return key;
   }
   const idx = ['en', 'ar', 'ff'].indexOf(lang);
@@ -526,10 +864,50 @@ function normalizeAtelierProfile(atelier: string | AtelierProfile): AtelierProfi
 function formatAtelierContactLines(profile: AtelierProfile, lang: Lang): string[] {
   const lines: string[] = [];
   if (profile.phone) {
-    lines.push(`${lang === 'en' ? 'Phone' : lang === 'ar' ? 'الهاتف' : lang === 'ff' ? 'Teleefoon' : 'Tél.'} : ${profile.phone}`);
+    const phoneLabel: Record<Lang, string> = {
+      fr: 'Tél.',
+      en: 'Phone',
+      ar: 'الهاتف',
+      ff: 'Teleefoon',
+      wo: 'Tel.',
+      bas: 'Tel.',
+      baf: 'Tel.',
+      bul: 'Tel.',
+      pcm: 'Phone',
+      ewo: 'Tel.',
+      dua: 'Tel.',
+      bbj: 'Tel.',
+      ha: 'Waya',
+      sw: 'Simu',
+      yo: 'Fóònù',
+      zh: '电话',
+      es: 'Tel.',
+      de: 'Tel.',
+    };
+    lines.push(`${phoneLabel[lang] ?? 'Tél.'} : ${profile.phone}`);
   }
   if (profile.email) {
-    lines.push(`${lang === 'en' ? 'Email' : lang === 'ar' ? 'البريد' : lang === 'ff' ? 'Imeel' : 'Email'} : ${profile.email}`);
+    const emailLabel: Record<Lang, string> = {
+      fr: 'Email',
+      en: 'Email',
+      ar: 'البريد',
+      ff: 'Imeel',
+      wo: 'Email',
+      bas: 'Email',
+      baf: 'Email',
+      bul: 'Email',
+      pcm: 'Email',
+      ewo: 'Email',
+      dua: 'Email',
+      bbj: 'Email',
+      ha: 'Imel',
+      sw: 'Barua pepe',
+      yo: 'Ímeèlì',
+      zh: '邮箱',
+      es: 'Correo',
+      de: 'E-Mail',
+    };
+    lines.push(`${emailLabel[lang] ?? 'Email'} : ${profile.email}`);
   }
   if (profile.address) {
     lines.push(profile.address);
@@ -647,6 +1025,271 @@ export function buildReminderMessage(
       );
     }
     lines.push('A jaaraama.');
+  } else if (lang === 'wo') {
+    lines.push(`Na nga def ${order.nom},`);
+    if (reste > 0) {
+      if (isOverdue) {
+        lines.push(
+          `Ci sa commande (${order.habit}), fanu jël bi ñu waxoon (${dateDisplay}) jàll na. Am na ${resteStr} yu des ngir fay (fay na : ${payeStr} / ${prixStr}) ngir jël sa yére.`,
+        );
+      } else if (isDueToday) {
+        lines.push(
+          `Ci sa commande (${order.habit}), tey lañu war a jël yére bi (${dateDisplay}). Am na ${resteStr} yu des ngir fay (fay na : ${payeStr} / ${prixStr}).`,
+        );
+      } else if (!order.livre) {
+        lines.push(
+          `Ci sa commande (${order.habit}), fanu jël bi mooy ${dateDisplay}. Am na ${resteStr} yu des ngir fay (fay na : ${payeStr} / ${prixStr}) ngir jël sa yére.`,
+        );
+      } else {
+        lines.push(
+          `Ci sa commande bu ñu joxe (${order.habit}), am na ${resteStr} yu des ngir fay (fay na : ${payeStr} / ${prixStr}).`,
+        );
+      }
+      lines.push('Jërëjëf ci mottali fay bi.');
+    } else if (isOverdue) {
+      lines.push(
+        `Sa commande (${order.habit}) fay na lépp (${prixStr}). Fanu jël bi (${dateDisplay}) jàll na : man nga ñëw jël ko.`,
+      );
+    } else {
+      lines.push(
+        `Sa commande (${order.habit}) fay na lépp (${prixStr})${!order.livre ? `, fanu jël bi mooy ${dateDisplay}` : ''}.`,
+      );
+    }
+    lines.push('Jërëjëf.');
+  } else if (lang === 'bas') {
+    lines.push(`Mbolo ${order.nom},`);
+    if (reste > 0) {
+      if (isOverdue) {
+        lines.push(
+          `Inyu bison yoŋ (${order.habit}), lilo li yɔŋ (${dateDisplay}) li mal. U yé mbús i saa ${resteStr} (i saa : ${payeStr} / ${prixStr}) inyu yɔŋ mbót yoŋ.`,
+        );
+      } else if (isDueToday) {
+        lines.push(
+          `Inyu bison yoŋ (${order.habit}), lilo li yɔŋ li yé leno (${dateDisplay}). U yé mbús i saa ${resteStr} (i saa : ${payeStr} / ${prixStr}).`,
+        );
+      } else if (!order.livre) {
+        lines.push(
+          `Inyu bison yoŋ (${order.habit}), lilo li yɔŋ li yé ${dateDisplay}. U yé mbús i saa ${resteStr} (i saa : ${payeStr} / ${prixStr}).`,
+        );
+      } else {
+        lines.push(
+          `Inyu bison yoŋ i tiñ (${order.habit}), u yé mbús i saa ${resteStr} (i saa : ${payeStr} / ${prixStr}).`,
+        );
+      }
+      lines.push('Mayege inyu mal i saa yoŋ.');
+    } else if (isOverdue) {
+      lines.push(
+        `Bison yoŋ (${order.habit}) i saa mɔmasɔna (${prixStr}). Lilo li yɔŋ (${dateDisplay}) li mal, u nla lɔ yɔŋ yo.`,
+      );
+    } else {
+      lines.push(
+        `Bison yoŋ (${order.habit}) i saa mɔmasɔna (${prixStr})${!order.livre ? `, lilo li yɔŋ : ${dateDisplay}` : ''}.`,
+      );
+    }
+    lines.push('Mayege.');
+  } else if (lang === 'baf') {
+    lines.push(`Àlá’ ò ${order.nom},`);
+    if (reste > 0) {
+      if (isOverdue) {
+        lines.push(
+          `Nà ndùm ô (${order.habit}), zì’ kô (${dateDisplay}) lɔ’ pà. À pàh ${resteStr} pà’ mbàh (mbàh pà : ${payeStr} / ${prixStr}) pà’ kô ndùm ô.`,
+        );
+      } else if (isDueToday) {
+        lines.push(
+          `Nà ndùm ô (${order.habit}), zì’ kô lè nzhô (${dateDisplay}). À pàh ${resteStr} pà’ mbàh (mbàh pà : ${payeStr} / ${prixStr}).`,
+        );
+      } else if (!order.livre) {
+        lines.push(
+          `Nà ndùm ô (${order.habit}), zì’ kô lè ${dateDisplay}. À pàh ${resteStr} pà’ mbàh (mbàh pà : ${payeStr} / ${prixStr}).`,
+        );
+      } else {
+        lines.push(
+          `Nà ndùm ô nà pà (${order.habit}), à pàh ${resteStr} pà’ mbàh (mbàh pà : ${payeStr} / ${prixStr}).`,
+        );
+      }
+      lines.push('Àsià pà’ càk mbàh ô.');
+    } else if (isOverdue) {
+      lines.push(
+        `Ndùm ô (${order.habit}) mbàh cà’ pà (${prixStr}). Zì’ kô (${dateDisplay}) lɔ’ pà : ô lâ sô kô.`,
+      );
+    } else {
+      lines.push(
+        `Ndùm ô (${order.habit}) mbàh cà’ pà (${prixStr})${!order.livre ? `, zì’ kô : ${dateDisplay}` : ''}.`,
+      );
+    }
+    lines.push('Àsià.');
+  } else if (lang === 'zh') {
+    lines.push(`${order.nom} 您好，`);
+    if (reste > 0) {
+      if (isOverdue) {
+        lines.push(
+          `关于您的订单（${order.habit}），原定取衣日期（${dateDisplay}）已过。您还有 ${resteStr} 尾款待付（已付：${payeStr} / ${prixStr}），结清后即可取衣。`,
+        );
+      } else if (isDueToday) {
+        lines.push(
+          `关于您的订单（${order.habit}），今天（${dateDisplay}）可以取衣。您还有 ${resteStr} 尾款待付（已付：${payeStr} / ${prixStr}）。`,
+        );
+      } else if (!order.livre) {
+        lines.push(
+          `关于您的订单（${order.habit}），预计取衣日期为 ${dateDisplay}。您还有 ${resteStr} 尾款待付（已付：${payeStr} / ${prixStr}）。`,
+        );
+      } else {
+        lines.push(
+          `关于您已交付的订单（${order.habit}），您还有 ${resteStr} 尾款待结清（已付：${payeStr} / ${prixStr}）。`,
+        );
+      }
+      lines.push('感谢您抽空结清余款。');
+    } else if (isOverdue) {
+      lines.push(
+        `您的订单（${order.habit}）已全额付清（${prixStr}）。取衣日期（${dateDisplay}）已过，您随时可以来店取衣。`,
+      );
+    } else {
+      lines.push(
+        `您的订单（${order.habit}）已全额付清（${prixStr}）${!order.livre ? `，预计取衣日期为 ${dateDisplay}` : ''}。`,
+      );
+    }
+    lines.push('谢谢！');
+  } else if (lang === 'es') {
+    lines.push(`Hola ${order.nom},`);
+    if (reste > 0) {
+      if (isOverdue) {
+        lines.push(
+          `Con respecto a tu pedido (${order.habit}), la fecha de recogida prevista el ${dateDisplay} ya pasó. Aún queda un saldo pendiente de ${resteStr} por pagar (pagado: ${payeStr} / ${prixStr}) para recoger tu prenda.`,
+        );
+      } else if (isDueToday) {
+        lines.push(
+          `Con respecto a tu pedido (${order.habit}), la recogida está prevista para hoy (${dateDisplay}). Aún queda un saldo pendiente de ${resteStr} por pagar (pagado: ${payeStr} / ${prixStr}) para recoger tu prenda.`,
+        );
+      } else if (!order.livre) {
+        lines.push(
+          `Con respecto a tu pedido (${order.habit}), la recogida está prevista el ${dateDisplay}. Aún queda un saldo pendiente de ${resteStr} por pagar (pagado: ${payeStr} / ${prixStr}) para recoger tu prenda.`,
+        );
+      } else {
+        lines.push(
+          `Con respecto a tu pedido entregado (${order.habit}), queda un saldo pendiente de ${resteStr} (pagado: ${payeStr} / ${prixStr}).`,
+        );
+      }
+      lines.push('Gracias por pasar a liquidar el saldo pendiente.');
+    } else if (isOverdue) {
+      lines.push(
+        `Tu pedido (${order.habit}) está totalmente pagado (${prixStr}). La fecha de recogida (${dateDisplay}) ya pasó: puedes pasar a recogerlo cuando quieras.`,
+      );
+    } else {
+      lines.push(
+        `Tu pedido (${order.habit}) está totalmente pagado (${prixStr})${!order.livre ? ` y la recogida está prevista el ${dateDisplay}` : ''}.`,
+      );
+    }
+    lines.push('Gracias.');
+  } else if (lang === 'de') {
+    lines.push(`Hallo ${order.nom},`);
+    if (reste > 0) {
+      if (isOverdue) {
+        lines.push(
+          `Zu Ihrem Auftrag (${order.habit}): Der geplante Abholtermin am ${dateDisplay} ist bereits überschritten. Es ist noch ein Restbetrag von ${resteStr} offen (bezahlt: ${payeStr} / ${prixStr}), um Ihr Kleidungsstück abzuholen.`,
+        );
+      } else if (isDueToday) {
+        lines.push(
+          `Zu Ihrem Auftrag (${order.habit}): Die Abholung ist heute (${dateDisplay}) geplant. Es ist noch ein Restbetrag von ${resteStr} offen (bezahlt: ${payeStr} / ${prixStr}).`,
+        );
+      } else if (!order.livre) {
+        lines.push(
+          `Zu Ihrem Auftrag (${order.habit}): Die Abholung ist am ${dateDisplay} geplant. Es ist noch ein Restbetrag von ${resteStr} offen (bezahlt: ${payeStr} / ${prixStr}).`,
+        );
+      } else {
+        lines.push(
+          `Zu Ihrem gelieferten Auftrag (${order.habit}) ist noch ein Restbetrag von ${resteStr} offen (bezahlt: ${payeStr} / ${prixStr}).`,
+        );
+      }
+      lines.push('Vielen Dank für die baldige Begleichung des Restbetrags.');
+    } else if (isOverdue) {
+      lines.push(
+        `Ihr Auftrag (${order.habit}) ist vollständig bezahlt (${prixStr}). Der Abholtermin (${dateDisplay}) ist bereits vorbei – Sie können ihn jederzeit abholen.`,
+      );
+    } else {
+      lines.push(
+        `Ihr Auftrag (${order.habit}) ist vollständig bezahlt (${prixStr})${!order.livre ? ` und die Abholung ist am ${dateDisplay}` : ''}.`,
+      );
+    }
+    lines.push('Vielen Dank.');
+  } else if (lang === 'bul' || lang === 'ewo') {
+    lines.push(`Mbolo ${order.nom},`);
+    if (reste > 0) {
+      lines.push(
+        `Asu ñkôbô wô (${order.habit}), môs ${dateDisplay}, ô li yaan ${resteStr} (yaan: ${payeStr} / ${prixStr}).`,
+      );
+      lines.push('Akiba ése ya yaan.');
+    } else {
+      lines.push(`Ñkôbô wô (${order.habit}) ô maneya yaan (${prixStr}).`);
+    }
+    lines.push('Akiba.');
+  } else if (lang === 'pcm') {
+    lines.push(`How far ${order.nom},`);
+    if (reste > 0) {
+      lines.push(
+        `For your cloth (${order.habit}), pickup date na ${dateDisplay}. Balance wey remain to pay na ${resteStr} (don pay: ${payeStr} / ${prixStr}).`,
+      );
+      lines.push('Abeg try settle di balance.');
+    } else {
+      lines.push(
+        `Your cloth (${order.habit}) don full pay (${prixStr})${!order.livre ? `, pickup date na ${dateDisplay}` : ''}.`,
+      );
+    }
+    lines.push('Thank you.');
+  } else if (lang === 'dua') {
+    lines.push(`Na siŋa ${order.nom},`);
+    if (reste > 0) {
+      lines.push(
+        `Ońola esolé óŋ (${order.habit}), búnya bɔ ${dateDisplay}, o diɛ i saa ${resteStr} (i saa: ${payeStr} / ${prixStr}).`,
+      );
+      lines.push('Na som.');
+    } else {
+      lines.push(`Esolé óŋ (${order.habit}) e saa bɛ́sɛ (${prixStr}).`);
+    }
+    lines.push('Na som.');
+  } else if (lang === 'bbj') {
+    lines.push(`Àlá’ ò ${order.nom},`);
+    if (reste > 0) {
+      lines.push(
+        `Nà ndùm ô (${order.habit}), zì’ kô ${dateDisplay}, à pàh ${resteStr} pà’ mbàh (mbàh: ${payeStr} / ${prixStr}).`,
+      );
+      lines.push('Àsià pà’ càk mbàh.');
+    } else {
+      lines.push(`Ndùm ô (${order.habit}) mbàh cà’ pà (${prixStr}).`);
+    }
+    lines.push('Àsià.');
+  } else if (lang === 'ha') {
+    lines.push(`Sannu ${order.nom},`);
+    if (reste > 0) {
+      lines.push(
+        `Game da odar ku (${order.habit}), ranar karɓa ${dateDisplay}. Sauran kuɗin da za a biya shine ${resteStr} (an biya: ${payeStr} / ${prixStr}).`,
+      );
+      lines.push('Mun gode da cika biyan ku.');
+    } else {
+      lines.push(`An biya duka kuɗin odar ku (${order.habit} - ${prixStr}).`);
+    }
+    lines.push('Na gode.');
+  } else if (lang === 'sw') {
+    lines.push(`Habari ${order.nom},`);
+    if (reste > 0) {
+      lines.push(
+        `Kuhusu oda yako (${order.habit}), tarehe ya kuchukua ni ${dateDisplay}. Baki ya kulipa ni ${resteStr} (imelipwa: ${payeStr} / ${prixStr}).`,
+      );
+      lines.push('Asante kwa kukamilisha malipo.');
+    } else {
+      lines.push(`Oda yako (${order.habit}) imelipwa yote (${prixStr}).`);
+    }
+    lines.push('Asante.');
+  } else if (lang === 'yo') {
+    lines.push(`Pẹ̀lẹ́ o ${order.nom},`);
+    if (reste > 0) {
+      lines.push(
+        `Nípa àṣẹ rẹ (${order.habit}), ọjọ́ ìgbà ni ${dateDisplay}. Ìyókù owó láti san ni ${resteStr} (ti san: ${payeStr} / ${prixStr}).`,
+      );
+      lines.push('O ṣé fún sísan ìyókù rẹ.');
+    } else {
+      lines.push(`A ti san gbogbo owó àṣẹ rẹ (${order.habit} - ${prixStr}).`);
+    }
+    lines.push('O ṣé.');
   } else {
     // French (default)
     lines.push(`Bonjour ${order.nom},`);
@@ -701,14 +1344,29 @@ export function buildReceiptMessage(
   const reste = Math.max(0, order.prix - order.paye);
   const header = profile.name ? `${t(lang, 'Facture / Reçu')} - ${profile.name}` : t(lang, 'Facture / Reçu');
   const contacts = formatAtelierContactLines(profile, lang);
+  const hasMultiPieces = Array.isArray(order.pieces) && order.pieces.length > 0;
+  const totalQty = countOrderPieces(order);
+  const piecesSummary = hasMultiPieces
+    ? order.pieces!.map((p) => `${p.qty > 1 ? `${p.qty}x ` : ''}${p.name}`).join(', ')
+    : totalQty > 1
+      ? `${totalQty} pcs`
+      : '';
+  const acceptedLine = order.createdByName
+    ? `${t(lang, 'Accepté par')} : ${order.createdByName}`
+    : '';
+  const collectedLine = order.dernier?.par
+    ? `${t(lang, 'Encaissé par')} : ${order.dernier.par}`
+    : '';
   return [
     header,
     `${t(lang, 'Date')} : ${receiptDate}`,
-    `${order.nom} (${order.habit})`,
+    `${order.nom} (${order.habit}${piecesSummary ? ` — ${piecesSummary}` : ''})`,
     `${t(lang, 'Prix')} : ${formatMoney(order.prix)}`,
     order.dernier
       ? `${t(lang, 'Dernier paiement')} : ${formatMoney(order.dernier.v)} (${order.dernier.j})`
       : '',
+    acceptedLine,
+    collectedLine,
     `${t(lang, 'Total versé')} : ${formatMoney(order.paye)}`,
     `${t(lang, 'Reste à payer')} : ${formatMoney(reste)}`,
     !order.livre && order.date ? `${t(lang, 'À livrer le')} ${formatDateDisplay(order.date)}` : '',
@@ -733,6 +1391,8 @@ export interface OrderInput {
   paye: number;
   date: string;
   m: Record<string, string>;
+  quantity?: number;
+  pieces?: GarmentPiece[];
   autres: string;
   photo?: string;
 }
@@ -1078,6 +1738,11 @@ export function parseBackupJson(rawText: string): AtelierData | null {
       date: c.date,
       livre: Boolean(c.livre),
       m: c.m && typeof c.m === 'object' ? sanitizeMeasurements(c.m) : {},
+      quantity:
+        typeof c.quantity === 'number' && Number.isFinite(c.quantity) && c.quantity >= 1
+          ? Math.min(10000, Math.round(c.quantity))
+          : 1,
+      pieces: sanitizePieces(c.pieces),
       autres: typeof c.autres === 'string' ? c.autres : typeof c.mesures === 'string' && !c.m ? c.mesures : '',
       photo: isSafeImageDataUrl(c.photo) ? c.photo : '',
       hist: Array.isArray(c.hist)
@@ -1089,15 +1754,32 @@ export function parseBackupJson(rawText: string): AtelierData | null {
                 Number.isFinite((h as PaymentHistoryEntry).v) &&
                 typeof (h as PaymentHistoryEntry).m === 'string',
             )
-            .map((h) => ({ v: Math.round(h.v), m: normalizeMonthKey(h.m) }))
+            .map((h) => ({
+              v: Math.round(h.v),
+              m: normalizeMonthKey(h.m),
+              ...(typeof h.d === 'string' && h.d ? { d: h.d } : {}),
+              ...(typeof h.par === 'string' && h.par ? { par: h.par } : {}),
+            }))
         : undefined,
       dernier:
         c.dernier &&
         typeof c.dernier === 'object' &&
         Number.isFinite(c.dernier.v) &&
         typeof c.dernier.j === 'string'
-          ? { v: Math.round(c.dernier.v), j: c.dernier.j }
+          ? {
+              v: Math.round(c.dernier.v),
+              j: c.dernier.j,
+              ...(typeof c.dernier.par === 'string' && c.dernier.par
+                ? { par: c.dernier.par }
+                : {}),
+            }
           : null,
+      ...(typeof c.createdByEmployeeId === 'number'
+        ? { createdByEmployeeId: c.createdByEmployeeId }
+        : {}),
+      ...(typeof c.createdByName === 'string' && c.createdByName
+        ? { createdByName: c.createdByName }
+        : {}),
     }));
     const trialStartedAt =
       typeof parsed.trialStartedAt === 'string' && Number.isFinite(Date.parse(parsed.trialStartedAt))
@@ -1148,6 +1830,187 @@ export function sanitizeMeasurements(input: Record<string, unknown>): Record<str
     }
   }
   return out;
+}
+
+export function createDefaultPieceNames(count: number, lang: Lang): string[] {
+  if (count === 1) return [lang === 'en' ? 'Piece' : lang === 'ar' ? 'قطعة' : 'Pièce unique'];
+  if (count === 2) {
+    return lang === 'en'
+      ? ['Top / Jacket', 'Bottom / Trousers']
+      : lang === 'ar'
+        ? ['الجزء العلوي', 'الجزء السفلي / بنطال']
+        : ['Haut / Veste', 'Bas / Pantalon ou jupe'];
+  }
+  if (count === 3) {
+    return lang === 'en'
+      ? ['Grand Boubou / Jacket', 'Shirt / Tunic', 'Trousers']
+      : lang === 'ar'
+        ? ['البوبو الكبير / سترة', 'القميص', 'البنطال']
+        : ['Grand boubou / Veste', 'Chemise / Caftan', 'Pantalon'];
+  }
+  return lang === 'en'
+    ? ['Outer jacket / Boubou', 'Waistcoat / Vest', 'Shirt', 'Trousers']
+    : lang === 'ar'
+      ? ['السترة', 'الصديرية', 'القميص', 'البنطال']
+      : ['Veste / Grand boubou', 'Gilet', 'Chemise', 'Pantalon'];
+}
+
+export function sanitizePieces(input: unknown): GarmentPiece[] {
+  if (!Array.isArray(input)) return [];
+  const out: GarmentPiece[] = [];
+  for (let i = 0; i < Math.min(input.length, 20); i += 1) {
+    const raw = input[i];
+    if (!raw || typeof raw !== 'object') continue;
+    const obj = raw as Record<string, unknown>;
+    const name = typeof obj.name === 'string' && obj.name.trim()
+      ? obj.name.trim().slice(0, 80)
+      : `Pièce ${i + 1}`;
+    const qtyNum = Number(obj.qty);
+    const qty = Number.isFinite(qtyNum) && qtyNum >= 1 ? Math.min(10000, Math.round(qtyNum)) : 1;
+    const m =
+      obj.m && typeof obj.m === 'object'
+        ? sanitizeMeasurements(obj.m as Record<string, unknown>)
+        : {};
+    const note = typeof obj.note === 'string' ? obj.note.trim().slice(0, 300) : '';
+    const id =
+      typeof obj.id === 'string' && obj.id.trim()
+        ? obj.id.trim().slice(0, 64)
+        : `p-${i + 1}`;
+    out.push({ id, name, qty, m, ...(note ? { note } : {}) });
+  }
+  return out;
+}
+
+export function countOrderPieces(order: Pick<TailorOrder, 'quantity' | 'pieces'>): number {
+  if (Array.isArray(order.pieces) && order.pieces.length > 0) {
+    return order.pieces.reduce((sum, p) => sum + Math.max(1, Math.round(p.qty || 1)), 0);
+  }
+  const q = Number(order.quantity ?? 1);
+  return Number.isFinite(q) && q >= 1 ? Math.round(q) : 1;
+}
+
+export function isValidLotEventType(value: unknown): value is LotEventType {
+  return (
+    value === 'mariage' ||
+    value === 'fete' ||
+    value === 'equipe' ||
+    value === 'uniforme' ||
+    value === 'autre'
+  );
+}
+
+export function sanitizeLotMembers(input: unknown): LotMember[] {
+  if (!Array.isArray(input)) return [];
+  const out: LotMember[] = [];
+  for (let i = 0; i < Math.min(input.length, 500); i += 1) {
+    const raw = input[i];
+    if (!raw || typeof raw !== 'object') continue;
+    const obj = raw as Record<string, unknown>;
+    const nom = typeof obj.nom === 'string' ? obj.nom.trim().slice(0, 120) : '';
+    if (!nom) continue;
+    const id =
+      typeof obj.id === 'string' && obj.id.trim()
+        ? obj.id.trim().slice(0, 64)
+        : `m-${Date.now().toString(36)}-${i}`;
+    out.push({
+      id,
+      nom,
+      tel: typeof obj.tel === 'string' ? obj.tel.trim().slice(0, 40) : '',
+      role: typeof obj.role === 'string' ? obj.role.trim().slice(0, 60) : '',
+      pieces: sanitizePieces(obj.pieces),
+      ready: Boolean(obj.ready),
+      livre: Boolean(obj.livre),
+      note: typeof obj.note === 'string' ? obj.note.trim().slice(0, 300) : '',
+      measuredByName:
+        typeof obj.measuredByName === 'string'
+          ? obj.measuredByName.trim().slice(0, 120)
+          : '',
+    });
+  }
+  return out;
+}
+
+export function validateLotInput(input: {
+  title: string;
+  clientName: string;
+  totalPieces: number;
+  totalPrice: number;
+  paidAmount?: number;
+  dueDate: string;
+}): string | null {
+  if (!input.title.trim()) return 'Le nom du lot est requis (ex. Mariage Amina).';
+  if (!input.clientName.trim()) return 'Le nom du responsable / client est requis.';
+  if (!Number.isFinite(input.totalPieces) || input.totalPieces < 1) {
+    return 'Indiquez un nombre de pièces valide (minimum 1).';
+  }
+  if (!Number.isFinite(input.totalPrice) || input.totalPrice < 0) {
+    return 'Le prix négocié du lot doit être positif.';
+  }
+  const paid = input.paidAmount ?? 0;
+  if (!Number.isFinite(paid) || paid < 0) {
+    return 'Vérifiez le montant de l’avance.';
+  }
+  if (paid > input.totalPrice) {
+    return 'L’avance dépasse le prix total du lot.';
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.dueDate)) {
+    return 'La date de livraison est requise.';
+  }
+  return null;
+}
+
+export function computeLotProgress(lot: LotOrder) {
+  const membersCount = lot.members.length;
+  const measuredPieces = lot.members.reduce(
+    (sum, m) =>
+      sum +
+      (m.pieces.length > 0
+        ? m.pieces.reduce((ps, p) => ps + Math.max(1, p.qty || 1), 0)
+        : 0),
+    0,
+  );
+  const deliveredMembers = lot.members.filter((m) => m.livre).length;
+  const readyMembers = lot.members.filter((m) => m.ready && !m.livre).length;
+  const balance = Math.max(0, lot.totalPrice - lot.paidAmount);
+  const paidPercent =
+    lot.totalPrice > 0
+      ? Math.min(100, Math.round((lot.paidAmount / lot.totalPrice) * 100))
+      : 100;
+  return {
+    membersCount,
+    measuredPieces,
+    deliveredMembers,
+    readyMembers,
+    balance,
+    paidPercent,
+  };
+}
+
+export function buildLotWhatsAppMessage(
+  lot: LotOrder,
+  profile: AtelierProfile,
+  lang: Lang,
+): string {
+  const prog = computeLotProgress(lot);
+  const shop = profile.name.trim() || 'Cahier du tailleur';
+  const eventLabel = LOT_EVENT_LABELS[lot.eventType]?.[lang] ?? lot.eventType;
+  const lines = [
+    lang === 'en'
+      ? `Batch Summary - ${shop}`
+      : lang === 'ar'
+        ? `ملخص الدفعة - ${shop}`
+        : `Point du lot - ${shop}`,
+    `${lot.title} (${eventLabel})`,
+    `${lang === 'en' ? 'Contact' : 'Responsable'} : ${lot.clientName}`,
+    `${lang === 'en' ? 'Pieces' : 'Pièces prévues'} : ${lot.totalPieces} (${prog.membersCount} ${lang === 'en' ? 'measured' : 'mesurés'}, ${prog.deliveredMembers} ${lang === 'en' ? 'delivered' : 'livrés'})`,
+    `${lang === 'en' ? 'Total price' : 'Prix négocié'} : ${formatMoney(lot.totalPrice)}`,
+    `${lang === 'en' ? 'Paid' : 'Avance payée'} : ${formatMoney(lot.paidAmount)}`,
+    `${lang === 'en' ? 'Remaining' : 'Reste à payer'} : ${formatMoney(prog.balance)}`,
+    `${lang === 'en' ? 'Delivery date' : 'Livraison prévue'} : ${formatDateDisplay(lot.dueDate)}`,
+  ];
+  if (profile.phone?.trim()) lines.push(`Tél. : ${profile.phone.trim()}`);
+  if (profile.email?.trim()) lines.push(`Email : ${profile.email.trim()}`);
+  return lines.join('\n');
 }
 
 export function mergeBackupOrders(existing: TailorOrder[], incoming: TailorOrder[]): TailorOrder[] {
@@ -1252,4 +2115,173 @@ export function createSeedData(todayISO = formatDateISO(new Date())): AtelierDat
       },
     ],
   };
+}
+
+export function normalizeAdminEmail(raw: string): string {
+  return raw.trim().toLowerCase();
+}
+
+export function validateAdminEmail(raw: string, lang: Lang): string | null {
+  const email = normalizeAdminEmail(raw);
+  if (!email || email.length > 160) {
+    return t(lang, 'Adresse e-mail invalide.');
+  }
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  if (!emailRegex.test(email)) {
+    return t(lang, 'Adresse e-mail invalide.');
+  }
+  return null;
+}
+
+export interface MonthlyCreatorBreakdown {
+  name: string;
+  amount: number;
+  paymentsCount: number;
+}
+
+export interface MonthlyWorkSummary {
+  monthKey: string; // YYYY-MM
+  label: string; // e.g. 'Décembre 2026'
+  totalCollected: number;
+  ordersCount: number;
+  paymentsCount: number;
+  byCreator: MonthlyCreatorBreakdown[];
+}
+
+export function formatMonthLabel(monthKey: string, lang: Lang): string {
+  const match = /^(\d{4})-(\d{2})$/.exec(normalizeMonthKey(monthKey));
+  if (!match) return monthKey;
+  const year = Number(match[1]);
+  const monthIdx = Number(match[2]) - 1;
+  if (monthIdx < 0 || monthIdx > 11) return monthKey;
+  const date = new Date(year, monthIdx, 1);
+  const localeMap: Record<Lang, string> = {
+    fr: 'fr-FR',
+    en: 'en-US',
+    ar: 'ar-u-nu-latn',
+    ff: 'fr-FR',
+    wo: 'fr-FR',
+    bas: 'fr-FR',
+    baf: 'fr-FR',
+    bul: 'fr-FR',
+    pcm: 'en-NG',
+    ewo: 'fr-FR',
+    dua: 'fr-FR',
+    bbj: 'fr-FR',
+    ha: 'ha-NG',
+    sw: 'sw-KE',
+    yo: 'yo-NG',
+    zh: 'zh-CN',
+    es: 'es-ES',
+    de: 'de-DE',
+  };
+  const locale = localeMap[lang] ?? 'fr-FR';
+  const raw = date.toLocaleDateString(locale, { month: 'long', year: 'numeric' });
+  return raw.charAt(0).toUpperCase() + raw.slice(1);
+}
+
+export function computeMonthlyWorkHistory(
+  orders: TailorOrder[],
+  lang: Lang,
+  includeCurrentMonth = currentMonthKey(),
+): MonthlyWorkSummary[] {
+  const map = new Map<
+    string,
+    {
+      total: number;
+      orderIds: Set<string>;
+      paymentsCount: number;
+      creators: Map<string, { amount: number; count: number }>;
+    }
+  >();
+
+  const ensureBucket = (mk: string) => {
+    const key = normalizeMonthKey(mk);
+    let bucket = map.get(key);
+    if (!bucket) {
+      bucket = {
+        total: 0,
+        orderIds: new Set<string>(),
+        paymentsCount: 0,
+        creators: new Map(),
+      };
+      map.set(key, bucket);
+    }
+    return bucket;
+  };
+
+  // Always include current month even if 0 F (so monthly reset to 0 is clearly visible)
+  if (/^\d{4}-\d{1,2}$/.test(includeCurrentMonth)) {
+    ensureBucket(includeCurrentMonth);
+  }
+
+  for (const order of orders) {
+    if (!Array.isArray(order.hist)) continue;
+    const creatorLabel =
+      order.createdByName?.trim() ||
+      (lang === 'en' ? 'Owner' : lang === 'ar' ? 'صاحب الورشة' : 'Atelier principal');
+
+    for (const entry of order.hist) {
+      if (!entry || !Number.isFinite(entry.v) || typeof entry.m !== 'string') {
+        continue;
+      }
+      const mk = normalizeMonthKey(entry.m);
+      if (!/^\d{4}-\d{2}$/.test(mk)) continue;
+      const bucket = ensureBucket(mk);
+      bucket.total += entry.v;
+      bucket.orderIds.add(order.id);
+      if (entry.v > 0) {
+        bucket.paymentsCount += 1;
+      }
+      const prevCreator = bucket.creators.get(creatorLabel) ?? { amount: 0, count: 0 };
+      prevCreator.amount += entry.v;
+      if (entry.v > 0) prevCreator.count += 1;
+      bucket.creators.set(creatorLabel, prevCreator);
+    }
+  }
+
+  return Array.from(map.entries())
+    .sort((a, b) => b[0].localeCompare(a[0]))
+    .map(([monthKey, bucket]) => ({
+      monthKey,
+      label: formatMonthLabel(monthKey, lang),
+      totalCollected: Math.round(bucket.total),
+      ordersCount: bucket.orderIds.size,
+      paymentsCount: bucket.paymentsCount,
+      byCreator: Array.from(bucket.creators.entries())
+        .map(([name, stats]) => ({
+          name,
+          amount: Math.round(stats.amount),
+          paymentsCount: stats.count,
+        }))
+        .sort((a, b) => b.amount - a.amount),
+    }));
+}
+
+export function normalizeEmployeeIdentifier(raw: string): string {
+  return raw.trim().toLowerCase().replace(/\s+/g, '');
+}
+
+export function validateEmployeeInput(input: {
+  name: string;
+  identifier: string;
+  pin?: string;
+  requirePin?: boolean;
+}): string | null {
+  if (!input.name.trim() || input.name.trim().length < 2) {
+    return 'Le nom de l’employé est requis.';
+  }
+  const id = normalizeEmployeeIdentifier(input.identifier);
+  if (!id || id.length < 3 || id.length > 160) {
+    return 'Saisissez un e-mail ou identifiant valide (min. 3 caractères).';
+  }
+  if (!/^[a-z0-9@._+-]+$/.test(id)) {
+    return 'L’identifiant ne doit contenir que lettres, chiffres, @, ., _, + ou -.';
+  }
+  if (input.requirePin || (input.pin !== undefined && input.pin !== '')) {
+    if (!input.pin || !/^\d{4}$/.test(input.pin.trim())) {
+      return 'Le code PIN de l’employé doit contenir exactement 4 chiffres.';
+    }
+  }
+  return null;
 }

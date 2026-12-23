@@ -2,28 +2,45 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   addDaysISO,
+  buildLotWhatsAppMessage,
   buildReceiptMessage,
   buildReminderMessage,
   buildWhatsAppUrl,
   calculateSubscriptionExpiry,
   computeCollectedThisMonth,
+  computeLotProgress,
+  computeMonthlyWorkHistory,
   computeSubscriptionStatus,
   computeSummary,
+  countOrderPieces,
+  createDefaultPieceNames,
+  DEFAULT_PAYMENT_SETTINGS,
   filterOrders,
   formatDateDisplay,
   formatMoney,
+  formatMonthLabel,
+  formatPhoneDisplay,
   getDeadlineStatus,
   getLangDir,
   groupOrdersByClient,
   isSafeImageDataUrl,
+  isValidLang,
+  LANGUAGE_OPTIONS,
   mergeBackupOrders,
+  normalizeAdminEmail,
+  normalizeEmployeeIdentifier,
   normalizeWhatsAppPhone,
   parseBackupJson,
+  sanitizePieces,
   SUBSCRIPTION_PLANS,
   t,
+  validateAdminEmail,
+  validateEmployeeInput,
+  validateLotInput,
   validateOrderInput,
   validatePaymentAmount,
   validateSubscriptionPhone,
+  type LotOrder,
   type TailorOrder,
 } from './tailor';
 
@@ -208,12 +225,65 @@ test('parseBackupJson and mergeBackupOrders remain compatible with legacy format
   assert.equal(parseBackupJson('{"cmd":"bad"}'), null);
 });
 
-test('i18n translation and RTL direction', () => {
+test('i18n translation and RTL direction across all 18 offline languages', () => {
+  assert.ok(LANGUAGE_OPTIONS.length >= 15, `Expected >= 15 languages, got ${LANGUAGE_OPTIONS.length}`);
+  assert.equal(LANGUAGE_OPTIONS.length, 18);
+
+  for (const opt of LANGUAGE_OPTIONS) {
+    assert.equal(isValidLang(opt.code), true, `Expected ${opt.code} to be valid`);
+  }
+
   assert.equal(t('en', 'Clients'), 'Customers');
   assert.equal(t('ar', 'Cahier du tailleur'), 'دفتر الخياط');
   assert.equal(t('ff', 'En retard'), 'Ko neeɓi');
+  assert.equal(t('wo', 'Choisissez votre formule'), 'Tànnal sa formule');
+  assert.equal(t('bas', 'Choisissez votre formule'), 'Pôl njél i abonmaŋ yoŋ');
+  assert.equal(t('baf', 'Choisissez votre formule'), 'Sòk fòrmil ô');
+  assert.equal(t('zh', 'Choisissez votre formule'), '选择您的套餐');
+  assert.equal(t('es', 'Choisissez votre formule'), 'Elige tu plan');
+  assert.equal(t('de', 'Choisissez votre formule'), 'Wähle deinen Tarif');
   assert.equal(getLangDir('ar'), 'rtl');
   assert.equal(getLangDir('fr'), 'ltr');
+  assert.equal(getLangDir('wo'), 'ltr');
+  assert.equal(getLangDir('bul'), 'ltr');
+  assert.equal(getLangDir('pcm'), 'ltr');
+  assert.equal(getLangDir('zh'), 'ltr');
+
+  // Verify reminder messages and new activation keys work cleanly in all 14 added languages
+  const profile = { name: 'Atelier Grâce', phone: '+237 699 00 11 22' };
+  const addedLangs = [
+    'wo',
+    'bas',
+    'baf',
+    'bul',
+    'pcm',
+    'ewo',
+    'dua',
+    'bbj',
+    'ha',
+    'sw',
+    'yo',
+    'zh',
+    'es',
+    'de',
+  ] as const;
+  for (const lang of addedLangs) {
+    const msg = buildReminderMessage(sampleOrder, profile, lang, '2026-12-22');
+    assert.ok(msg.includes('15 000 F'), `Missing balance in ${lang} reminder`);
+    assert.ok(msg.includes('Atelier Grâce'), `Missing atelier name in ${lang} reminder`);
+    assert.notEqual(t(lang, 'Moyen de paiement'), 'Moyen de paiement');
+    assert.notEqual(t(lang, 'Demander l’activation'), 'Demander l’activation');
+    assert.notEqual(t(lang, 'En attente de validation'), 'En attente de validation');
+  }
+});
+
+test('DEFAULT_PAYMENT_SETTINGS includes requested MTN and Orange mediator details', () => {
+  assert.equal(DEFAULT_PAYMENT_SETTINGS.mtnNumber, '651510060');
+  assert.equal(DEFAULT_PAYMENT_SETTINGS.mtnName, 'Fallonne Kelvine');
+  assert.equal(DEFAULT_PAYMENT_SETTINGS.orangeNumber, '640650009');
+  assert.equal(DEFAULT_PAYMENT_SETTINGS.orangeName, 'Fallonne Kelvine');
+  assert.equal(formatPhoneDisplay('651510060'), '651 51 00 60');
+  assert.equal(formatPhoneDisplay('640650009'), '640 65 00 09');
 });
 
 test('computeCollectedThisMonth sums only matching month including legacy YYYY-M format', () => {
@@ -287,3 +357,154 @@ test('subscription trial, expiration, pricing, and early renewal stacking', () =
   assert.equal(validateSubscriptionPhone('mtn_momo', '691234567', 'fr'), null);
   assert.equal(validateSubscriptionPhone('tap_pay', '', 'fr'), null);
 });
+
+test('normalizeAdminEmail and validateAdminEmail enforce valid normalized emails', () => {
+  assert.equal(normalizeAdminEmail('  Grace.Tailor@Gmail.COM '), 'grace.tailor@gmail.com');
+  assert.equal(validateAdminEmail('grace@gmail.com', 'fr'), null);
+  assert.equal(validateAdminEmail('  ADMIN@EXAMPLE.ORG  ', 'en'), null);
+  assert.equal(validateAdminEmail('', 'fr'), 'Adresse e-mail invalide.');
+  assert.equal(validateAdminEmail('not-an-email', 'fr'), 'Adresse e-mail invalide.');
+  assert.equal(validateAdminEmail('user@domain', 'fr'), 'Adresse e-mail invalide.');
+  assert.equal(validateAdminEmail(`${'a'.repeat(160)}@example.com`, 'fr'), 'Adresse e-mail invalide.');
+});
+
+test('monthly work history resets per month and breaks down creators', () => {
+  const orders: TailorOrder[] = [
+    {
+      ...sampleOrder,
+      id: '10',
+      createdByName: 'Paul',
+      hist: [
+        { v: 10000, m: '2026-01' },
+        { v: 5000, m: '2026-02' },
+      ],
+    },
+    {
+      ...sampleOrder,
+      id: '11',
+      createdByName: '',
+      hist: [{ v: 20000, m: '2026-02' }],
+    },
+  ];
+  const history = computeMonthlyWorkHistory(orders, 'fr', '2026-03');
+  assert.equal(history[0].monthKey, '2026-03');
+  assert.equal(history[0].totalCollected, 0);
+  const feb = history.find((h) => h.monthKey === '2026-02');
+  assert.ok(feb);
+  assert.equal(feb.totalCollected, 25000);
+  assert.equal(feb.ordersCount, 2);
+  assert.match(formatMonthLabel('2026-02', 'fr'), /février|Février/);
+});
+
+test('employee identifier normalization and validation', () => {
+  assert.equal(normalizeEmployeeIdentifier('  Paul.Atelier  '), 'paul.atelier');
+  assert.equal(
+    validateEmployeeInput({ name: 'Paul', identifier: 'paul1', pin: '1234', requirePin: true }),
+    null,
+  );
+  assert.ok(
+    validateEmployeeInput({ name: '', identifier: 'paul1', pin: '1234', requirePin: true }),
+  );
+  assert.ok(
+    validateEmployeeInput({ name: 'Paul', identifier: 'a', pin: '1234', requirePin: true }),
+  );
+  assert.ok(
+    validateEmployeeInput({ name: 'Paul', identifier: 'paul1', pin: '12', requirePin: true }),
+  );
+});
+
+test('multi-piece garment helpers and receipt attribution', () => {
+  assert.equal(createDefaultPieceNames(3, 'fr').length, 3);
+  assert.equal(createDefaultPieceNames(4, 'fr').length, 4);
+
+  const pieces = sanitizePieces([
+    { id: 'p1', name: 'Grand boubou', qty: 1, m: { 'Tour de poitrine': '110' } },
+    { id: 'p2', name: 'Chemise', qty: 1, m: { 'Longueur de manche': '62' } },
+    { id: 'p3', name: 'Pantalon', qty: 2, m: { 'Longueur du pantalon': '104' } },
+  ]);
+  assert.equal(pieces.length, 3);
+  assert.equal(countOrderPieces({ quantity: 1, pieces }), 4);
+  assert.equal(countOrderPieces({ quantity: 100, pieces: [] }), 100);
+
+  const multiOrder: TailorOrder = {
+    ...sampleOrder,
+    habit: 'Boubou complet',
+    pieces,
+    createdByName: 'Moussa',
+    dernier: { v: 10000, j: '22/12/2026', par: 'Clarisse' },
+  };
+  const receipt = buildReceiptMessage(multiOrder, 'Couture Grâce', 'fr', '22/12/2026');
+  assert.match(receipt, /Grand boubou/);
+  assert.match(receipt, /2x Pantalon/);
+  assert.match(receipt, /Accepté par : Moussa/);
+  assert.match(receipt, /Encaissé par : Clarisse/);
+});
+
+test('group lot validation, progress calculation, and WhatsApp summary', () => {
+  assert.equal(
+    validateLotInput({
+      title: 'Mariage Amina & Paul',
+      clientName: 'Amina',
+      totalPieces: 50,
+      totalPrice: 10_000_000,
+      paidAmount: 4_000_000,
+      dueDate: '2027-02-14',
+    }),
+    null,
+  );
+  assert.ok(
+    validateLotInput({
+      title: 'Mariage',
+      clientName: 'Amina',
+      totalPieces: 50,
+      totalPrice: 1_000_000,
+      paidAmount: 2_000_000,
+      dueDate: '2027-02-14',
+    }),
+  );
+
+  const lot: LotOrder = {
+    id: '1',
+    title: 'Mariage Amina & Paul',
+    eventType: 'mariage',
+    clientName: 'Amina Bello',
+    clientPhone: '691234567',
+    totalPieces: 50,
+    totalPrice: 10_000_000,
+    paidAmount: 4_000_000,
+    dueDate: '2027-02-14',
+    notes: 'Bazin blanc',
+    members: [
+      {
+        id: 'm1',
+        nom: 'Paul',
+        pieces: [{ id: 'p1', name: 'Veste', qty: 1, m: { 'Tour de poitrine': '102' } }],
+        ready: true,
+        livre: false,
+      },
+      {
+        id: 'm2',
+        nom: 'Amina',
+        pieces: [{ id: 'p2', name: 'Robe', qty: 2, m: { 'Tour de taille': '72' } }],
+        ready: true,
+        livre: true,
+      },
+    ],
+    payments: [],
+  };
+
+  const prog = computeLotProgress(lot);
+  assert.equal(prog.membersCount, 2);
+  assert.equal(prog.measuredPieces, 3);
+  assert.equal(prog.deliveredMembers, 1);
+  assert.equal(prog.readyMembers, 1);
+  assert.equal(prog.balance, 6_000_000);
+  assert.equal(prog.paidPercent, 40);
+
+  const msg = buildLotWhatsAppMessage(lot, { name: 'Atelier Grâce', phone: '699001122' }, 'fr');
+  assert.match(msg, /Mariage Amina & Paul/);
+  assert.match(msg, /10 000 000 F/);
+  assert.match(msg, /6 000 000 F/);
+  assert.match(msg, /2 mesurés, 1 livrés/);
+});
+

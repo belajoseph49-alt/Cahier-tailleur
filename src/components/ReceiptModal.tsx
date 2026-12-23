@@ -4,6 +4,7 @@ import {
   buildReceiptMessage,
   buildReminderMessage,
   buildWhatsAppUrl,
+  countOrderPieces,
   formatDateDisplay,
   formatMoney,
   isSafeImageDataUrl,
@@ -131,8 +132,27 @@ export function ReceiptModal({
             )}
             <div className="flex justify-between gap-4">
               <span className="text-[#4b677d] dark:text-[#9dbdd2]">{t(lang, 'Vêtement')}</span>
-              <span className="font-medium text-end">{order.habit}</span>
+              <span className="font-medium text-end">
+                {order.habit}
+                {Array.isArray(order.pieces) && order.pieces.length > 0 ? (
+                  <span className="block text-xs text-[#4b677d] dark:text-[#9dbdd2]">
+                    {order.pieces.map((p) => `${p.qty > 1 ? `${p.qty}x ` : ''}${p.name}`).join(' · ')}
+                  </span>
+                ) : countOrderPieces(order) > 1 ? (
+                  <span className="ms-1.5 text-xs font-mono-num text-[#4b677d] dark:text-[#9dbdd2]">
+                    ({countOrderPieces(order)} pcs)
+                  </span>
+                ) : null}
+              </span>
             </div>
+            {order.createdByName && (
+              <div className="flex justify-between gap-4">
+                <span className="text-[#4b677d] dark:text-[#9dbdd2]">
+                  {t(lang, 'Accepté par')}
+                </span>
+                <span className="font-medium text-end">{order.createdByName}</span>
+              </div>
+            )}
             {!order.livre && order.date && (
               <div className="flex justify-between gap-4">
                 <span className="text-[#4b677d] dark:text-[#9dbdd2]">{t(lang, 'À livrer le')}</span>
@@ -153,6 +173,11 @@ export function ReceiptModal({
               <div className="flex justify-between gap-4">
                 <span className="text-[#4b677d] dark:text-[#9dbdd2]">
                   {t(lang, 'Dernier paiement')} (<span className="ltr-num">{order.dernier.j}</span>)
+                  {order.dernier.par && (
+                    <span className="block text-[11px]">
+                      {t(lang, 'Encaissé par')} : {order.dernier.par}
+                    </span>
+                  )}
                 </span>
                 <span className="font-mono-num ltr-num">{formatMoney(order.dernier.v)}</span>
               </div>

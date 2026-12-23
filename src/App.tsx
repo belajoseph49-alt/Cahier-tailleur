@@ -1,11 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
+  Ban,
+  CalendarDays,
   ChevronDown,
   ChevronRight,
   ClipboardList,
-  CreditCard,
+  Download,
+  Layers,
   LogIn,
+  LogOut,
   Moon,
   Plus,
   Search,
@@ -14,8 +18,17 @@ import {
   Sun,
   Users,
   WifiOff,
+  X,
 } from 'lucide-react';
-import { auth, authFetch, logOut, signInWithGoogle } from './lib/firebase';
+import {
+  auth,
+  authFetch,
+  clearManualSession,
+  logOut,
+  setManualSession,
+  signInWithGoogle,
+  type ManualSessionUser,
+} from './lib/firebase';
 import {
   calculateSubscriptionExpiry,
   computeCollectedThisMonth,
@@ -23,12 +36,14 @@ import {
   computeSummary,
   createSeedData,
   currentMonthKey,
+  DEFAULT_PAYMENT_SETTINGS,
   filterOrders,
   formatDateISO,
   formatMoney,
   getLangDir,
   groupOrdersByClient,
   isSafeImageDataUrl,
+  LANGUAGE_OPTIONS,
   mergeBackupOrders,
   parseBackupJson,
   t,
@@ -36,9 +51,11 @@ import {
   type AtelierProfile,
   type ClientGroup,
   type Lang,
+  type LotOrder,
   type OrderFilter,
   type OrderInput,
   type PaymentMethodId,
+  type PaymentSettings,
   type SubscriptionPaymentRecord,
   type SubscriptionPlanId,
   type TailorOrder,
@@ -52,26 +69,60 @@ import {
   writeSyncQueue,
 } from './utils/offlineSync';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
+import { usePWAInstall } from './hooks/usePWAInstall';
+import { parseInstallIntent } from './utils/installLink';
+import { InstallConnectModal } from './components/InstallConnectModal';
 import { OrderCard } from './components/OrderCard';
 import { OrderFormModal } from './components/OrderFormModal';
 import { ReceiptModal } from './components/ReceiptModal';
 import { ClientsView } from './components/ClientsView';
 import { SettingsView } from './components/SettingsView';
 import { SubscriptionView } from './components/SubscriptionView';
-import { AdminView } from './components/AdminView';
-import { PWAInstallButton } from './components/PWAInstallButton';
+import { AdminView, type ActiveSessionAccount } from './components/AdminView';
+import { ManualAuthCard } from './components/ManualAuthCard';
+import { MonthlyHistoryView } from './components/MonthlyHistoryView';
+import { LotsView } from './components/LotsView';
+import { PrivacyPolicyView } from './components/PrivacyPolicyView';
+import type { EmployeeItem } from './components/EmployeesSettingsSection';
 
 const STORAGE_KEY = 'cahier';
 const THEME_KEY = 'cahier-theme';
+const PAYMENT_SETTINGS_KEY = 'cahier-payment-settings';
 
-type ActiveTab = 'orders' | 'clients' | 'subscription' | 'settings' | 'admin';
+type ActiveTab =
+  | 'orders'
+  | 'lots'
+  | 'clients'
+  | 'history'
+  | 'subscription'
+  | 'settings'
+  | 'admin'
+  | 'privacy';
 
 function getInitialTab(): ActiveTab {
   if (typeof window === 'undefined') return 'orders';
-  const path = window.location.pathname.toLowerCase();
+  const path = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/';
   const params = new URLSearchParams(window.location.search);
+  if (
+    path === '/privacy' ||
+    path === '/confidentialite' ||
+    path === '/politique-confidentialite' ||
+    params.get('page') === 'privacy'
+  ) {
+    return 'privacy';
+  }
   if (path === '/admin' || path.startsWith('/admin/') || params.get('tab') === 'admin') {
     return 'admin';
+  }
+  const tabParam = params.get('tab')?.toLowerCase();
+  if (
+    tabParam === 'lots' ||
+    tabParam === 'clients' ||
+    tabParam === 'history' ||
+    tabParam === 'subscription' ||
+    tabParam === 'settings'
+  ) {
+    return tabParam;
   }
   return 'orders';
 }
@@ -123,10 +174,56 @@ function writeLocalData(data: AtelierData): boolean {
 export default function App() {
   const [data, setData] = useState<AtelierData>(() => readLocalData());
   const [localSnapshotCount, setLocalSnapshotCount] = useState<number>(() => readLocalData().cmd.length);
-  const [user, setUser] = useState<User | null>(null);
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [manualUser, setManualUser] = useState<ManualSessionUser | null>(null);
+  const manualUserRef = useRef<ManualSessionUser | null>(null);
+  useEffect(() => {
+    manualUserRef.current = manualUser;
+  }, [manualUser]);
+  const [employees, setEmployees] = useState<EmployeeItem[]>([]);
+  const [lots, setLots] = useState<LotOrder[]>([]);
+  const [employeeFilter, setEmployeeFilter] = useState<string>('all');
+  const [hasPin, setHasPin] = useState(false);
+  const [pinUpdatedAt, setPinUpdatedAt] = useState<string | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [installIntent] = useState(() =>
+    typeof window !== 'undefined'
+      ? parseInstallIntent(window.location.pathname, window.location.search)
+      : { wantsInstall: false, wantsLogin: false, prefillEmail: '' },
+  );
+  const [installModalOpen, setInstallModalOpen] = useState(false);
+  const [installBannerDismissed, setInstallBannerDismissed] = useState(false);
+  const intentHandledRef = useRef(false);
+  const { isInstallable, isInstalled, isIOS, install: triggerPwaInstall } = usePWAInstall();
   const [authReady, setAuthReady] = useState(false);
   const [loadingCloud, setLoadingCloud] = useState(false);
   const [syncing, setSyncing] = useState(false);
+
+  const activeAccount = useMemo<ActiveSessionAccount | null>(() => {
+    if (firebaseUser) {
+      return {
+        uid: firebaseUser.uid,
+        email: firebaseUser.email ?? '',
+        authMethod: 'firebase',
+        role: 'owner',
+      };
+    }
+    if (manualUser) {
+      return {
+        uid: manualUser.uid,
+        email: manualUser.email,
+        authMethod: manualUser.authMethod,
+        role: manualUser.role ?? 'owner',
+        employeeId: manualUser.employeeId,
+        employeeName: manualUser.employeeName,
+      };
+    }
+    return null;
+  }, [firebaseUser, manualUser]);
+  const isEmployee = activeAccount?.role === 'employee';
+  const isSuspended = Boolean(data.suspendedAt);
+  // Alias for minimal churn in existing cloud-sync checks
+  const user = activeAccount;
 
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     try {
@@ -157,23 +254,104 @@ export default function App() {
   } | null>(null);
   const [savingOrder, setSavingOrder] = useState(false);
   const [payingSubscription, setPayingSubscription] = useState(false);
+  const [paymentSettings, setPaymentSettings] = useState<PaymentSettings>(() => {
+    try {
+      const raw = localStorage.getItem(PAYMENT_SETTINGS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<PaymentSettings>;
+        if (parsed && typeof parsed.mtnNumber === 'string' && typeof parsed.orangeNumber === 'string') {
+          return { ...DEFAULT_PAYMENT_SETTINGS, ...parsed };
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return DEFAULT_PAYMENT_SETTINGS;
+  });
   const [receiptOrder, setReceiptOrder] = useState<TailorOrder | null>(null);
   const [statusMessage, setStatusMessage] = useState<{ text: string; isError?: boolean } | null>(null);
+
+  useEffect(() => {
+    if (!isOnline) return;
+    let cancelled = false;
+    fetch('/api/payment-settings')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload: { paymentSettings?: PaymentSettings } | null) => {
+        if (cancelled || !payload?.paymentSettings) return;
+        const next = { ...DEFAULT_PAYMENT_SETTINGS, ...payload.paymentSettings };
+        setPaymentSettings(next);
+        try {
+          localStorage.setItem(PAYMENT_SETTINGS_KEY, JSON.stringify(next));
+        } catch {
+          // ignore storage errors
+        }
+      })
+      .catch(() => {
+        // keep cached / default deposit numbers offline
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOnline, tab]);
 
   const todayISO = formatDateISO(new Date());
   const lang = data.lang;
 
-  const navigateTab = useCallback((nextTab: ActiveTab) => {
-    setTab(nextTab);
+  const navigateTab = useCallback(
+    (nextTab: ActiveTab) => {
+      const guardedTab: ActiveTab =
+        isEmployee &&
+        (nextTab === 'subscription' || nextTab === 'settings' || nextTab === 'admin')
+          ? 'orders'
+          : nextTab;
+      setTab(guardedTab);
+      try {
+        const targetUrl =
+          guardedTab === 'admin'
+            ? '/admin'
+            : guardedTab === 'privacy'
+              ? '/privacy'
+              : '/';
+        if (window.location.pathname !== targetUrl) {
+          window.history.replaceState(null, '', targetUrl);
+        }
+      } catch {
+        // ignore history errors
+      }
+    },
+    [isEmployee],
+  );
+
+  useEffect(() => {
+    if (
+      isEmployee &&
+      (tab === 'subscription' || tab === 'settings' || tab === 'admin')
+    ) {
+      setTab('orders');
+    }
+  }, [isEmployee, tab]);
+
+  useEffect(() => {
+    if (!authReady || intentHandledRef.current) return;
+    if (!installIntent.wantsInstall && !installIntent.wantsLogin) return;
+    intentHandledRef.current = true;
+
+    if (installIntent.wantsInstall && !isInstalled) {
+      setInstallModalOpen(true);
+    } else if (!user) {
+      setAuthModalOpen(true);
+    }
+
     try {
-      const targetUrl = nextTab === 'admin' ? '/admin' : '/';
-      if (window.location.pathname !== targetUrl) {
-        window.history.replaceState(null, '', targetUrl);
+      const cleanPath =
+        window.location.pathname.toLowerCase().startsWith('/admin') ? '/admin' : '/';
+      if (window.location.pathname !== cleanPath || window.location.search) {
+        window.history.replaceState(null, '', cleanPath);
       }
     } catch {
       // ignore history errors
     }
-  }, []);
+  }, [authReady, installIntent, isInstalled, user]);
 
   const showToast = useCallback((text: string, isError = false) => {
     setStatusMessage({ text, isError });
@@ -192,6 +370,10 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', darkMode ? '#102433' : '#0b6fa8');
+    }
     try {
       localStorage.setItem(THEME_KEY, darkMode ? 'dark' : 'light');
     } catch {
@@ -215,7 +397,25 @@ export default function App() {
     try {
       const res = await authFetch('/api/atelier');
       if (!res.ok) throw new Error('Failed to load');
-      const cloudData = (await res.json()) as AtelierData;
+      const cloudPayload = (await res.json()) as AtelierData & {
+        hasPin?: boolean;
+        pinUpdatedAt?: string | null;
+        employees?: EmployeeItem[];
+        lots?: LotOrder[];
+        role?: 'owner' | 'employee';
+      };
+      setHasPin(Boolean(cloudPayload.hasPin));
+      setPinUpdatedAt(cloudPayload.pinUpdatedAt ?? null);
+      setEmployees(Array.isArray(cloudPayload.employees) ? cloudPayload.employees : []);
+      setLots(Array.isArray(cloudPayload.lots) ? cloudPayload.lots : []);
+      const {
+        hasPin: _hp,
+        pinUpdatedAt: _pu,
+        employees: _em,
+        lots: _lt,
+        role: _rl,
+        ...cloudData
+      } = cloudPayload;
       persistLocal(cloudData);
       setOpenClients((prev) => {
         if (prev.size > 0 || cloudData.cmd.length === 0) return prev;
@@ -294,13 +494,22 @@ export default function App() {
             queue = queue.slice(1);
             writeSyncQueue(queue);
             setPendingSyncCount(queue.length);
-          } else if (res.status === 402) {
-            // Trial expired on server — drop blocked write and notify user
+          } else if (res.status === 402 || res.status === 403) {
+            // Suspended or expired on server — drop blocked write and notify user
+            const errBody = await res.json().catch(() => ({}));
             queue = queue.slice(1);
             writeSyncQueue(queue);
             setPendingSyncCount(queue.length);
-            navigateTab('subscription');
-            showToast(t(lang, 'Votre essai gratuit de 7 jours est terminé.'), true);
+            if (res.status === 402 && !isEmployee) {
+              navigateTab('subscription');
+            }
+            showToast(
+              errBody.error ||
+                (res.status === 403
+                  ? 'Votre accès a été suspendu par l’administrateur.'
+                  : t(lang, 'Votre essai gratuit de 7 jours est terminé.')),
+              true,
+            );
             break;
           } else if (res.status >= 400 && res.status < 500) {
             // Drop invalid stale item so queue cannot deadlock
@@ -331,15 +540,20 @@ export default function App() {
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (nextUser) => {
-      setUser(nextUser);
+      setFirebaseUser(nextUser);
       setAuthReady(true);
       if (nextUser) {
+        clearManualSession();
+        setManualUser(null);
+        setAuthModalOpen(false);
         if (readSyncQueue().length > 0 && navigator.onLine) {
           void flushSyncQueue(true);
         } else {
           void loadCloudData();
         }
-      } else {
+      } else if (!manualUserRef.current) {
+        setHasPin(false);
+        setPinUpdatedAt(null);
         const local = readLocalData();
         setData(local);
         setLocalSnapshotCount(local.cmd.length);
@@ -379,19 +593,27 @@ export default function App() {
     [data.atelier, data.atelierLogo, data.atelierPhone, data.atelierEmail, data.atelierAddress],
   );
 
-  const summary = useMemo(() => computeSummary(data.cmd, todayISO), [data.cmd, todayISO]);
-  const collectedThisMonth = useMemo(() => computeCollectedThisMonth(data.cmd), [data.cmd]);
+  const scopedOrders = useMemo(() => {
+    if (isEmployee || employeeFilter === 'all') return data.cmd;
+    if (employeeFilter === 'owner') {
+      return data.cmd.filter((o) => !o.createdByEmployeeId);
+    }
+    return data.cmd.filter((o) => String(o.createdByEmployeeId ?? '') === employeeFilter);
+  }, [data.cmd, employeeFilter, isEmployee]);
+
+  const summary = useMemo(() => computeSummary(scopedOrders, todayISO), [scopedOrders, todayISO]);
+  const collectedThisMonth = useMemo(() => computeCollectedThisMonth(scopedOrders), [scopedOrders]);
   const subscriptionStatus = useMemo(
     () => computeSubscriptionStatus(data.trialStartedAt, data.subscription),
     [data.trialStartedAt, data.subscription],
   );
   const allClientGroups = useMemo(
-    () => groupOrdersByClient(data.cmd, todayISO),
-    [data.cmd, todayISO],
+    () => groupOrdersByClient(scopedOrders, todayISO),
+    [scopedOrders, todayISO],
   );
   const filteredOrders = useMemo(
-    () => filterOrders(data.cmd, searchQuery, filter, todayISO),
-    [data.cmd, searchQuery, filter, todayISO],
+    () => filterOrders(scopedOrders, searchQuery, filter, todayISO),
+    [scopedOrders, searchQuery, filter, todayISO],
   );
   const visibleGroups = useMemo(
     () => groupOrdersByClient(filteredOrders, todayISO),
@@ -399,11 +621,20 @@ export default function App() {
   );
 
   const ensureAccessOrPrompt = useCallback((): boolean => {
+    if (isSuspended) {
+      showToast(
+        data.suspendedReason
+          ? `Votre accès est suspendu : ${data.suspendedReason}`
+          : 'Votre accès a été suspendu par l’administrateur.',
+        true,
+      );
+      return false;
+    }
     if (subscriptionStatus.isAccessAllowed) return true;
-    setTab('subscription');
+    if (!isEmployee) setTab('subscription');
     showToast(t(lang, 'Votre essai gratuit de 7 jours est terminé.'), true);
     return false;
-  }, [lang, showToast, subscriptionStatus.isAccessAllowed]);
+  }, [data.suspendedReason, isEmployee, isSuspended, lang, showToast, subscriptionStatus.isAccessAllowed]);
 
   const handleOpenNewOrder = () => {
     if (!ensureAccessOrPrompt()) return;
@@ -441,6 +672,7 @@ export default function App() {
     const livreValue = existingId ? editingOrder?.livre ?? false : false;
     const localId = existingId || `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
+    const actorName = isEmployee ? activeAccount?.employeeName || activeAccount?.email || '' : '';
     const buildLocalOrder = (orderId: string): TailorOrder =>
       existingId
         ? (() => {
@@ -451,16 +683,29 @@ export default function App() {
               ...prev,
               ...input,
               id: orderId,
-              hist: diff !== 0 ? [...prevHist, { v: diff, m: monthKey }] : prevHist,
-              dernier: diff > 0 ? { v: diff, j: todayDisplay } : prev.dernier ?? null,
+              hist:
+                diff !== 0
+                  ? [...prevHist, { v: diff, m: monthKey, d: todayDisplay, ...(actorName ? { par: actorName } : {}) }]
+                  : prevHist,
+              dernier:
+                diff > 0
+                  ? { v: diff, j: todayDisplay, ...(actorName ? { par: actorName } : {}) }
+                  : prev.dernier ?? null,
             };
           })()
         : {
             ...input,
             id: orderId,
             livre: false,
-            hist: input.paye > 0 ? [{ v: input.paye, m: monthKey }] : [],
-            dernier: input.paye > 0 ? { v: input.paye, j: todayDisplay } : null,
+            ...(actorName ? { createdByName: actorName } : {}),
+            hist:
+              input.paye > 0
+                ? [{ v: input.paye, m: monthKey, d: todayDisplay, ...(actorName ? { par: actorName } : {}) }]
+                : [],
+            dernier:
+              input.paye > 0
+                ? { v: input.paye, j: todayDisplay, ...(actorName ? { par: actorName } : {}) }
+                : null,
           };
 
     try {
@@ -502,13 +747,20 @@ export default function App() {
               },
             );
             if (!res.ok) {
-              if (res.status === 402) {
+              if (res.status === 402 || res.status === 403) {
+                const errJson = await res.json().catch(() => ({}));
                 await loadCloudData();
                 setFormOpen(false);
                 setEditingOrder(null);
                 setPrefillClient(null);
-                navigateTab('subscription');
-                showToast(t(lang, 'Votre essai gratuit de 7 jours est terminé.'), true);
+                if (res.status === 402 && !isEmployee) navigateTab('subscription');
+                showToast(
+                  errJson.error ||
+                    (res.status === 403
+                      ? 'Votre accès a été suspendu par l’administrateur.'
+                      : t(lang, 'Votre essai gratuit de 7 jours est terminé.')),
+                  true,
+                );
                 return null;
               }
               const errJson = await res.json().catch(() => ({}));
@@ -563,13 +815,17 @@ export default function App() {
     if (!ensureAccessOrPrompt()) return;
     const todayDisplay = new Date().toLocaleDateString('fr-FR');
     const monthKey = currentMonthKey();
+    const actorName = isEmployee ? activeAccount?.employeeName || activeAccount?.email || '' : '';
     const localNextCmd = data.cmd.map((c) =>
       c.id === order.id
         ? {
             ...c,
             paye: c.paye + amount,
-            hist: [...(Array.isArray(c.hist) ? c.hist : []), { v: amount, m: monthKey }],
-            dernier: { v: amount, j: todayDisplay },
+            hist: [
+              ...(Array.isArray(c.hist) ? c.hist : []),
+              { v: amount, m: monthKey, d: todayDisplay, ...(actorName ? { par: actorName } : {}) },
+            ],
+            dernier: { v: amount, j: todayDisplay, ...(actorName ? { par: actorName } : {}) },
           }
         : c,
     );
@@ -592,10 +848,17 @@ export default function App() {
             body: JSON.stringify({ amount }),
           });
           if (!res.ok) {
-            if (res.status === 402) {
+            if (res.status === 402 || res.status === 403) {
+              const errJson = await res.json().catch(() => ({}));
               await loadCloudData();
-              navigateTab('subscription');
-              showToast(t(lang, 'Votre essai gratuit de 7 jours est terminé.'), true);
+              if (res.status === 402 && !isEmployee) navigateTab('subscription');
+              showToast(
+                errJson.error ||
+                  (res.status === 403
+                    ? 'Votre accès a été suspendu par l’administrateur.'
+                    : t(lang, 'Votre essai gratuit de 7 jours est terminé.')),
+                true,
+              );
               return;
             }
             const errJson = await res.json().catch(() => ({}));
@@ -652,10 +915,17 @@ export default function App() {
             body: JSON.stringify({ livre: nextDelivered }),
           });
           if (!res.ok) {
-            if (res.status === 402) {
+            if (res.status === 402 || res.status === 403) {
+              const errJson = await res.json().catch(() => ({}));
               await loadCloudData();
-              navigateTab('subscription');
-              showToast(t(lang, 'Votre essai gratuit de 7 jours est terminé.'), true);
+              if (res.status === 402 && !isEmployee) navigateTab('subscription');
+              showToast(
+                errJson.error ||
+                  (res.status === 403
+                    ? 'Votre accès a été suspendu par l’administrateur.'
+                    : t(lang, 'Votre essai gratuit de 7 jours est terminé.')),
+                true,
+              );
               return;
             }
             throw new Error('Failed');
@@ -705,10 +975,17 @@ export default function App() {
             method: 'DELETE',
           });
           if (!res.ok) {
-            if (res.status === 402) {
+            if (res.status === 402 || res.status === 403) {
+              const errJson = await res.json().catch(() => ({}));
               await loadCloudData();
-              navigateTab('subscription');
-              showToast(t(lang, 'Votre essai gratuit de 7 jours est terminé.'), true);
+              if (res.status === 402 && !isEmployee) navigateTab('subscription');
+              showToast(
+                errJson.error ||
+                  (res.status === 403
+                    ? 'Votre accès a été suspendu par l’administrateur.'
+                    : t(lang, 'Votre essai gratuit de 7 jours est terminé.')),
+                true,
+              );
               return;
             }
             throw new Error('Failed');
@@ -757,10 +1034,21 @@ export default function App() {
         durationDays: plan.durationDays,
         phone,
         reference: `CT-${suffix}`,
-        status: 'confirmed_demo',
+        status: 'pending',
         periodStart,
         periodEnd,
         createdAt: nowISO,
+      };
+
+      const appendPendingLocal = () => {
+        persistLocal({
+          ...data,
+          subscription: {
+            plan: data.subscription?.plan ?? null,
+            expiresAt: data.subscription?.expiresAt ?? null,
+            history: [localRecord, ...(data.subscription?.history ?? [])],
+          },
+        });
       };
 
       if (user && isOnline) {
@@ -786,14 +1074,7 @@ export default function App() {
               createdAt: Date.now(),
             });
             setPendingSyncCount(q.length);
-            persistLocal({
-              ...data,
-              subscription: {
-                plan: plan.id,
-                expiresAt: periodEnd,
-                history: [localRecord, ...(data.subscription?.history ?? [])],
-              },
-            });
+            appendPendingLocal();
           } else {
             return t(lang, 'Erreur de sauvegarde');
           }
@@ -810,16 +1091,14 @@ export default function App() {
           });
           setPendingSyncCount(q.length);
         }
-        persistLocal({
-          ...data,
-          subscription: {
-            plan: plan.id,
-            expiresAt: periodEnd,
-            history: [localRecord, ...(data.subscription?.history ?? [])],
-          },
-        });
+        appendPendingLocal();
       }
-      showToast(t(lang, 'Abonnement activé.'));
+      showToast(
+        t(
+          lang,
+          'Demande envoyée. L’administrateur va vérifier et activer votre abonnement.',
+        ),
+      );
       return null;
     } catch {
       return t(lang, 'Erreur de sauvegarde');
@@ -915,14 +1194,46 @@ export default function App() {
   const handleSignIn = async () => {
     try {
       await signInWithGoogle();
+      setAuthModalOpen(false);
     } catch {
       showToast(t(lang, 'Erreur de sauvegarde'), true);
     }
   };
 
+  const handleManualSession = async (
+    token: string,
+    sessionUser: ManualSessionUser,
+    pinUpdated?: boolean,
+  ) => {
+    setManualSession(token, sessionUser);
+    setManualUser(sessionUser);
+    setAuthModalOpen(false);
+    if (pinUpdated) {
+      setHasPin(true);
+      setPinUpdatedAt(new Date().toISOString());
+    }
+    if (readSyncQueue().length > 0 && navigator.onLine) {
+      await flushSyncQueue(true);
+    } else {
+      await loadCloudData();
+    }
+    showToast(
+      pinUpdated
+        ? 'Connecté et code PIN à 4 chiffres mis à jour.'
+        : `Connecté (${sessionUser.email}).`,
+    );
+  };
+
   const handleSignOut = async () => {
     try {
       await logOut();
+      setManualUser(null);
+      setEmployees([]);
+      setLots([]);
+      setEmployeeFilter('all');
+      setHasPin(false);
+      setPinUpdatedAt(null);
+      setData((prev) => ({ ...prev, isAdmin: false, suspendedAt: null, suspendedReason: '' }));
       navigateTab('orders');
     } catch {
       showToast(t(lang, 'Erreur de sauvegarde'), true);
@@ -1023,20 +1334,59 @@ export default function App() {
   };
 
   const filterTabs: { id: OrderFilter; label: string; count?: number }[] = [
-    { id: 'all', label: t(lang, 'Toutes'), count: summary.totalCount },
+    { id: 'all', label: t(lang, 'Tout'), count: summary.totalCount },
     { id: 'late', label: t(lang, 'En retard'), count: summary.lateCount },
-    { id: 'today', label: t(lang, 'Aujourd’hui'), count: summary.todayCount },
-    { id: 'soon', label: t(lang, '7 jours'), count: summary.soonCount },
     { id: 'unpaid', label: t(lang, 'À payer') },
     { id: 'delivered', label: t(lang, 'Livrées'), count: summary.deliveredCount },
   ];
 
   const brandTitle = data.atelier.trim() || t(lang, 'Cahier du tailleur');
 
+  if (tab === 'privacy') {
+    return <PrivacyPolicyView onBack={() => navigateTab('orders')} />;
+  }
+
+  if (tab === 'admin') {
+    return (
+      <>
+        <AdminView
+          lang={lang}
+          darkMode={darkMode}
+          account={activeAccount}
+          hasPin={hasPin}
+          pinUpdatedAt={pinUpdatedAt}
+          onToggleDark={() => setDarkMode((d) => !d)}
+          onSignInGoogle={handleSignIn}
+          onManualSession={handleManualSession}
+          onSignOut={handleSignOut}
+          onBackToApp={() => navigateTab('orders')}
+          onPinUpdated={(iso) => {
+            setHasPin(true);
+            setPinUpdatedAt(iso);
+          }}
+          onFeedback={showToast}
+        />
+        {statusMessage && (
+          <div
+            role="status"
+            aria-live="polite"
+            className={`fixed bottom-5 end-5 z-[60] max-w-sm rounded-xl border px-4 py-3 text-sm font-medium shadow-lg ${
+              statusMessage.isError
+                ? 'border-[#f5c2c0] dark:border-[#7a2a2a] bg-[#fef3f2] dark:bg-[#3a1a1a] text-[#b42318] dark:text-[#ffb4ab]'
+                : 'border-[#b9d9ea] dark:border-[#2f5b77] bg-white dark:bg-[#132b3b] text-[#0f2d42] dark:text-[#e6f4fc]'
+            }`}
+          >
+            {statusMessage.text}
+          </div>
+        )}
+      </>
+    );
+  }
+
   return (
     <div className="min-h-dvh flex flex-col bg-[#f4f8fb] dark:bg-[#0c1d29] text-[#0f2d42] dark:text-[#e6f4fc] transition-colors">
       {/* Top Bar Contract: Brand wordmark — Nav links — 1 primary CTA */}
-      <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#102433]/95 backdrop-blur-md border-b border-[#d9e6f0] dark:border-[#24445a]">
+      <header className="sticky top-0 z-30 pt-[env(safe-area-inset-top,0px)] bg-white/95 dark:bg-[#102433]/95 backdrop-blur-md border-b border-[#d9e6f0] dark:border-[#24445a]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4 sm:gap-8">
           <button
             type="button"
@@ -1063,6 +1413,17 @@ export default function App() {
             </button>
             <button
               type="button"
+              onClick={() => navigateTab('lots')}
+              className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                tab === 'lots'
+                  ? 'border-[#0b6fa8] dark:border-[#7cc9f2] text-[#0f2d42] dark:text-[#e6f4fc]'
+                  : 'border-transparent text-[#4b677d] dark:text-[#9dbdd2] hover:text-[#0f2d42] dark:hover:text-[#e6f4fc]'
+              }`}
+            >
+              {t(lang, 'Lots')}
+            </button>
+            <button
+              type="button"
               onClick={() => navigateTab('clients')}
               className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                 tab === 'clients'
@@ -1074,39 +1435,50 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => navigateTab('subscription')}
+              onClick={() => navigateTab('history')}
               className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
-                tab === 'subscription'
+                tab === 'history'
                   ? 'border-[#0b6fa8] dark:border-[#7cc9f2] text-[#0f2d42] dark:text-[#e6f4fc]'
                   : 'border-transparent text-[#4b677d] dark:text-[#9dbdd2] hover:text-[#0f2d42] dark:hover:text-[#e6f4fc]'
               }`}
             >
-              {t(lang, 'Abonnement')}
+              {t(lang, 'Historique')}
             </button>
-            <button
-              type="button"
-              onClick={() => navigateTab('settings')}
-              className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
-                tab === 'settings'
-                  ? 'border-[#0b6fa8] dark:border-[#7cc9f2] text-[#0f2d42] dark:text-[#e6f4fc]'
-                  : 'border-transparent text-[#4b677d] dark:text-[#9dbdd2] hover:text-[#0f2d42] dark:hover:text-[#e6f4fc]'
-              }`}
-            >
-              {t(lang, 'Paramètres')}
-            </button>
-            {data.isAdmin && (
-              <button
-                type="button"
-                onClick={() => navigateTab('admin')}
-                className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 flex items-center gap-1 ${
-                  tab === 'admin'
-                    ? 'border-[#0b6fa8] dark:border-[#7cc9f2] text-[#0f2d42] dark:text-[#e6f4fc]'
-                    : 'border-transparent text-[#4b677d] dark:text-[#9dbdd2] hover:text-[#0f2d42] dark:hover:text-[#e6f4fc]'
-                }`}
-              >
-                <Shield className="w-3.5 h-3.5" />
-                <span>{t(lang, 'Administration')}</span>
-              </button>
+            {!isEmployee && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => navigateTab('subscription')}
+                  className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                    tab === 'subscription'
+                      ? 'border-[#0b6fa8] dark:border-[#7cc9f2] text-[#0f2d42] dark:text-[#e6f4fc]'
+                      : 'border-transparent text-[#4b677d] dark:text-[#9dbdd2] hover:text-[#0f2d42] dark:hover:text-[#e6f4fc]'
+                  }`}
+                >
+                  {t(lang, 'Abonnement')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigateTab('settings')}
+                  className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                    tab === 'settings'
+                      ? 'border-[#0b6fa8] dark:border-[#7cc9f2] text-[#0f2d42] dark:text-[#e6f4fc]'
+                      : 'border-transparent text-[#4b677d] dark:text-[#9dbdd2] hover:text-[#0f2d42] dark:hover:text-[#e6f4fc]'
+                  }`}
+                >
+                  {t(lang, 'Paramètres')}
+                </button>
+                {data.isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => navigateTab('admin')}
+                    className="py-1.5 border-b-2 border-transparent text-[#4b677d] dark:text-[#9dbdd2] hover:text-[#0f2d42] dark:hover:text-[#e6f4fc] transition-colors whitespace-nowrap shrink-0 flex items-center gap-1"
+                  >
+                    <Shield className="w-3.5 h-3.5" />
+                    <span>{t(lang, 'Administration')}</span>
+                  </button>
+                )}
+              </>
             )}
           </nav>
 
@@ -1123,56 +1495,53 @@ export default function App() {
       </header>
 
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-24 md:pb-12 space-y-6">
-        {/* Compact Workspace Utility Row */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm text-[#4b677d] dark:text-[#9dbdd2]">
-            <span>
-              {authReady && user
-                ? user.email
-                : t(lang, 'Utilisé sur cet appareil.')}
-            </span>
-            <span aria-hidden="true">·</span>
-            <button
-              type="button"
-              onClick={() => navigateTab('subscription')}
-              className={`font-semibold hover:underline underline-offset-2 whitespace-nowrap inline-flex items-baseline gap-1 ${
-                subscriptionStatus.status === 'expired'
-                  ? 'text-[#b42318] dark:text-[#ff9d9d]'
-                  : subscriptionStatus.status === 'active'
-                    ? 'text-[#067647] dark:text-[#6ce9a6]'
-                    : 'text-[#0b6fa8] dark:text-[#7cc9f2]'
-              }`}
-            >
-              {subscriptionStatus.status === 'expired' ? (
-                t(lang, 'Essai gratuit terminé')
-              ) : subscriptionStatus.status === 'active' ? (
-                <>
-                  <span>{t(lang, 'Abonnement')}</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="font-mono-num ltr-num">
-                    {subscriptionStatus.daysLeft}
-                  </span>
-                  <span>
-                    {subscriptionStatus.daysLeft > 1
-                      ? t(lang, 'jours restants')
-                      : t(lang, 'jour restant')}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <span>{t(lang, 'Essai gratuit')}</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="font-mono-num ltr-num">
-                    {subscriptionStatus.daysLeft}
-                  </span>
-                  <span>
-                    {subscriptionStatus.daysLeft > 1
-                      ? t(lang, 'jours restants')
-                      : t(lang, 'jour restant')}
-                  </span>
-                </>
-              )}
-            </button>
+        {/* Quiet 1-line Utility Row */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-sm text-[#4b677d] dark:text-[#9dbdd2]">
+            {isEmployee ? (
+              <span className="font-semibold text-[#0b6fa8] dark:text-[#7cc9f2] whitespace-nowrap">
+                {t(lang, 'Employé')} :{' '}
+                {activeAccount?.employeeName || activeAccount?.email}
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => navigateTab('subscription')}
+                className={`font-semibold hover:underline underline-offset-2 whitespace-nowrap inline-flex items-baseline gap-1 ${
+                  isSuspended
+                    ? 'text-[#b54708] dark:text-[#fdb022]'
+                    : subscriptionStatus.status === 'expired'
+                      ? 'text-[#b42318] dark:text-[#ff9d9d]'
+                      : subscriptionStatus.status === 'active'
+                        ? 'text-[#067647] dark:text-[#6ce9a6]'
+                        : 'text-[#0b6fa8] dark:text-[#7cc9f2]'
+                }`}
+              >
+                {isSuspended ? (
+                  'Abonnement suspendu'
+                ) : subscriptionStatus.status === 'expired' ? (
+                  t(lang, 'Essai gratuit terminé')
+                ) : subscriptionStatus.status === 'active' ? (
+                  <>
+                    <span>{t(lang, 'Abonnement')}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono-num ltr-num">
+                      {subscriptionStatus.daysLeft}
+                    </span>
+                    <span>j</span>
+                  </>
+                ) : (
+                  <>
+                    <span>{t(lang, 'Essai gratuit')}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono-num ltr-num">
+                      {subscriptionStatus.daysLeft}
+                    </span>
+                    <span>j</span>
+                  </>
+                )}
+              </button>
+            )}
             {(!isOnline || pendingSyncCount > 0) && (
               <>
                 <span aria-hidden="true">·</span>
@@ -1186,19 +1555,18 @@ export default function App() {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <PWAInstallButton lang={lang} compact />
-
+          <div className="flex items-center gap-2">
             <select
               value={lang}
               aria-label={t(lang, 'Langue')}
               onChange={(e) => void handleChangeLang(e.target.value as Lang)}
-              className="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#132b3b] text-xs font-medium text-[#0f2d42] dark:text-[#e6f4fc] focus:outline-none focus:ring-2 focus:ring-[#0b6fa8]"
+              className="min-h-[38px] px-2.5 py-1 rounded-lg border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#132b3b] text-xs font-medium text-[#0f2d42] dark:text-[#e6f4fc] focus:outline-none focus:ring-2 focus:ring-[#0b6fa8]"
             >
-              <option value="fr">Français</option>
-              <option value="en">English</option>
-              <option value="ar">العربية</option>
-              <option value="ff">Fulfulde</option>
+              {LANGUAGE_OPTIONS.map((opt) => (
+                <option key={opt.code} value={opt.code}>
+                  {opt.shortLabel} · {opt.label}
+                </option>
+              ))}
             </select>
 
             <button
@@ -1210,21 +1578,98 @@ export default function App() {
               {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
 
+            {isEmployee && (
+              <button
+                type="button"
+                onClick={() => void handleSignOut()}
+                className="min-h-[38px] px-3 py-1 rounded-lg border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#132b3b] text-xs font-semibold text-[#b42318] dark:text-[#ff9d9d] hover:bg-[#fef3f2] dark:hover:bg-[#3a1a1a] flex items-center gap-1.5 transition-colors whitespace-nowrap"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>{t(lang, 'Déconnexion')}</span>
+              </button>
+            )}
+
             {authReady && !user && (
               <button
                 type="button"
-                onClick={() => void handleSignIn()}
-                className="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#0b6fa8]/40 dark:border-[#7cc9f2]/40 bg-white dark:bg-[#132b3b] text-xs font-semibold text-[#0b6fa8] dark:text-[#7cc9f2] hover:bg-[#eef7fd] dark:hover:bg-[#1b3a4e] flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                onClick={() => setAuthModalOpen(true)}
+                className="min-h-[38px] px-3 py-1 rounded-lg border border-[#0b6fa8]/40 dark:border-[#7cc9f2]/40 bg-white dark:bg-[#132b3b] text-xs font-semibold text-[#0b6fa8] dark:text-[#7cc9f2] hover:bg-[#eef7fd] dark:hover:bg-[#1b3a4e] flex items-center gap-1.5 transition-colors whitespace-nowrap"
               >
                 <LogIn className="w-3.5 h-3.5" />
-                <span>{t(lang, 'Connexion Google')}</span>
+                <span>Connexion</span>
               </button>
             )}
           </div>
         </div>
 
+        {/* Direct Install Banner for unauthenticated / uninstalled users */}
+        {!isInstalled && !user && !installBannerDismissed && (isInstallable || isIOS) && (
+          <div className="rounded-2xl border border-[#b9d9ea] dark:border-[#2f5b77] bg-[#eef7fd] dark:bg-[#132b3b] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <img
+                src="/pwa-192x192.png"
+                alt=""
+                className="w-9 h-9 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] shrink-0"
+              />
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-[#0f2d42] dark:text-[#e6f4fc] leading-tight">
+                  Installer l’application sur ce téléphone
+                </p>
+                <p className="text-xs text-[#355269] dark:text-[#9dbdd2] leading-snug">
+                  Accès rapide et mode hors ligne garanti.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  if (isInstallable) {
+                    void triggerPwaInstall().then((outcome) => {
+                      if (outcome === 'accepted' && !user) {
+                        setAuthModalOpen(true);
+                      }
+                    });
+                  } else {
+                    setInstallModalOpen(true);
+                  }
+                }}
+                className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:text-[#08202f] text-white text-xs font-bold flex items-center gap-1.5 whitespace-nowrap"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Installer</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setInstallBannerDismissed(true)}
+                aria-label="Fermer"
+                className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-[#4b677d] dark:text-[#9dbdd2] hover:bg-white/70 dark:hover:bg-[#1c394d]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Suspended Banner (admin action) */}
+        {isSuspended && (
+          <div className="rounded-2xl border border-[#f3d1a9] dark:border-[#6e4f1e] bg-[#fffaeb] dark:bg-[#33240f] p-4 sm:p-5 flex items-start gap-3">
+            <Ban className="w-5 h-5 text-[#b54708] dark:text-[#fdb022] shrink-0 mt-0.5" />
+            <div className="space-y-0.5">
+              <p className="text-sm font-bold text-[#93370d] dark:text-[#fdb022]">
+                Votre accès a été suspendu par l’administrateur.
+              </p>
+              <p className="text-xs sm:text-sm text-[#7a2e0e] dark:text-[#fde6c4]">
+                {data.suspendedReason
+                  ? `Motif : ${data.suspendedReason}. Vos données restent lisibles.`
+                  : 'Vos données restent lisibles mais les ajouts et modifications sont bloqués jusqu’à réactivation.'}
+              </p>
+            </div>
+          </div>
+        )}
+
         {/* Expired 7-day Trial Banner (non-popup, keeps orders readable) */}
-        {subscriptionStatus.status === 'expired' && tab !== 'subscription' && (
+        {!isSuspended && subscriptionStatus.status === 'expired' && tab !== 'subscription' && !isEmployee && (
           <div className="rounded-2xl border border-[#f1c4c1] dark:border-[#6e3030] bg-[#fef3f2] dark:bg-[#2d1a1a] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-0.5">
               <p className="text-sm font-bold text-[#b42318] dark:text-[#ffb4ab]">
@@ -1264,49 +1709,62 @@ export default function App() {
 
         {tab === 'orders' && (
           <>
-            {/* Financial & Deadline Summary Strip */}
+            {/* Simple 4-box Summary Strip */}
             <section
-              aria-label={t(lang, 'Argent à encaisser')}
+              aria-label={t(lang, 'À recevoir')}
               className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
             >
               <button
                 type="button"
                 onClick={() => setFilter(filter === 'unpaid' ? 'all' : 'unpaid')}
-                className="text-start rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#132b3b] p-4 sm:p-5 hover:border-[#0b6fa8] dark:hover:border-[#7cc9f2] transition-colors"
+                className={`text-start rounded-2xl border p-4 sm:p-5 transition-colors ${
+                  filter === 'unpaid'
+                    ? 'border-[#0b6fa8] dark:border-[#7cc9f2] bg-[#eef7fd] dark:bg-[#173548]'
+                    : 'border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#132b3b] hover:border-[#0b6fa8] dark:hover:border-[#7cc9f2]'
+                }`}
               >
                 <span className="block text-xs sm:text-sm font-medium text-[#4b677d] dark:text-[#9dbdd2]">
-                  {t(lang, 'Argent à encaisser')}
+                  {t(lang, 'À recevoir')}
                 </span>
-                <span className="block mt-1.5 text-xl sm:text-3xl font-bold font-mono-num text-[#0f2d42] dark:text-[#e6f4fc] whitespace-nowrap">
+                <span className="block mt-1 text-xl sm:text-3xl font-bold font-mono-num text-[#0f2d42] dark:text-[#e6f4fc] whitespace-nowrap">
                   <span className="ltr-num">{formatMoney(summary.totalDue)}</span>
                 </span>
               </button>
 
-              <div className="rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#132b3b] p-4 sm:p-5">
+              <button
+                type="button"
+                onClick={() => navigateTab('history')}
+                className="text-start rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#132b3b] hover:border-[#067647] dark:hover:border-[#6ce9a6] p-4 sm:p-5 transition-colors"
+              >
                 <span className="block text-xs sm:text-sm font-medium text-[#4b677d] dark:text-[#9dbdd2]">
-                  {t(lang, 'Total encaissé')}
+                  {t(lang, 'Payé ce mois')}
                 </span>
-                <span className="block mt-1.5 text-xl sm:text-3xl font-bold font-mono-num text-[#067647] dark:text-[#6ce9a6] whitespace-nowrap">
-                  <span className="ltr-num">{formatMoney(summary.totalPaid)}</span>
+                <span className="block mt-1 text-xl sm:text-3xl font-bold font-mono-num text-[#067647] dark:text-[#6ce9a6] whitespace-nowrap">
+                  <span className="ltr-num">{formatMoney(collectedThisMonth)}</span>
                 </span>
                 <span className="block mt-1 text-[11px] sm:text-xs text-[#4b677d] dark:text-[#9dbdd2] leading-snug">
-                  {t(lang, 'Encaissé ce mois')} :{' '}
-                  <span className="font-mono-num font-semibold text-[#067647] dark:text-[#6ce9a6] ltr-num whitespace-nowrap">
-                    {formatMoney(collectedThisMonth)}
-                  </span>
+                  {t(lang, 'Total')} :{' '}
+                  <span className="font-mono-num font-semibold ltr-num whitespace-nowrap">
+                    {formatMoney(summary.totalPaid)}
+                  </span>{' '}
+                  · {t(lang, 'Historique')}
                 </span>
-              </div>
+              </button>
 
               <button
                 type="button"
                 onClick={() => setFilter(filter === 'late' ? 'all' : 'late')}
-                className="text-start rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#132b3b] p-4 sm:p-5 hover:border-[#b42318] transition-colors"
+                className={`text-start rounded-2xl border p-4 sm:p-5 transition-colors ${
+                  filter === 'late'
+                    ? 'border-[#b42318] bg-[#fef3f2] dark:bg-[#3a1a1a]'
+                    : 'border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#132b3b] hover:border-[#b42318]'
+                }`}
               >
                 <span className="block text-xs sm:text-sm font-medium text-[#4b677d] dark:text-[#9dbdd2]">
                   {t(lang, 'En retard')}
                 </span>
                 <span
-                  className={`block mt-1.5 text-xl sm:text-3xl font-bold font-mono-num ${
+                  className={`block mt-1 text-xl sm:text-3xl font-bold font-mono-num ${
                     summary.lateCount > 0
                       ? 'text-[#b42318] dark:text-[#ff9d9d]'
                       : 'text-[#0f2d42] dark:text-[#e6f4fc]'
@@ -1319,56 +1777,78 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setFilter(filter === 'today' ? 'all' : 'today')}
-                className="text-start rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#132b3b] p-4 sm:p-5 hover:border-[#b54708] transition-colors"
+                className={`text-start rounded-2xl border p-4 sm:p-5 transition-colors ${
+                  filter === 'today'
+                    ? 'border-[#b54708] bg-[#fffaeb] dark:bg-[#3a2a12]'
+                    : 'border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#132b3b] hover:border-[#b54708]'
+                }`}
               >
                 <span className="block text-xs sm:text-sm font-medium text-[#4b677d] dark:text-[#9dbdd2]">
-                  {t(lang, 'Aujourd’hui')} / {t(lang, '7 jours')}
+                  {t(lang, 'Aujourd’hui')}
                 </span>
-                <span className="block mt-1.5 text-xl sm:text-3xl font-bold font-mono-num text-[#0f2d42] dark:text-[#e6f4fc] whitespace-nowrap">
-                  <span className="ltr-num">
-                    {summary.todayCount}{' '}
-                    <span className="text-base sm:text-lg font-medium text-[#4b677d] dark:text-[#9dbdd2]">
-                      / {summary.soonCount}
-                    </span>
-                  </span>
+                <span className="block mt-1 text-xl sm:text-3xl font-bold font-mono-num text-[#0f2d42] dark:text-[#e6f4fc]">
+                  <span className="ltr-num">{summary.todayCount}</span>
                 </span>
               </button>
             </section>
 
-            {/* Search & Interactive Filters */}
+            {/* Search & 4 Clear Filters */}
             <section className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-              <div className="flex items-center gap-1 p-1 rounded-xl bg-[#e7f0f6] dark:bg-[#102433] overflow-x-auto">
+              <div className="grid grid-cols-4 sm:flex items-center gap-1 p-1 rounded-xl bg-[#e7f0f6] dark:bg-[#102433]">
                 {filterTabs.map((item) => (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => setFilter(item.id)}
-                    className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
+                    className={`min-h-[42px] px-2 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap text-center ${
                       filter === item.id
                         ? 'bg-white dark:bg-[#1b3a4e] text-[#0f2d42] dark:text-[#e6f4fc] shadow-xs'
                         : 'text-[#4b677d] dark:text-[#9dbdd2] hover:text-[#0f2d42] dark:hover:text-[#e6f4fc]'
                     }`}
                   >
                     {item.label}
-                    {typeof item.count === 'number' ? ` (${item.count})` : ''}
+                    {typeof item.count === 'number' && item.count > 0 ? (
+                      <span className="ms-1 opacity-75 font-mono-num">
+                        {item.count}
+                      </span>
+                    ) : null}
                   </button>
                 ))}
               </div>
 
-              <div className="relative w-full lg:w-72 shrink-0">
-                <Search
-                  className="w-4 h-4 text-[#698397] dark:text-[#86a8be] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                  aria-hidden="true"
-                />
-                <input
-                  id="search-orders"
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={t(lang, 'Chercher un client')}
-                  aria-label={t(lang, 'Chercher un client')}
-                  className="w-full min-h-[44px] ps-10 pe-4 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#132b3b] text-sm text-[#0f2d42] dark:text-[#e6f4fc] focus:outline-none focus:ring-2 focus:ring-[#0b6fa8]"
-                />
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+                {!isEmployee && employees.length > 0 && (
+                  <select
+                    value={employeeFilter}
+                    onChange={(e) => setEmployeeFilter(e.target.value)}
+                    aria-label="Filtrer par employé"
+                    className="min-h-[44px] px-3 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#132b3b] text-sm font-medium text-[#0f2d42] dark:text-[#e6f4fc] focus:outline-none focus:ring-2 focus:ring-[#0b6fa8]"
+                  >
+                    <option value="all">Toute l’équipe</option>
+                    <option value="owner">Atelier principal</option>
+                    {employees.map((emp) => (
+                      <option key={emp.id} value={String(emp.id)}>
+                        {emp.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+
+                <div className="relative w-full lg:w-72 shrink-0">
+                  <Search
+                    className="w-4 h-4 text-[#698397] dark:text-[#86a8be] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="search-orders"
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={t(lang, 'Chercher un client')}
+                    aria-label={t(lang, 'Chercher un client')}
+                    className="w-full min-h-[44px] ps-10 pe-4 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#132b3b] text-sm text-[#0f2d42] dark:text-[#e6f4fc] focus:outline-none focus:ring-2 focus:ring-[#0b6fa8]"
+                  />
+                </div>
               </div>
             </section>
 
@@ -1439,17 +1919,22 @@ export default function App() {
                         type="button"
                         onClick={() => toggleClientAccordion(group.key)}
                         aria-expanded={isOpen}
-                        className="w-full min-h-[60px] px-5 py-4 flex items-center justify-between gap-4 text-start hover:bg-[#f6fafd] dark:hover:bg-[#173345] transition-colors"
+                        className="w-full min-h-[68px] px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-start hover:bg-[#f6fafd] dark:hover:bg-[#173345] transition-colors"
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          {isOpen ? (
-                            <ChevronDown className="w-5 h-5 shrink-0 text-[#4b677d] dark:text-[#9dbdd2]" />
-                          ) : (
-                            <ChevronRight className="w-5 h-5 shrink-0 text-[#4b677d] dark:text-[#9dbdd2]" />
-                          )}
+                          <span
+                            aria-hidden="true"
+                            className={`w-10 h-10 rounded-full shrink-0 flex items-center justify-center text-base font-bold uppercase ${
+                              group.hasLate
+                                ? 'bg-[#fee4e2] dark:bg-[#4a2020] text-[#b42318] dark:text-[#ffb4ab]'
+                                : 'bg-[#e6f2fa] dark:bg-[#1c3d54] text-[#0b6fa8] dark:text-[#7cc9f2]'
+                            }`}
+                          >
+                            {group.name.trim().charAt(0) || '?'}
+                          </span>
                           <div className="min-w-0">
                             <h2
-                              className={`text-lg font-bold leading-tight truncate ${
+                              className={`text-base sm:text-lg font-bold leading-tight truncate ${
                                 group.hasLate
                                   ? 'text-[#b42318] dark:text-[#ff9d9d]'
                                   : 'text-[#0f2d42] dark:text-[#e6f4fc]'
@@ -1458,18 +1943,16 @@ export default function App() {
                               {group.name}
                             </h2>
                             <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2] mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                              {group.phone && (
+                                <span className="font-mono-num ltr-num">{group.phone}</span>
+                              )}
+                              {group.phone && <span aria-hidden="true">·</span>}
                               <span>
                                 {group.orders.length}{' '}
                                 {group.orders.length > 1
                                   ? t(lang, 'commandes')
                                   : t(lang, 'commande')}
                               </span>
-                              {group.phone && (
-                                <>
-                                  <span aria-hidden="true">·</span>
-                                  <span className="font-mono-num ltr-num">{group.phone}</span>
-                                </>
-                              )}
                               {group.hasLate && (
                                 <>
                                   <span aria-hidden="true">·</span>
@@ -1482,18 +1965,31 @@ export default function App() {
                           </div>
                         </div>
 
-                        <div className="text-end shrink-0">
-                          <span className="block text-sm sm:text-base font-bold font-mono-num text-[#0f2d42] dark:text-[#e6f4fc] whitespace-nowrap">
-                            {group.totalDue > 0 ? (
-                              <span className="ltr-num">{formatMoney(group.totalDue)}</span>
-                            ) : (
-                              t(lang, 'Tout est payé')
-                            )}
-                          </span>
-                          {group.totalDue > 0 && (
-                            <span className="hidden sm:block text-xs text-[#4b677d] dark:text-[#9dbdd2]">
-                              {t(lang, 'Reste à payer')}
+                        <div className="flex items-center gap-2 shrink-0">
+                          <div className="text-end">
+                            <span
+                              className={`block text-sm sm:text-base font-bold font-mono-num whitespace-nowrap ${
+                                group.totalDue > 0
+                                  ? 'text-[#0f2d42] dark:text-[#e6f4fc]'
+                                  : 'text-[#067647] dark:text-[#6ce9a6]'
+                              }`}
+                            >
+                              {group.totalDue > 0 ? (
+                                <span className="ltr-num">{formatMoney(group.totalDue)}</span>
+                              ) : (
+                                t(lang, 'Payé')
+                              )}
                             </span>
+                            {group.totalDue > 0 && (
+                              <span className="hidden sm:block text-xs text-[#4b677d] dark:text-[#9dbdd2]">
+                                {t(lang, 'Reste')}
+                              </span>
+                            )}
+                          </div>
+                          {isOpen ? (
+                            <ChevronDown className="w-5 h-5 shrink-0 text-[#698397] dark:text-[#86a8be]" />
+                          ) : (
+                            <ChevronRight className="w-5 h-5 shrink-0 text-[#698397] dark:text-[#86a8be]" />
                           )}
                         </div>
                       </button>
@@ -1525,6 +2021,20 @@ export default function App() {
           </>
         )}
 
+        {tab === 'lots' && (
+          <LotsView
+            lots={lots}
+            lang={lang}
+            atelierProfile={atelierProfile}
+            isEmployee={isEmployee}
+            isAuthenticated={Boolean(user)}
+            onRequireAuth={() => setAuthModalOpen(true)}
+            onLotsChange={setLots}
+            onFeedback={showToast}
+            ensureAccessOrPrompt={ensureAccessOrPrompt}
+          />
+        )}
+
         {tab === 'clients' && (
           <ClientsView
             clients={allClientGroups}
@@ -1540,22 +2050,33 @@ export default function App() {
           />
         )}
 
-        {tab === 'subscription' && (
+        {tab === 'history' && (
+          <MonthlyHistoryView
+            orders={scopedOrders}
+            lang={lang}
+            isEmployee={isEmployee}
+          />
+        )}
+
+        {tab === 'subscription' && !isEmployee && (
           <SubscriptionView
             lang={lang}
             status={subscriptionStatus}
             history={data.subscription?.history ?? []}
             paying={payingSubscription}
+            paymentSettings={paymentSettings}
             onPay={handleSubscriptionPay}
           />
         )}
 
-        {tab === 'settings' && (
+        {tab === 'settings' && !isEmployee && (
           <SettingsView
             atelierProfile={atelierProfile}
             lang={lang}
             darkMode={darkMode}
-            user={user}
+            account={activeAccount}
+            hasPin={hasPin}
+            pinUpdatedAt={pinUpdatedAt}
             isAdmin={Boolean(data.isAdmin)}
             isOnline={isOnline}
             pendingSyncCount={pendingSyncCount}
@@ -1565,6 +2086,7 @@ export default function App() {
             onChangeLang={handleChangeLang}
             onToggleDark={() => setDarkMode((d) => !d)}
             onSignIn={handleSignIn}
+            onOpenAuthModal={() => setAuthModalOpen(true)}
             onSignOut={handleSignOut}
             onSyncNow={handleSyncNow}
             onExportBackup={handleExportBackup}
@@ -1572,15 +2094,14 @@ export default function App() {
             onLoadSampleData={handleLoadSampleData}
             onClearLocal={handleClearLocal}
             onOpenAdmin={() => navigateTab('admin')}
-          />
-        )}
-
-        {tab === 'admin' && (
-          <AdminView
-            lang={lang}
-            user={user}
-            onSignIn={handleSignIn}
+            onOpenPrivacy={() => navigateTab('privacy')}
+            onPinUpdated={(iso) => {
+              setHasPin(true);
+              setPinUpdatedAt(iso);
+            }}
             onFeedback={showToast}
+            employees={employees}
+            onEmployeesChange={setEmployees}
           />
         )}
       </main>
@@ -1588,12 +2109,14 @@ export default function App() {
       {/* Mobile Bottom Tab Navigation (<= 15% viewport height cap: 64px / 844px = 7.6%) */}
       <nav
         aria-label="Navigation mobile"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-white/95 dark:bg-[#102433]/95 backdrop-blur-md border-t border-[#d9e6f0] dark:border-[#24445a] grid grid-cols-4 items-center"
+        className={`md:hidden fixed bottom-0 left-0 right-0 z-40 h-[calc(4rem+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] bg-white/95 dark:bg-[#102433]/95 backdrop-blur-md border-t border-[#d9e6f0] dark:border-[#24445a] grid ${
+          isEmployee ? 'grid-cols-4' : 'grid-cols-5'
+        } items-center`}
       >
         <button
           type="button"
-          onClick={() => setTab('orders')}
-          className={`h-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium px-1 ${
+          onClick={() => navigateTab('orders')}
+          className={`h-full flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium px-1 ${
             tab === 'orders'
               ? 'text-[#0b6fa8] dark:text-[#7cc9f2]'
               : 'text-[#4b677d] dark:text-[#9dbdd2]'
@@ -1604,8 +2127,22 @@ export default function App() {
         </button>
         <button
           type="button"
-          onClick={() => setTab('clients')}
-          className={`h-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium px-1 ${
+          onClick={() => navigateTab('lots')}
+          className={`h-full flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium px-1 ${
+            tab === 'lots'
+              ? 'text-[#0b6fa8] dark:text-[#7cc9f2]'
+              : 'text-[#4b677d] dark:text-[#9dbdd2]'
+          }`}
+        >
+          <Layers className="w-5 h-5" />
+          <span className="truncate max-w-full">
+            {t(lang, 'Lots')}
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => navigateTab('clients')}
+          className={`h-full flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium px-1 ${
             tab === 'clients'
               ? 'text-[#0b6fa8] dark:text-[#7cc9f2]'
               : 'text-[#4b677d] dark:text-[#9dbdd2]'
@@ -1616,28 +2153,32 @@ export default function App() {
         </button>
         <button
           type="button"
-          onClick={() => setTab('subscription')}
-          className={`h-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium px-1 ${
-            tab === 'subscription'
+          onClick={() => navigateTab('history')}
+          className={`h-full flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium px-1 ${
+            tab === 'history'
               ? 'text-[#0b6fa8] dark:text-[#7cc9f2]'
               : 'text-[#4b677d] dark:text-[#9dbdd2]'
           }`}
         >
-          <CreditCard className="w-5 h-5" />
-          <span className="truncate max-w-full">{t(lang, 'Abonnement')}</span>
+          <CalendarDays className="w-5 h-5" />
+          <span className="truncate max-w-full">
+            {t(lang, 'Historique')}
+          </span>
         </button>
-        <button
-          type="button"
-          onClick={() => setTab('settings')}
-          className={`h-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium px-1 ${
-            tab === 'settings'
-              ? 'text-[#0b6fa8] dark:text-[#7cc9f2]'
-              : 'text-[#4b677d] dark:text-[#9dbdd2]'
-          }`}
-        >
-          <Settings className="w-5 h-5" />
-          <span className="truncate max-w-full">{t(lang, 'Paramètres')}</span>
-        </button>
+        {!isEmployee && (
+          <button
+            type="button"
+            onClick={() => navigateTab('settings')}
+            className={`h-full flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium px-1 ${
+              tab === 'settings' || tab === 'subscription'
+                ? 'text-[#0b6fa8] dark:text-[#7cc9f2]'
+                : 'text-[#4b677d] dark:text-[#9dbdd2]'
+            }`}
+          >
+            <Settings className="w-5 h-5" />
+            <span className="truncate max-w-full">{t(lang, 'Paramètres')}</span>
+          </button>
+        )}
       </nav>
 
       <OrderFormModal
@@ -1661,6 +2202,49 @@ export default function App() {
         lang={lang}
         todayISO={todayISO}
         onClose={() => setReceiptOrder(null)}
+      />
+
+      {authModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Connexion au compte"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-[2px]"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setAuthModalOpen(false);
+          }}
+        >
+          <div className="relative w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-2xl shadow-2xl">
+            <button
+              type="button"
+              onClick={() => setAuthModalOpen(false)}
+              aria-label="Fermer"
+              className="absolute top-4 end-4 z-10 w-9 h-9 rounded-lg flex items-center justify-center text-[#4b677d] dark:text-[#9dbdd2] hover:bg-[#eef5fa] dark:hover:bg-[#1b3a4e]"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <ManualAuthCard
+              lang={lang}
+              title="Se connecter"
+              subtitle="Utilisez votre code PIN à 4 chiffres, un code e-mail ou Google."
+              defaultMode="pin"
+              initialEmail={installIntent.prefillEmail}
+              onGoogleSignIn={handleSignIn}
+              onManualSession={handleManualSession}
+            />
+          </div>
+        </div>
+      )}
+
+      <InstallConnectModal
+        open={installModalOpen}
+        prefillEmail={installIntent.prefillEmail}
+        isSignedIn={Boolean(user)}
+        onClose={() => setInstallModalOpen(false)}
+        onContinueToLogin={() => {
+          setInstallModalOpen(false);
+          setAuthModalOpen(true);
+        }}
       />
     </div>
   );
