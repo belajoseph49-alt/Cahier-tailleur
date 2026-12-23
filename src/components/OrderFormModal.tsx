@@ -166,9 +166,9 @@ export function OrderFormModal({
       setPieces((curr) => {
         if (curr.length === 0) return curr;
         const first = { ...curr[0], m: { ...curr[0].m } };
-        for (const key of ALL_MEASUREMENTS) {
-          if (!first.m[key] && prev.m[key]) {
-            first.m[key] = prev.m[key];
+        for (const [key, val] of Object.entries(prev.m)) {
+          if (!first.m[key] && String(val ?? '').trim()) {
+            first.m[key] = String(val).trim();
             filled = true;
           }
         }

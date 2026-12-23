@@ -1,17 +1,24 @@
 import crypto from 'crypto';
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNotNull, lt, lte, or, sql } from 'drizzle-orm';
 import { db } from './index.ts';
 import {
   admins,
+  appAnnouncements,
+  appSessions,
+  authCodes,
+  employees,
+  fieldAgents,
   lotPayments,
   lots,
   orders,
   paymentSettings,
   payments,
+  savedClients,
   subscriptionPayments,
   users,
 } from './schema.ts';
 import { getRecentAuthCodesForAdmin } from './authAccounts.ts';
+import { hashPin, isValidPinFormat } from '../utils/authCrypto.ts';
 import { isEmailDeliveryConfigured } from '../lib/mailer.ts';
 import {
   DEFAULT_PAYMENT_SETTINGS,
@@ -29,6 +36,7 @@ import {
   sanitizeLotMembers,
   sanitizeMeasurements,
   sanitizePieces,
+  type AppAnnouncementRecord,
   type AtelierData,
   type GarmentPiece,
   type Lang,
@@ -39,6 +47,7 @@ import {
   type PaymentHistoryEntry,
   type PaymentMethodId,
   type PaymentSettings,
+  type SavedClientRecord,
   type SubscriptionPaymentRecord,
   type SubscriptionPlanId,
   type TailorOrder,
@@ -208,7 +217,7 @@ export async function getAtelierDataForUid(
         )
       : eq(orders.userId, user.id);
 
-    const [orderRows, paymentRows, subRows] = await Promise.all([
+    const [orderRows, paymentRows, subRows, savedClientRows] = await Promise.all([
       db
         .select()
         .from(orders)
@@ -226,6 +235,11 @@ export async function getAtelierDataForUid(
             .from(subscriptionPayments)
             .where(eq(subscriptionPayments.userId, user.id))
             .orderBy(desc(subscriptionPayments.createdAt)),
+      db
+        .select()
+        .from(savedClients)
+        .where(eq(savedClients.userId, user.id))
+        .orderBy(asc(savedClients.nom)),
     ]);
 
     const visibleOrderIds = new Set(orderRows.map((o) => o.id));
@@ -245,12 +259,30 @@ export async function getAtelierDataForUid(
       histMap.set(p.orderId, list);
     }
 
+    const mappedSavedClients: SavedClientRecord[] = savedClientRows.map((c) => ({
+      id: String(c.id),
+      clientKey: c.clientKey,
+      nom: c.nom,
+      tel: c.tel ?? '',
+      m: c.m ?? {},
+      autres: c.autres ?? '',
+      deletedAt: c.deletedAt ? c.deletedAt.toISOString() : null,
+      createdAt: c.createdAt.toISOString(),
+      updatedAt: c.updatedAt.toISOString(),
+    }));
+
     return {
       atelier: user.atelierName,
       atelierLogo: isSafeImageDataUrl(user.atelierLogo) ? user.atelierLogo : '',
       atelierPhone: user.atelierPhone ?? '',
       atelierEmail: user.atelierEmail ?? '',
       atelierAddress: user.atelierAddress ?? '',
+      atelierCountry: user.atelierCountry ?? '',
+      atelierCity: user.atelierCity ?? '',
+      atelierNeighborhood: user.atelierNeighborhood ?? '',
+      atelierStreet: user.atelierStreet ?? '',
+      atelierLat: user.atelierLat ?? '',
+      atelierLng: user.atelierLng ?? '',
       lang: isValidLang(user.lang) ? user.lang : 'fr',
       trialStartedAt: user.trialStartedAt.toISOString(),
       suspendedAt: user.suspendedAt ? user.suspendedAt.toISOString() : null,
@@ -263,6 +295,7 @@ export async function getAtelierDataForUid(
         history: subRows.map(rowToSubscriptionRecord),
       },
       cmd: orderRows.map((row) => rowToTailorOrder(row, histMap.get(row.id) ?? [])),
+      savedClients: mappedSavedClients,
     };
   } catch (error) {
     dbError('Failed to fetch atelier data', error);
@@ -275,7 +308,26 @@ export interface UpdateSettingsInput {
   atelierPhone?: string;
   atelierEmail?: string;
   atelierAddress?: string;
+  atelierCountry?: string;
+  atelierCity?: string;
+  atelierNeighborhood?: string;
+  atelierStreet?: string;
+  atelierLat?: string;
+  atelierLng?: string;
   lang?: Lang;
+}
+
+export function composeStructuredAddress(parts: {
+  street?: string;
+  neighborhood?: string;
+  city?: string;
+  country?: string;
+}): string {
+  return [parts.street, parts.neighborhood, parts.city, parts.country]
+    .map((p) => (p ?? '').trim())
+    .filter(Boolean)
+    .join(', ')
+    .slice(0, 240);
 }
 
 export async function updateUserSettings(
@@ -291,6 +343,13 @@ export async function updateUserSettings(
       atelierPhone?: string;
       atelierEmail?: string;
       atelierAddress?: string;
+      atelierCountry?: string;
+      atelierCity?: string;
+      atelierNeighborhood?: string;
+      atelierStreet?: string;
+      atelierLat?: string;
+      atelierLng?: string;
+      locationUpdatedAt?: Date;
       lang?: string;
       updatedAt: Date;
     } = {
@@ -308,8 +367,58 @@ export async function updateUserSettings(
     if (typeof settings.atelierEmail === 'string') {
       patch.atelierEmail = settings.atelierEmail.trim().slice(0, 160);
     }
+    if (typeof settings.atelierCountry === 'string') {
+      patch.atelierCountry = settings.atelierCountry.trim().slice(0, 80);
+    }
+    if (typeof settings.atelierCity === 'string') {
+      patch.atelierCity = settings.atelierCity.trim().slice(0, 80);
+    }
+    if (typeof settings.atelierNeighborhood === 'string') {
+      patch.atelierNeighborhood = settings.atelierNeighborhood.trim().slice(0, 100);
+    }
+    if (typeof settings.atelierStreet === 'string') {
+      patch.atelierStreet = settings.atelierStreet.trim().slice(0, 140);
+    }
+    if (typeof settings.atelierLat === 'string') {
+      const n = Number(settings.atelierLat);
+      patch.atelierLat =
+        settings.atelierLat.trim() === ''
+          ? ''
+          : Number.isFinite(n) && n >= -90 && n <= 90
+            ? String(Number(n.toFixed(6)))
+            : user.atelierLat;
+    }
+    if (typeof settings.atelierLng === 'string') {
+      const n = Number(settings.atelierLng);
+      patch.atelierLng =
+        settings.atelierLng.trim() === ''
+          ? ''
+          : Number.isFinite(n) && n >= -180 && n <= 180
+            ? String(Number(n.toFixed(6)))
+            : user.atelierLng;
+    }
+    const hasLocationChange =
+      settings.atelierCountry !== undefined ||
+      settings.atelierCity !== undefined ||
+      settings.atelierNeighborhood !== undefined ||
+      settings.atelierStreet !== undefined ||
+      settings.atelierLat !== undefined ||
+      settings.atelierLng !== undefined;
+    if (hasLocationChange) {
+      patch.locationUpdatedAt = new Date();
+    }
     if (typeof settings.atelierAddress === 'string') {
       patch.atelierAddress = settings.atelierAddress.trim().slice(0, 240);
+    } else if (hasLocationChange) {
+      const composed = composeStructuredAddress({
+        street: patch.atelierStreet ?? user.atelierStreet,
+        neighborhood: patch.atelierNeighborhood ?? user.atelierNeighborhood,
+        city: patch.atelierCity ?? user.atelierCity,
+        country: patch.atelierCountry ?? user.atelierCountry,
+      });
+      if (composed) {
+        patch.atelierAddress = composed;
+      }
     }
     if (settings.lang && isValidLang(settings.lang)) {
       patch.lang = settings.lang;
@@ -325,6 +434,12 @@ export async function updateUserSettings(
       atelierPhone: updated.atelierPhone ?? '',
       atelierEmail: updated.atelierEmail ?? '',
       atelierAddress: updated.atelierAddress ?? '',
+      atelierCountry: updated.atelierCountry ?? '',
+      atelierCity: updated.atelierCity ?? '',
+      atelierNeighborhood: updated.atelierNeighborhood ?? '',
+      atelierStreet: updated.atelierStreet ?? '',
+      atelierLat: updated.atelierLat ?? '',
+      atelierLng: updated.atelierLng ?? '',
       lang: isValidLang(updated.lang) ? updated.lang : 'fr',
     };
   } catch (error) {
@@ -402,6 +517,38 @@ export async function createOrderForUid(
           note: 'Avance initiale',
           collectedByEmployeeId: scopeEmployee ? scopeEmployee.employeeId : null,
           collectedByName: actorName,
+        });
+      }
+      // Keep client permanently in saved_clients directory
+      const clientKey = nom.toLowerCase().replace(/\s+/g, ' ');
+      const cleanTel = payload.tel.trim().slice(0, 40);
+      const cleanM = sanitizeMeasurements(payload.m ?? {});
+      const cleanAutres = payload.autres.trim().slice(0, 1500);
+      const [existingClient] = await tx
+        .select()
+        .from(savedClients)
+        .where(and(eq(savedClients.userId, user.id), eq(savedClients.clientKey, clientKey)))
+        .limit(1);
+      if (existingClient) {
+        await tx
+          .update(savedClients)
+          .set({
+            nom,
+            tel: cleanTel || existingClient.tel,
+            m: Object.keys(cleanM).length > 0 ? cleanM : existingClient.m,
+            autres: cleanAutres || existingClient.autres,
+            deletedAt: null,
+            updatedAt: new Date(),
+          })
+          .where(eq(savedClients.id, existingClient.id));
+      } else {
+        await tx.insert(savedClients).values({
+          userId: user.id,
+          clientKey,
+          nom,
+          tel: cleanTel,
+          m: cleanM,
+          autres: cleanAutres,
         });
       }
       return row;
@@ -998,62 +1145,91 @@ export async function importOrdersForUid(
 
 export async function getAdminOverview() {
   try {
-    const [allUsers, allOrders, recentSubPayments, adminRows, recentCodes, depositSettings] =
-      await Promise.all([
-        db
-          .select({
-            id: users.id,
-            email: users.email,
-            atelierName: users.atelierName,
-            atelierPhone: users.atelierPhone,
-            lang: users.lang,
-            pinHash: users.pinHash,
-            pinUpdatedAt: users.pinUpdatedAt,
-            suspendedAt: users.suspendedAt,
-            suspendedReason: users.suspendedReason,
-            trialStartedAt: users.trialStartedAt,
-            subscriptionPlan: users.subscriptionPlan,
-            subscriptionExpiresAt: users.subscriptionExpiresAt,
-            createdAt: users.createdAt,
-          })
-          .from(users)
-          .orderBy(desc(users.createdAt)),
-        db
-          .select({
-            userId: orders.userId,
-            prix: orders.prix,
-            paye: orders.paye,
-          })
-          .from(orders),
-        db
-          .select({
-            id: subscriptionPayments.id,
-            userId: subscriptionPayments.userId,
-            plan: subscriptionPayments.plan,
-            method: subscriptionPayments.method,
-            amount: subscriptionPayments.amount,
-            durationDays: subscriptionPayments.durationDays,
-            phone: subscriptionPayments.phone,
-            reference: subscriptionPayments.reference,
-            status: subscriptionPayments.status,
-            periodEnd: subscriptionPayments.periodEnd,
-            createdAt: subscriptionPayments.createdAt,
-          })
-          .from(subscriptionPayments)
-          .orderBy(desc(subscriptionPayments.createdAt))
-          .limit(80),
-        db
-          .select({
-            id: admins.id,
-            email: admins.email,
-            addedBy: admins.addedBy,
-            createdAt: admins.createdAt,
-          })
-          .from(admins)
-          .orderBy(asc(admins.createdAt)),
-        getRecentAuthCodesForAdmin(),
-        getPaymentSettings(),
-      ]);
+    const [
+      allUsers,
+      allOrders,
+      allEmployees,
+      allAgents,
+      recentSubPayments,
+      adminRows,
+      recentCodes,
+      depositSettings,
+    ] = await Promise.all([
+      db
+        .select({
+          id: users.id,
+          email: users.email,
+          atelierName: users.atelierName,
+          atelierPhone: users.atelierPhone,
+          atelierAddress: users.atelierAddress,
+          atelierCountry: users.atelierCountry,
+          atelierCity: users.atelierCity,
+          atelierNeighborhood: users.atelierNeighborhood,
+          atelierStreet: users.atelierStreet,
+          atelierLat: users.atelierLat,
+          atelierLng: users.atelierLng,
+          lang: users.lang,
+          pinHash: users.pinHash,
+          pinUpdatedAt: users.pinUpdatedAt,
+          pinLockedUntil: users.pinLockedUntil,
+          suspendedAt: users.suspendedAt,
+          suspendedReason: users.suspendedReason,
+          trialStartedAt: users.trialStartedAt,
+          subscriptionPlan: users.subscriptionPlan,
+          subscriptionExpiresAt: users.subscriptionExpiresAt,
+          recruitedByAgentId: users.recruitedByAgentId,
+          createdAt: users.createdAt,
+        })
+        .from(users)
+        .orderBy(desc(users.createdAt)),
+      db
+        .select({
+          userId: orders.userId,
+          prix: orders.prix,
+          paye: orders.paye,
+        })
+        .from(orders),
+      db
+        .select({
+          ownerUserId: employees.ownerUserId,
+        })
+        .from(employees),
+      db
+        .select({
+          id: fieldAgents.id,
+          name: fieldAgents.name,
+          code: fieldAgents.code,
+        })
+        .from(fieldAgents),
+      db
+        .select({
+          id: subscriptionPayments.id,
+          userId: subscriptionPayments.userId,
+          plan: subscriptionPayments.plan,
+          method: subscriptionPayments.method,
+          amount: subscriptionPayments.amount,
+          durationDays: subscriptionPayments.durationDays,
+          phone: subscriptionPayments.phone,
+          reference: subscriptionPayments.reference,
+          status: subscriptionPayments.status,
+          periodEnd: subscriptionPayments.periodEnd,
+          createdAt: subscriptionPayments.createdAt,
+        })
+        .from(subscriptionPayments)
+        .orderBy(desc(subscriptionPayments.createdAt))
+        .limit(80),
+      db
+        .select({
+          id: admins.id,
+          email: admins.email,
+          addedBy: admins.addedBy,
+          createdAt: admins.createdAt,
+        })
+        .from(admins)
+        .orderBy(asc(admins.createdAt)),
+      getRecentAuthCodesForAdmin(),
+      getPaymentSettings(),
+    ]);
 
     const orderAgg = new Map<number, { count: number; billed: number; paid: number }>();
     for (const o of allOrders) {
@@ -1062,6 +1238,16 @@ export async function getAdminOverview() {
       prev.billed += o.prix;
       prev.paid += o.paye;
       orderAgg.set(o.userId, prev);
+    }
+
+    const empCountMap = new Map<number, number>();
+    for (const e of allEmployees) {
+      empCountMap.set(e.ownerUserId, (empCountMap.get(e.ownerUserId) ?? 0) + 1);
+    }
+
+    const agentMap = new Map<number, { name: string; code: string }>();
+    for (const ag of allAgents) {
+      agentMap.set(ag.id, { name: ag.name, code: ag.code });
     }
 
     const userLookup = new Map<number, { email: string; atelierName: string }>();
@@ -1089,18 +1275,34 @@ export async function getAdminOverview() {
       else expiredCount += 1;
       const hasPin = Boolean(u.pinHash);
       if (hasPin) pinEnabledCount += 1;
+      const recruiter = u.recruitedByAgentId ? agentMap.get(u.recruitedByAgentId) : undefined;
 
       return {
         id: u.id,
         email: u.email,
         atelierName: u.atelierName,
         atelierPhone: u.atelierPhone ?? '',
+        atelierAddress: u.atelierAddress ?? '',
+        atelierCountry: u.atelierCountry ?? '',
+        atelierCity: u.atelierCity ?? '',
+        atelierNeighborhood: u.atelierNeighborhood ?? '',
+        atelierStreet: u.atelierStreet ?? '',
+        atelierLat: u.atelierLat ?? '',
+        atelierLng: u.atelierLng ?? '',
         lang: u.lang,
         hasPin,
         pinUpdatedAt: u.pinUpdatedAt ? u.pinUpdatedAt.toISOString() : null,
+        pinLockedUntil:
+          u.pinLockedUntil && u.pinLockedUntil.getTime() > Date.now()
+            ? u.pinLockedUntil.toISOString()
+            : null,
         suspendedAt: u.suspendedAt ? u.suspendedAt.toISOString() : null,
         suspendedReason: u.suspendedReason ?? '',
         ordersCount: agg.count,
+        employeesCount: empCountMap.get(u.id) ?? 0,
+        recruitedByAgentId: u.recruitedByAgentId ?? null,
+        recruitedByAgentName: recruiter?.name ?? '',
+        recruitedByAgentCode: recruiter?.code ?? '',
         totalBilled: agg.billed,
         totalPaid: agg.paid,
         trialStartedAt: u.trialStartedAt.toISOString(),
@@ -1266,7 +1468,8 @@ export async function removeAdminEmailById(
 
 export async function adminExtendUserSubscription(
   targetUserId: number,
-  action: SubscriptionPlanId | 'trial_reset',
+  action: SubscriptionPlanId | 'trial_reset' | 'expire' | 'custom_days',
+  customDays?: number,
 ) {
   try {
     return await db.transaction(async (tx) => {
@@ -1276,10 +1479,64 @@ export async function adminExtendUserSubscription(
         .where(eq(users.id, targetUserId));
       if (!existing) return null;
 
+      const now = new Date();
+
       if (action === 'trial_reset') {
         const [updated] = await tx
           .update(users)
-          .set({ trialStartedAt: new Date(), updatedAt: new Date() })
+          .set({ trialStartedAt: now, updatedAt: now })
+          .where(eq(users.id, targetUserId))
+          .returning();
+        return updated;
+      }
+
+      if (action === 'expire') {
+        const pastTrial = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+        const pastSub = new Date(now.getTime() - 60 * 1000);
+        const [updated] = await tx
+          .update(users)
+          .set({
+            trialStartedAt: pastTrial,
+            subscriptionExpiresAt: pastSub,
+            updatedAt: now,
+          })
+          .where(eq(users.id, targetUserId))
+          .returning();
+        return updated;
+      }
+
+      if (action === 'custom_days') {
+        const days = Math.max(1, Math.min(730, Math.floor(customDays ?? 30)));
+        const baseMs =
+          existing.subscriptionExpiresAt &&
+          existing.subscriptionExpiresAt.getTime() > now.getTime()
+            ? existing.subscriptionExpiresAt.getTime()
+            : now.getTime();
+        const periodEnd = new Date(baseMs + days * 24 * 60 * 60 * 1000);
+        const planId: SubscriptionPlanId =
+          days >= 300 ? '1y' : days >= 150 ? '6m' : '1m';
+        const ref = `CT-ADM-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+
+        await tx.insert(subscriptionPayments).values({
+          userId: targetUserId,
+          plan: planId,
+          method: 'tap_pay',
+          amount: 0,
+          durationDays: days,
+          phone: existing.atelierPhone ?? '',
+          reference: ref,
+          status: 'confirmed_admin',
+          periodStart: new Date(baseMs),
+          periodEnd,
+        });
+
+        const [updated] = await tx
+          .update(users)
+          .set({
+            subscriptionPlan: existing.subscriptionPlan || planId,
+            subscriptionExpiresAt: periodEnd,
+            updatedAt: now,
+          })
           .where(eq(users.id, targetUserId))
           .returning();
         return updated;
@@ -1309,7 +1566,7 @@ export async function adminExtendUserSubscription(
         .set({
           subscriptionPlan: plan.id,
           subscriptionExpiresAt: new Date(periodEnd),
-          updatedAt: new Date(),
+          updatedAt: now,
         })
         .where(eq(users.id, targetUserId))
         .returning();
@@ -1339,6 +1596,370 @@ export async function adminSetUserSuspended(
     return updated ?? null;
   } catch (error) {
     dbError('Failed to update user suspension status', error);
+  }
+}
+
+export async function adminCreateWorkshop(input: {
+  email: string;
+  atelierName: string;
+  atelierPhone?: string;
+  lang?: string;
+  pin?: string;
+  initialPlan?: 'trial' | SubscriptionPlanId;
+}): Promise<{ status: 'created'; userId: number } | { status: 'exists' }> {
+  const email = normalizeAdminEmail(input.email);
+  const atelierName = input.atelierName.trim().slice(0, 120);
+  const atelierPhone = (input.atelierPhone ?? '').trim().slice(0, 40);
+  const lang = input.lang && isValidLang(input.lang) ? input.lang : 'fr';
+  const now = new Date();
+
+  try {
+    const [existing] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(sql`lower(${users.email}) = ${email}`)
+      .limit(1);
+    if (existing) {
+      return { status: 'exists' };
+    }
+
+    const pinHash =
+      input.pin && isValidPinFormat(input.pin) ? await hashPin(input.pin) : null;
+    const uid = `manual:${crypto.randomUUID()}`;
+
+    let subscriptionPlan: SubscriptionPlanId | null = null;
+    let subscriptionExpiresAt: Date | null = null;
+    let planCalc: ReturnType<typeof calculateSubscriptionExpiry> | null = null;
+    if (input.initialPlan && input.initialPlan !== 'trial' && isValidPlanId(input.initialPlan)) {
+      planCalc = calculateSubscriptionExpiry(null, input.initialPlan);
+      subscriptionPlan = planCalc.plan.id;
+      subscriptionExpiresAt = new Date(planCalc.periodEnd);
+    }
+
+    const createdId = await db.transaction(async (tx) => {
+      const [created] = await tx
+        .insert(users)
+        .values({
+          uid,
+          email,
+          atelierName,
+          atelierPhone,
+          lang,
+          pinHash,
+          pinUpdatedAt: pinHash ? now : null,
+          emailVerifiedAt: now,
+          trialStartedAt: now,
+          subscriptionPlan,
+          subscriptionExpiresAt,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .returning({ id: users.id });
+
+      if (planCalc) {
+        const ref = `CT-ADM-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+        await tx.insert(subscriptionPayments).values({
+          userId: created.id,
+          plan: planCalc.plan.id,
+          method: 'tap_pay',
+          amount: planCalc.plan.price,
+          durationDays: planCalc.plan.durationDays,
+          phone: atelierPhone,
+          reference: ref,
+          status: 'confirmed_admin',
+          periodStart: new Date(planCalc.periodStart),
+          periodEnd: new Date(planCalc.periodEnd),
+        });
+      }
+
+      return created.id;
+    });
+
+    return { status: 'created', userId: createdId };
+  } catch (error) {
+    dbError('Failed to create workshop', error);
+  }
+}
+
+export async function adminUpdateWorkshopProfile(
+  targetUserId: number,
+  patch: {
+    atelierName?: string;
+    atelierPhone?: string;
+    atelierCountry?: string;
+    atelierCity?: string;
+    atelierNeighborhood?: string;
+    atelierStreet?: string;
+    atelierLat?: string;
+    atelierLng?: string;
+    lang?: string;
+  },
+) {
+  try {
+    const [existing] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, targetUserId))
+      .limit(1);
+    if (!existing) return null;
+
+    const updateFields: {
+      atelierName?: string;
+      atelierPhone?: string;
+      atelierAddress?: string;
+      atelierCountry?: string;
+      atelierCity?: string;
+      atelierNeighborhood?: string;
+      atelierStreet?: string;
+      atelierLat?: string;
+      atelierLng?: string;
+      locationUpdatedAt?: Date;
+      lang?: string;
+      updatedAt: Date;
+    } = { updatedAt: new Date() };
+
+    if (typeof patch.atelierName === 'string') {
+      updateFields.atelierName = patch.atelierName.trim().slice(0, 120);
+    }
+    if (typeof patch.atelierPhone === 'string') {
+      updateFields.atelierPhone = patch.atelierPhone.trim().slice(0, 40);
+    }
+    if (typeof patch.atelierCountry === 'string') {
+      updateFields.atelierCountry = patch.atelierCountry.trim().slice(0, 80);
+    }
+    if (typeof patch.atelierCity === 'string') {
+      updateFields.atelierCity = patch.atelierCity.trim().slice(0, 80);
+    }
+    if (typeof patch.atelierNeighborhood === 'string') {
+      updateFields.atelierNeighborhood = patch.atelierNeighborhood.trim().slice(0, 100);
+    }
+    if (typeof patch.atelierStreet === 'string') {
+      updateFields.atelierStreet = patch.atelierStreet.trim().slice(0, 140);
+    }
+    if (typeof patch.atelierLat === 'string') {
+      updateFields.atelierLat = patch.atelierLat.trim().slice(0, 32);
+    }
+    if (typeof patch.atelierLng === 'string') {
+      updateFields.atelierLng = patch.atelierLng.trim().slice(0, 32);
+    }
+    const locTouched =
+      patch.atelierCountry !== undefined ||
+      patch.atelierCity !== undefined ||
+      patch.atelierNeighborhood !== undefined ||
+      patch.atelierStreet !== undefined ||
+      patch.atelierLat !== undefined ||
+      patch.atelierLng !== undefined;
+    if (locTouched) {
+      updateFields.locationUpdatedAt = new Date();
+      const composed = composeStructuredAddress({
+        street: updateFields.atelierStreet ?? existing.atelierStreet,
+        neighborhood: updateFields.atelierNeighborhood ?? existing.atelierNeighborhood,
+        city: updateFields.atelierCity ?? existing.atelierCity,
+        country: updateFields.atelierCountry ?? existing.atelierCountry,
+      });
+      if (composed) updateFields.atelierAddress = composed;
+    }
+    if (typeof patch.lang === 'string' && isValidLang(patch.lang)) {
+      updateFields.lang = patch.lang;
+    }
+
+    const [updated] = await db
+      .update(users)
+      .set(updateFields)
+      .where(eq(users.id, targetUserId))
+      .returning();
+    return updated ?? null;
+  } catch (error) {
+    dbError('Failed to update workshop profile', error);
+  }
+}
+
+export async function adminSetUserPin(
+  targetUserId: number,
+  newPin: string,
+): Promise<boolean> {
+  if (!isValidPinFormat(newPin)) return false;
+  try {
+    const hashed = await hashPin(newPin);
+    const now = new Date();
+    const updated = await db
+      .update(users)
+      .set({
+        pinHash: hashed,
+        pinUpdatedAt: now,
+        pinFailedAttempts: 0,
+        pinLockedUntil: null,
+        updatedAt: now,
+      })
+      .where(eq(users.id, targetUserId))
+      .returning({ id: users.id });
+    return updated.length > 0;
+  } catch (error) {
+    dbError('Failed to set user PIN', error);
+  }
+}
+
+export async function adminUnlockAndRevokeSessions(
+  targetUserId: number,
+  revokeSessions: boolean,
+): Promise<{ found: boolean; revokedCount: number }> {
+  try {
+    return await db.transaction(async (tx) => {
+      const updated = await tx
+        .update(users)
+        .set({
+          pinFailedAttempts: 0,
+          pinLockedUntil: null,
+          updatedAt: new Date(),
+        })
+        .where(eq(users.id, targetUserId))
+        .returning({ id: users.id });
+      if (updated.length === 0) {
+        return { found: false, revokedCount: 0 };
+      }
+
+      // Also unlock any locked employee accounts of this workshop
+      await tx
+        .update(employees)
+        .set({
+          pinFailedAttempts: 0,
+          pinLockedUntil: null,
+          updatedAt: new Date(),
+        })
+        .where(eq(employees.ownerUserId, targetUserId));
+
+      let revokedCount = 0;
+      if (revokeSessions) {
+        const deleted = await tx
+          .delete(appSessions)
+          .where(eq(appSessions.userId, targetUserId))
+          .returning({ id: appSessions.id });
+        revokedCount = deleted.length;
+      }
+
+      return { found: true, revokedCount };
+    });
+  } catch (error) {
+    dbError('Failed to unlock user or revoke sessions', error);
+  }
+}
+
+export async function adminDeleteWorkshop(
+  targetUserId: number,
+  actingEmail: string,
+): Promise<
+  | { status: 'deleted' }
+  | { status: 'not_found' | 'cannot_delete_admin' | 'cannot_delete_self' }
+> {
+  const actor = normalizeAdminEmail(actingEmail);
+  try {
+    const [existing] = await db
+      .select({ id: users.id, email: users.email })
+      .from(users)
+      .where(eq(users.id, targetUserId))
+      .limit(1);
+    if (!existing) {
+      return { status: 'not_found' };
+    }
+    const targetEmail = normalizeAdminEmail(existing.email);
+    if (targetEmail === actor) {
+      return { status: 'cannot_delete_self' };
+    }
+    if (targetEmail === INITIAL_ADMIN_EMAIL || getEnvAdminEmails().has(targetEmail)) {
+      return { status: 'cannot_delete_admin' };
+    }
+    await db.delete(users).where(eq(users.id, targetUserId));
+    return { status: 'deleted' };
+  } catch (error) {
+    dbError('Failed to delete workshop', error);
+  }
+}
+
+export async function getAdminDiagnostics() {
+  const startMs = Date.now();
+  try {
+    const now = new Date();
+    const [
+      usersCountRow,
+      ordersCountRow,
+      lotsCountRow,
+      employeesCountRow,
+      activeSessionsRow,
+      expiredSessionsRow,
+      pendingPaymentsRow,
+      expiredCodesRow,
+    ] = await Promise.all([
+      db.select({ c: sql<number>`count(*)::int` }).from(users),
+      db.select({ c: sql<number>`count(*)::int` }).from(orders),
+      db.select({ c: sql<number>`count(*)::int` }).from(lots),
+      db.select({ c: sql<number>`count(*)::int` }).from(employees),
+      db
+        .select({ c: sql<number>`count(*)::int` })
+        .from(appSessions)
+        .where(gt(appSessions.expiresAt, now)),
+      db
+        .select({ c: sql<number>`count(*)::int` })
+        .from(appSessions)
+        .where(lte(appSessions.expiresAt, now)),
+      db
+        .select({ c: sql<number>`count(*)::int` })
+        .from(subscriptionPayments)
+        .where(eq(subscriptionPayments.status, 'pending')),
+      db
+        .select({ c: sql<number>`count(*)::int` })
+        .from(authCodes)
+        .where(or(lte(authCodes.expiresAt, now), isNotNull(authCodes.usedAt))),
+    ]);
+
+    return {
+      dbOk: true,
+      latencyMs: Math.max(1, Date.now() - startMs),
+      checkedAt: now.toISOString(),
+      counts: {
+        workshops: usersCountRow[0]?.c ?? 0,
+        orders: ordersCountRow[0]?.c ?? 0,
+        lots: lotsCountRow[0]?.c ?? 0,
+        employees: employeesCountRow[0]?.c ?? 0,
+        activeSessions: activeSessionsRow[0]?.c ?? 0,
+        expiredSessions: expiredSessionsRow[0]?.c ?? 0,
+        pendingPayments: pendingPaymentsRow[0]?.c ?? 0,
+        cleanupableCodes: expiredCodesRow[0]?.c ?? 0,
+      },
+    };
+  } catch (error) {
+    dbError('Failed to compute admin diagnostics', error);
+  }
+}
+
+export async function runAdminMaintenanceCleanup(): Promise<{
+  deletedSessions: number;
+  deletedCodes: number;
+}> {
+  try {
+    const now = new Date();
+    const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    const [deletedSessions, deletedCodes] = await Promise.all([
+      db
+        .delete(appSessions)
+        .where(lte(appSessions.expiresAt, now))
+        .returning({ id: appSessions.id }),
+      db
+        .delete(authCodes)
+        .where(
+          or(
+            lte(authCodes.expiresAt, now),
+            and(isNotNull(authCodes.usedAt), lt(authCodes.createdAt, dayAgo)),
+          ),
+        )
+        .returning({ id: authCodes.id }),
+    ]);
+
+    return {
+      deletedSessions: deletedSessions.length,
+      deletedCodes: deletedCodes.length,
+    };
+  } catch (error) {
+    dbError('Failed to run admin maintenance cleanup', error);
   }
 }
 
@@ -1673,3 +2294,204 @@ export async function deleteLotForUid(
     dbError('Failed to delete lot', error);
   }
 }
+
+// ---------- Permanent Client Directory (Clients à vie) ----------
+
+export async function upsertSavedClientForUid(
+  uid: string,
+  email: string,
+  input: {
+    nom: string;
+    tel?: string;
+    m?: Record<string, string>;
+    autres?: string;
+  },
+): Promise<SavedClientRecord> {
+  const user = await getOrCreateUser(uid, email);
+  const nom = input.nom.trim().slice(0, 160);
+  const clientKey = nom.toLowerCase().replace(/\s+/g, ' ');
+  const tel = (input.tel ?? '').trim().slice(0, 40);
+  const m = sanitizeMeasurements(input.m ?? {});
+  const autres = (input.autres ?? '').trim().slice(0, 1500);
+  try {
+    const [existing] = await db
+      .select()
+      .from(savedClients)
+      .where(and(eq(savedClients.userId, user.id), eq(savedClients.clientKey, clientKey)))
+      .limit(1);
+
+    let saved: typeof savedClients.$inferSelect;
+    if (existing) {
+      const [updated] = await db
+        .update(savedClients)
+        .set({
+          nom,
+          tel: tel || existing.tel,
+          m: Object.keys(m).length > 0 ? m : existing.m,
+          autres: autres || existing.autres,
+          deletedAt: null,
+          updatedAt: new Date(),
+        })
+        .where(eq(savedClients.id, existing.id))
+        .returning();
+      saved = updated;
+    } else {
+      const [inserted] = await db
+        .insert(savedClients)
+        .values({
+          userId: user.id,
+          clientKey,
+          nom,
+          tel,
+          m,
+          autres,
+        })
+        .returning();
+      saved = inserted;
+    }
+
+    return {
+      id: String(saved.id),
+      clientKey: saved.clientKey,
+      nom: saved.nom,
+      tel: saved.tel ?? '',
+      m: saved.m ?? {},
+      autres: saved.autres ?? '',
+      deletedAt: saved.deletedAt ? saved.deletedAt.toISOString() : null,
+      createdAt: saved.createdAt.toISOString(),
+      updatedAt: saved.updatedAt.toISOString(),
+    };
+  } catch (error) {
+    dbError('Failed to save permanent client', error);
+  }
+}
+
+export async function deleteSavedClientForUid(
+  uid: string,
+  email: string,
+  rawClientKey: string,
+): Promise<boolean> {
+  const user = await getOrCreateUser(uid, email);
+  const clientKey = rawClientKey.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (!clientKey) return false;
+  try {
+    const now = new Date();
+    const [existing] = await db
+      .select()
+      .from(savedClients)
+      .where(and(eq(savedClients.userId, user.id), eq(savedClients.clientKey, clientKey)))
+      .limit(1);
+    if (existing) {
+      await db
+        .update(savedClients)
+        .set({ deletedAt: now, updatedAt: now })
+        .where(eq(savedClients.id, existing.id));
+    } else {
+      await db.insert(savedClients).values({
+        userId: user.id,
+        clientKey,
+        nom: clientKey,
+        tel: '',
+        m: {},
+        autres: '',
+        deletedAt: now,
+      });
+    }
+    return true;
+  } catch (error) {
+    dbError('Failed to delete saved client', error);
+  }
+}
+
+// ---------- App Announcements (Mises à jour publiées par l'admin) ----------
+
+function rowToAnnouncement(
+  row: typeof appAnnouncements.$inferSelect,
+): AppAnnouncementRecord {
+  return {
+    id: row.id,
+    version: row.version,
+    title: row.title,
+    summary: row.summary,
+    active: row.active,
+    createdBy: row.createdBy ?? '',
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+export async function getLatestAppAnnouncement(): Promise<AppAnnouncementRecord | null> {
+  try {
+    const [row] = await db
+      .select()
+      .from(appAnnouncements)
+      .where(eq(appAnnouncements.active, true))
+      .orderBy(desc(appAnnouncements.createdAt), desc(appAnnouncements.id))
+      .limit(1);
+    return row ? rowToAnnouncement(row) : null;
+  } catch (error) {
+    console.error('Failed to fetch latest announcement:', error);
+    return null;
+  }
+}
+
+export async function listAppAnnouncements(): Promise<AppAnnouncementRecord[]> {
+  try {
+    const rows = await db
+      .select()
+      .from(appAnnouncements)
+      .orderBy(desc(appAnnouncements.createdAt), desc(appAnnouncements.id))
+      .limit(40);
+    return rows.map(rowToAnnouncement);
+  } catch (error) {
+    dbError('Failed to list app announcements', error);
+  }
+}
+
+export async function createAppAnnouncement(input: {
+  version: string;
+  title: string;
+  summary: string;
+  createdBy: string;
+}): Promise<AppAnnouncementRecord> {
+  try {
+    const [inserted] = await db
+      .insert(appAnnouncements)
+      .values({
+        version: input.version.trim().slice(0, 40) || 'v2.0',
+        title: input.title.trim().slice(0, 160),
+        summary: input.summary.trim().slice(0, 2000),
+        active: true,
+        createdBy: normalizeAdminEmail(input.createdBy).slice(0, 160),
+      })
+      .returning();
+    return rowToAnnouncement(inserted);
+  } catch (error) {
+    dbError('Failed to create app announcement', error);
+  }
+}
+
+export async function deleteAppAnnouncement(id: number): Promise<boolean> {
+  try {
+    const deleted = await db
+      .delete(appAnnouncements)
+      .where(eq(appAnnouncements.id, id))
+      .returning({ id: appAnnouncements.id });
+    return deleted.length > 0;
+  } catch (error) {
+    dbError('Failed to delete app announcement', error);
+  }
+}
+
+export async function getWorkshopById(targetUserId: number) {
+  try {
+    const [row] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, targetUserId))
+      .limit(1);
+    return row ?? null;
+  } catch (error) {
+    dbError('Failed to fetch workshop by id', error);
+  }
+}
+

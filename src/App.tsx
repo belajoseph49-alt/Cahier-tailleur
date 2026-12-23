@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
+  AlertTriangle,
   Ban,
   CalendarDays,
   ChevronDown,
   ChevronRight,
   ClipboardList,
   Download,
+  Globe,
   Layers,
   LogIn,
   LogOut,
@@ -15,9 +17,10 @@ import {
   Search,
   Settings,
   Shield,
+  Sparkles,
   Sun,
+  User as UserIcon,
   Users,
-  WifiOff,
   X,
 } from 'lucide-react';
 import {
@@ -47,6 +50,7 @@ import {
   mergeBackupOrders,
   parseBackupJson,
   t,
+  type AppAnnouncementRecord,
   type AtelierData,
   type AtelierProfile,
   type ClientGroup,
@@ -56,6 +60,7 @@ import {
   type OrderInput,
   type PaymentMethodId,
   type PaymentSettings,
+  type SavedClientRecord,
   type SubscriptionPaymentRecord,
   type SubscriptionPlanId,
   type TailorOrder,
@@ -71,7 +76,10 @@ import {
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { usePWAInstall } from './hooks/usePWAInstall';
 import { parseInstallIntent } from './utils/installLink';
-import { InstallConnectModal } from './components/InstallConnectModal';
+import {
+  InstallConnectModal,
+  type QuickWorkshopSetupPayload,
+} from './components/InstallConnectModal';
 import { OrderCard } from './components/OrderCard';
 import { OrderFormModal } from './components/OrderFormModal';
 import { ReceiptModal } from './components/ReceiptModal';
@@ -83,11 +91,15 @@ import { ManualAuthCard } from './components/ManualAuthCard';
 import { MonthlyHistoryView } from './components/MonthlyHistoryView';
 import { LotsView } from './components/LotsView';
 import { PrivacyPolicyView } from './components/PrivacyPolicyView';
+import { AgentPortalView } from './components/AgentPortalView';
 import type { EmployeeItem } from './components/EmployeesSettingsSection';
 
 const STORAGE_KEY = 'cahier';
 const THEME_KEY = 'cahier-theme';
 const PAYMENT_SETTINGS_KEY = 'cahier-payment-settings';
+const REFERRAL_CODE_KEY = 'ct_referral_agent_code';
+const PENDING_SIGNUP_WHATSAPP_KEY = 'ct_pending_signup_whatsapp';
+const SEEN_ANNOUNCEMENT_KEY = 'ct_seen_announcement_id';
 
 type ActiveTab =
   | 'orders'
@@ -97,12 +109,21 @@ type ActiveTab =
   | 'subscription'
   | 'settings'
   | 'admin'
+  | 'agent'
   | 'privacy';
 
 function getInitialTab(): ActiveTab {
   if (typeof window === 'undefined') return 'orders';
   const path = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/';
   const params = new URLSearchParams(window.location.search);
+  const refParam = params.get('ref')?.trim().toUpperCase();
+  if (refParam && /^[A-Z0-9_-]{3,32}$/.test(refParam)) {
+    try {
+      localStorage.setItem(REFERRAL_CODE_KEY, refParam);
+    } catch {
+      // ignore storage errors
+    }
+  }
   if (
     path === '/privacy' ||
     path === '/confidentialite' ||
@@ -110,6 +131,9 @@ function getInitialTab(): ActiveTab {
     params.get('page') === 'privacy'
   ) {
     return 'privacy';
+  }
+  if (path === '/agent' || path.startsWith('/agent/') || params.get('tab') === 'agent') {
+    return 'agent';
   }
   if (path === '/admin' || path.startsWith('/admin/') || params.get('tab') === 'admin') {
     return 'admin';
@@ -270,6 +294,59 @@ export default function App() {
   });
   const [receiptOrder, setReceiptOrder] = useState<TailorOrder | null>(null);
   const [statusMessage, setStatusMessage] = useState<{ text: string; isError?: boolean } | null>(null);
+  const [gmpQuotaExceeded, setGmpQuotaExceeded] = useState(false);
+  const [latestAnnouncement, setLatestAnnouncement] = useState<AppAnnouncementRecord | null>(null);
+  const [announcementModalOpen, setAnnouncementModalOpen] = useState(false);
+  const [seenAnnouncementId, setSeenAnnouncementId] = useState<number>(() => {
+    try {
+      const raw = localStorage.getItem(SEEN_ANNOUNCEMENT_KEY);
+      const parsed = raw ? Number.parseInt(raw, 10) : 0;
+      return Number.isFinite(parsed) ? parsed : 0;
+    } catch {
+      return 0;
+    }
+  });
+
+  useEffect(() => {
+    const onQuotaExceeded = () => setGmpQuotaExceeded(true);
+    window.addEventListener('gmp-quota-exceeded', onQuotaExceeded);
+    return () => window.removeEventListener('gmp-quota-exceeded', onQuotaExceeded);
+  }, []);
+
+  useEffect(() => {
+    if (!isOnline) return;
+    let cancelled = false;
+    const fetchLatest = () => {
+      fetch('/api/announcements/latest', { cache: 'no-store' })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((payload: { announcement?: AppAnnouncementRecord | null } | null) => {
+          if (cancelled || !payload) return;
+          setLatestAnnouncement(payload.announcement ?? null);
+        })
+        .catch(() => {
+          // ignore network errors silently
+        });
+    };
+    fetchLatest();
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') fetchLatest();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [isOnline]);
+
+  const dismissAnnouncement = useCallback((id: number) => {
+    setSeenAnnouncementId(id);
+    setAnnouncementModalOpen(false);
+    try {
+      localStorage.setItem(SEEN_ANNOUNCEMENT_KEY, String(id));
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   useEffect(() => {
     if (!isOnline) return;
@@ -309,9 +386,11 @@ export default function App() {
         const targetUrl =
           guardedTab === 'admin'
             ? '/admin'
-            : guardedTab === 'privacy'
-              ? '/privacy'
-              : '/';
+            : guardedTab === 'agent'
+              ? '/agent'
+              : guardedTab === 'privacy'
+                ? '/privacy'
+                : '/';
         if (window.location.pathname !== targetUrl) {
           window.history.replaceState(null, '', targetUrl);
         }
@@ -395,7 +474,15 @@ export default function App() {
   const loadCloudData = useCallback(async () => {
     setLoadingCloud(true);
     try {
-      const res = await authFetch('/api/atelier');
+      let referralCode = '';
+      try {
+        referralCode = localStorage.getItem(REFERRAL_CODE_KEY) || '';
+      } catch {
+        referralCode = '';
+      }
+      const res = await authFetch('/api/atelier', {
+        headers: referralCode ? { 'x-referral-code': referralCode } : undefined,
+      });
       if (!res.ok) throw new Error('Failed to load');
       const cloudPayload = (await res.json()) as AtelierData & {
         hasPin?: boolean;
@@ -416,7 +503,39 @@ export default function App() {
         role: _rl,
         ...cloudData
       } = cloudPayload;
-      persistLocal(cloudData);
+      let mergedCloudData = cloudData;
+      // Persist WhatsApp number captured right before Google sign-in if not yet saved
+      try {
+        const pendingWa = (localStorage.getItem(PENDING_SIGNUP_WHATSAPP_KEY) || '').trim();
+        if (pendingWa) {
+          localStorage.removeItem(PENDING_SIGNUP_WHATSAPP_KEY);
+          if (cloudPayload.role !== 'employee' && !cloudData.atelierPhone?.trim()) {
+            mergedCloudData = { ...cloudData, atelierPhone: pendingWa };
+            void authFetch('/api/settings', {
+              method: 'PUT',
+              body: JSON.stringify({ atelierPhone: pendingWa }),
+            }).catch(() => {
+              // ignore network errors
+            });
+          }
+        }
+      } catch {
+        // ignore storage errors
+      }
+      persistLocal(mergedCloudData);
+      // Prompt Android app or iPhone/PWA install right after account creation/first login on this device
+      if (cloudPayload.role !== 'employee' && !isInstalled) {
+        try {
+          const accountKey = (user?.email || 'user').trim().toLowerCase();
+          const promptKey = `ct_post_signup_install_v1_${accountKey}`;
+          if (!localStorage.getItem(promptKey)) {
+            localStorage.setItem(promptKey, '1');
+            setInstallModalOpen(true);
+          }
+        } catch {
+          // ignore storage errors
+        }
+      }
       setOpenClients((prev) => {
         if (prev.size > 0 || cloudData.cmd.length === 0) return prev;
         return new Set([cloudData.cmd[0].nom.trim().toLowerCase()]);
@@ -429,7 +548,7 @@ export default function App() {
     } finally {
       setLoadingCloud(false);
     }
-  }, [persistLocal]);
+  }, [isInstalled, persistLocal, user?.email]);
 
   const flushSyncQueue = useCallback(
     async (silent = false) => {
@@ -589,8 +708,26 @@ export default function App() {
       phone: data.atelierPhone ?? '',
       email: data.atelierEmail ?? '',
       address: data.atelierAddress ?? '',
+      country: data.atelierCountry ?? '',
+      city: data.atelierCity ?? '',
+      neighborhood: data.atelierNeighborhood ?? '',
+      street: data.atelierStreet ?? '',
+      lat: data.atelierLat ?? '',
+      lng: data.atelierLng ?? '',
     }),
-    [data.atelier, data.atelierLogo, data.atelierPhone, data.atelierEmail, data.atelierAddress],
+    [
+      data.atelier,
+      data.atelierLogo,
+      data.atelierPhone,
+      data.atelierEmail,
+      data.atelierAddress,
+      data.atelierCountry,
+      data.atelierCity,
+      data.atelierNeighborhood,
+      data.atelierStreet,
+      data.atelierLat,
+      data.atelierLng,
+    ],
   );
 
   const scopedOrders = useMemo(() => {
@@ -1108,13 +1245,25 @@ export default function App() {
   };
 
   const handleSaveProfile = async (profile: AtelierProfile) => {
+    const composedAddress =
+      profile.address?.trim() ||
+      [profile.street, profile.neighborhood, profile.city, profile.country]
+        .map((v) => (v ?? '').trim())
+        .filter(Boolean)
+        .join(', ');
     const nextData: AtelierData = {
       ...data,
       atelier: profile.name,
       atelierLogo: profile.logo ?? '',
       atelierPhone: profile.phone ?? '',
       atelierEmail: profile.email ?? '',
-      atelierAddress: profile.address ?? '',
+      atelierAddress: composedAddress,
+      atelierCountry: profile.country ?? '',
+      atelierCity: profile.city ?? '',
+      atelierNeighborhood: profile.neighborhood ?? '',
+      atelierStreet: profile.street ?? '',
+      atelierLat: profile.lat ?? '',
+      atelierLng: profile.lng ?? '',
     };
     persistLocal(nextData);
 
@@ -1123,7 +1272,13 @@ export default function App() {
       atelierLogo: profile.logo ?? '',
       atelierPhone: profile.phone ?? '',
       atelierEmail: profile.email ?? '',
-      atelierAddress: profile.address ?? '',
+      atelierAddress: composedAddress,
+      atelierCountry: profile.country ?? '',
+      atelierCity: profile.city ?? '',
+      atelierNeighborhood: profile.neighborhood ?? '',
+      atelierStreet: profile.street ?? '',
+      atelierLat: profile.lat ?? '',
+      atelierLng: profile.lng ?? '',
     };
 
     if (user) {
@@ -1159,6 +1314,98 @@ export default function App() {
       }
     }
     showToast(t(lang, 'Enregistrer'));
+  };
+
+  const handleAddPermanentClient = async (input: {
+    nom: string;
+    tel: string;
+    autres?: string;
+  }) => {
+    const cleanName = input.nom.trim();
+    if (!cleanName) return;
+    const key = cleanName.toLowerCase();
+    const nowIso = new Date().toISOString();
+    const localRecord: SavedClientRecord = {
+      id: `local-${Date.now()}`,
+      clientKey: key,
+      nom: cleanName,
+      tel: input.tel.trim(),
+      m: {},
+      autres: (input.autres ?? '').trim(),
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      deletedAt: null,
+    };
+    const existing = data.savedClients ?? [];
+    const nextList = [
+      localRecord,
+      ...existing.filter((c) => c.clientKey !== key),
+    ];
+    persistLocal({ ...data, savedClients: nextList });
+
+    if (user && isOnline) {
+      try {
+        const res = await authFetch('/api/clients', {
+          method: 'POST',
+          body: JSON.stringify({
+            nom: cleanName,
+            tel: input.tel.trim(),
+            autres: (input.autres ?? '').trim(),
+          }),
+        });
+        if (res.ok) {
+          const body = (await res.json()) as { savedClient?: SavedClientRecord };
+          if (body.savedClient) {
+            persistLocal({
+              ...data,
+              savedClients: [
+                body.savedClient,
+                ...existing.filter((c) => c.clientKey !== body.savedClient!.clientKey),
+              ],
+            });
+          }
+        }
+      } catch {
+        // Keep local record safely
+      }
+    }
+    showToast('Client enregistré dans votre base.');
+  };
+
+  const handleDeletePermanentClient = async (clientKey: string) => {
+    const key = clientKey.trim().toLowerCase();
+    if (!key) return;
+    const nowIso = new Date().toISOString();
+    const existing = data.savedClients ?? [];
+    const hasExisting = existing.some((c) => c.clientKey === key);
+    const nextList: SavedClientRecord[] = hasExisting
+      ? existing.map((c) => (c.clientKey === key ? { ...c, deletedAt: nowIso } : c))
+      : [
+          ...existing,
+          {
+            id: `local-${Date.now()}`,
+            clientKey: key,
+            nom: key,
+            tel: '',
+            m: {},
+            autres: '',
+            createdAt: nowIso,
+            updatedAt: nowIso,
+            deletedAt: nowIso,
+          },
+        ];
+    persistLocal({ ...data, savedClients: nextList });
+
+    if (user && isOnline) {
+      try {
+        await authFetch(`/api/clients/${encodeURIComponent(key)}`, {
+          method: 'DELETE',
+        });
+      } catch {
+        // Keep local deletion safely
+      }
+    }
+    showToast('Client retiré de votre base.');
   };
 
   const handleChangeLang = async (nextLang: Lang) => {
@@ -1346,9 +1593,56 @@ export default function App() {
     return <PrivacyPolicyView onBack={() => navigateTab('orders')} />;
   }
 
+  if (tab === 'agent') {
+    return (
+      <>
+        <AgentPortalView
+          lang={lang}
+          darkMode={darkMode}
+          onToggleDark={() => setDarkMode((d) => !d)}
+          onBackToApp={() => navigateTab('orders')}
+          onFeedback={showToast}
+        />
+        {statusMessage && (
+          <div
+            role="status"
+            aria-live="polite"
+            className={`fixed bottom-5 end-5 z-[60] max-w-sm rounded-xl border px-4 py-3 text-sm font-medium shadow-lg ${
+              statusMessage.isError
+                ? 'border-[#f5c2c0] dark:border-[#7a2a2a] bg-[#fef3f2] dark:bg-[#3a1a1a] text-[#b42318] dark:text-[#ffb4ab]'
+                : 'border-[#b9d9ea] dark:border-[#2f5b77] bg-white dark:bg-[#132b3b] text-[#0f2d42] dark:text-[#e6f4fc]'
+            }`}
+          >
+            {statusMessage.text}
+          </div>
+        )}
+      </>
+    );
+  }
+
   if (tab === 'admin') {
     return (
       <>
+        {gmpQuotaExceeded && (
+          <div
+            role="alert"
+            className="sticky top-0 z-[70] w-full bg-[#fffaeb] dark:bg-[#33240f] border-b border-[#f5c79e] dark:border-[#6e4f1e] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#93370d] dark:text-[#fde6c4]"
+          >
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 text-[#b54708] dark:text-[#fdb022]" />
+              <span>
+                Le quota de la clé de démonstration Google Maps a été atteint. Connectez votre propre clé Google Cloud API pour continuer sans interruption.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setGmpQuotaExceeded(false)}
+              className="px-2 py-0.5 rounded border border-[#e3b27e] dark:border-[#6e4f1e] font-semibold"
+            >
+              Fermer
+            </button>
+          </div>
+        )}
         <AdminView
           lang={lang}
           darkMode={darkMode}
@@ -1385,20 +1679,20 @@ export default function App() {
 
   return (
     <div className="min-h-dvh flex flex-col bg-[#f4f8fb] dark:bg-[#0c1d29] text-[#0f2d42] dark:text-[#e6f4fc] transition-colors">
-      {/* Top Bar Contract: Brand wordmark — Nav links — 1 primary CTA */}
+      {/* Top Bar: Brand wordmark — Nav links — Language, Theme, Account & Primary CTA */}
       <header className="sticky top-0 z-30 pt-[env(safe-area-inset-top,0px)] bg-white/95 dark:bg-[#102433]/95 backdrop-blur-md border-b border-[#d9e6f0] dark:border-[#24445a]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4 sm:gap-8">
+        <div className="w-full px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
           <button
             type="button"
             onClick={() => navigateTab('orders')}
-            className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#0f2d42] dark:text-[#e6f4fc] whitespace-nowrap shrink-0 truncate max-w-[200px] sm:max-w-[260px]"
+            className="font-display text-base sm:text-lg lg:text-xl font-bold tracking-tight text-[#0f2d42] dark:text-[#e6f4fc] whitespace-nowrap truncate min-w-0 max-w-[155px] sm:max-w-[230px] lg:max-w-[260px]"
           >
             {brandTitle}
           </button>
 
           <nav
             aria-label="Navigation principale"
-            className="hidden md:flex items-center gap-6 text-sm font-medium"
+            className="hidden md:flex items-center gap-3 lg:gap-5 xl:gap-6 text-xs lg:text-sm font-medium min-w-0"
           >
             <button
               type="button"
@@ -1475,29 +1769,161 @@ export default function App() {
                     className="py-1.5 border-b-2 border-transparent text-[#4b677d] dark:text-[#9dbdd2] hover:text-[#0f2d42] dark:hover:text-[#e6f4fc] transition-colors whitespace-nowrap shrink-0 flex items-center gap-1"
                   >
                     <Shield className="w-3.5 h-3.5" />
-                    <span>{t(lang, 'Administration')}</span>
+                    <span className="hidden lg:inline">{t(lang, 'Administration')}</span>
                   </button>
                 )}
               </>
             )}
           </nav>
 
-          <button
-            type="button"
-            onClick={handleOpenNewOrder}
-            className="min-h-[42px] px-4 py-2 rounded-xl bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:hover:bg-[#5eb9ec] text-white dark:text-[#08202f] text-sm font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
-          >
-            <Plus className="w-4 h-4 shrink-0" />
-            <span className="hidden sm:inline">{t(lang, 'Ajouter une commande')}</span>
-            <span className="sm:hidden">{t(lang, 'Ajouter une commande').split(' ')[0]}</span>
-          </button>
+          {/* Right cluster: Language icon, Theme icon, Account icon, Primary CTA */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <label
+              title={t(lang, 'Langue')}
+              className="relative min-h-[38px] min-w-[38px] sm:px-2.5 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#132b3b] text-[#0f2d42] dark:text-[#e6f4fc] hover:bg-[#eef5fa] dark:hover:bg-[#1c394d] flex items-center justify-center gap-1 cursor-pointer transition-colors"
+            >
+              <Globe className="w-4 h-4 shrink-0 text-[#0b6fa8] dark:text-[#7cc9f2]" />
+              <span className="hidden sm:inline text-[11px] font-bold uppercase tracking-wide">
+                {lang}
+              </span>
+              <select
+                value={lang}
+                aria-label={t(lang, 'Langue')}
+                onChange={(e) => void handleChangeLang(e.target.value as Lang)}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+              >
+                {LANGUAGE_OPTIONS.map((opt) => (
+                  <option key={opt.code} value={opt.code}>
+                    {opt.shortLabel} · {opt.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <button
+              type="button"
+              onClick={() => setDarkMode((d) => !d)}
+              title={darkMode ? t(lang, 'Clair') : t(lang, 'Sombre')}
+              aria-label={darkMode ? t(lang, 'Clair') : t(lang, 'Sombre')}
+              className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#132b3b] text-[#0f2d42] dark:text-[#e6f4fc] hover:bg-[#eef5fa] dark:hover:bg-[#1c394d] transition-colors"
+            >
+              {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+
+            {isEmployee ? (
+              <button
+                type="button"
+                onClick={() => void handleSignOut()}
+                title={t(lang, 'Déconnexion')}
+                aria-label={t(lang, 'Déconnexion')}
+                className="min-h-[38px] min-w-[38px] xl:px-3 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#132b3b] text-xs font-semibold text-[#b42318] dark:text-[#ff9d9d] hover:bg-[#fef3f2] dark:hover:bg-[#3a1a1a] flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+              >
+                <LogOut className="w-4 h-4 shrink-0" />
+                <span className="hidden xl:inline">{t(lang, 'Déconnexion')}</span>
+              </button>
+            ) : user ? (
+              <button
+                type="button"
+                onClick={() => navigateTab('settings')}
+                title={activeAccount?.email || 'Compte'}
+                aria-label="Mon compte"
+                className="min-h-[38px] min-w-[38px] xl:px-3 rounded-xl border border-[#b7e4c7] dark:border-[#1f5e3e] bg-[#ecfdf3] dark:bg-[#102e20] text-xs font-semibold text-[#067647] dark:text-[#6ce9a6] hover:bg-[#d1fadf] dark:hover:bg-[#163f2b] flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+              >
+                <UserIcon className="w-4 h-4 shrink-0" />
+                <span className="hidden xl:inline max-w-[110px] truncate">
+                  {activeAccount?.email?.split('@')[0] || 'Compte'}
+                </span>
+              </button>
+            ) : (
+              authReady && (
+                <button
+                  type="button"
+                  onClick={() => setAuthModalOpen(true)}
+                  title="Connexion"
+                  aria-label="Connexion"
+                  className="min-h-[38px] min-w-[38px] xl:px-3 rounded-xl border border-[#0b6fa8]/40 dark:border-[#7cc9f2]/40 bg-white dark:bg-[#132b3b] text-xs font-semibold text-[#0b6fa8] dark:text-[#7cc9f2] hover:bg-[#eef7fd] dark:hover:bg-[#1b3a4e] flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+                >
+                  <LogIn className="w-4 h-4 shrink-0" />
+                  <span className="hidden xl:inline">Connexion</span>
+                </button>
+              )
+            )}
+
+            <button
+              type="button"
+              onClick={handleOpenNewOrder}
+              aria-label={t(lang, 'Ajouter une commande')}
+              className="min-h-[38px] sm:min-h-[40px] px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:hover:bg-[#5eb9ec] text-white dark:text-[#08202f] text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+            >
+              <Plus className="w-4 h-4 shrink-0" />
+              <span className="hidden sm:inline 2xl:hidden">
+                {t(lang, 'Ajouter une commande').split(' ')[0]}
+              </span>
+              <span className="hidden 2xl:inline">{t(lang, 'Ajouter une commande')}</span>
+            </button>
+          </div>
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-24 md:pb-12 space-y-6">
-        {/* Quiet 1-line Utility Row */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-sm text-[#4b677d] dark:text-[#9dbdd2]">
+      {gmpQuotaExceeded && (
+        <div
+          role="alert"
+          className="sticky top-0 z-[70] w-full bg-[#fffaeb] dark:bg-[#33240f] border-b border-[#f5c79e] dark:border-[#6e4f1e] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#93370d] dark:text-[#fde6c4]"
+        >
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0 text-[#b54708] dark:text-[#fdb022]" />
+            <span>
+              Le quota de la clé de démonstration Google Maps a été atteint. Connectez votre propre clé Google Cloud API pour continuer sans interruption.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setGmpQuotaExceeded(false)}
+            className="px-2 py-0.5 rounded border border-[#e3b27e] dark:border-[#6e4f1e] font-semibold"
+          >
+            Fermer
+          </button>
+        </div>
+      )}
+
+      <main className="flex-1 w-full px-4 sm:px-6 lg:px-8 pt-3 sm:pt-4 pb-24 md:pb-8 space-y-5">
+        {/* Live In-App Update Announcement Banner */}
+        {latestAnnouncement && latestAnnouncement.id > seenAnnouncementId && (
+          <div className="rounded-2xl border border-[#b9d9ea] dark:border-[#2f5b77] bg-[#eef7fd] dark:bg-[#132b3b] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Sparkles className="w-4 h-4 text-[#0b6fa8] dark:text-[#7cc9f2] shrink-0" />
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-[#0f2d42] dark:text-[#e6f4fc] truncate">
+                  Nouveauté {latestAnnouncement.version} : {latestAnnouncement.title}
+                </p>
+                <p className="text-xs text-[#355269] dark:text-[#9dbdd2] line-clamp-1">
+                  {latestAnnouncement.summary}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setAnnouncementModalOpen(true)}
+                className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:text-[#08202f] text-white text-xs font-bold whitespace-nowrap"
+              >
+                Voir
+              </button>
+              <button
+                type="button"
+                onClick={() => dismissAnnouncement(latestAnnouncement.id)}
+                aria-label="Fermer l’annonce"
+                className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl text-[#4b677d] dark:text-[#9dbdd2] hover:bg-white/70 dark:hover:bg-[#1c394d]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Compact Status Line (only status chips, controls moved to header) */}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#4b677d] dark:text-[#9dbdd2]">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {isEmployee ? (
               <span className="font-semibold text-[#0b6fa8] dark:text-[#7cc9f2] whitespace-nowrap">
                 {t(lang, 'Employé')} :{' '}
@@ -1542,63 +1968,6 @@ export default function App() {
                 )}
               </button>
             )}
-            {(!isOnline || pendingSyncCount > 0) && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-1 font-semibold text-[#b54708] dark:text-[#fdb022] whitespace-nowrap">
-                  <WifiOff className="w-3.5 h-3.5" />
-                  {!isOnline
-                    ? t(lang, 'Hors ligne')
-                    : `${pendingSyncCount} ${pendingSyncCount > 1 ? t(lang, 'modifications en attente') : t(lang, 'modification en attente')}`}
-                </span>
-              </>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <select
-              value={lang}
-              aria-label={t(lang, 'Langue')}
-              onChange={(e) => void handleChangeLang(e.target.value as Lang)}
-              className="min-h-[38px] px-2.5 py-1 rounded-lg border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#132b3b] text-xs font-medium text-[#0f2d42] dark:text-[#e6f4fc] focus:outline-none focus:ring-2 focus:ring-[#0b6fa8]"
-            >
-              {LANGUAGE_OPTIONS.map((opt) => (
-                <option key={opt.code} value={opt.code}>
-                  {opt.shortLabel} · {opt.label}
-                </option>
-              ))}
-            </select>
-
-            <button
-              type="button"
-              onClick={() => setDarkMode((d) => !d)}
-              aria-label={darkMode ? t(lang, 'Clair') : t(lang, 'Sombre')}
-              className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#132b3b] text-[#0f2d42] dark:text-[#e6f4fc] hover:bg-[#eef5fa] dark:hover:bg-[#1c394d] transition-colors"
-            >
-              {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
-
-            {isEmployee && (
-              <button
-                type="button"
-                onClick={() => void handleSignOut()}
-                className="min-h-[38px] px-3 py-1 rounded-lg border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#132b3b] text-xs font-semibold text-[#b42318] dark:text-[#ff9d9d] hover:bg-[#fef3f2] dark:hover:bg-[#3a1a1a] flex items-center gap-1.5 transition-colors whitespace-nowrap"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                <span>{t(lang, 'Déconnexion')}</span>
-              </button>
-            )}
-
-            {authReady && !user && (
-              <button
-                type="button"
-                onClick={() => setAuthModalOpen(true)}
-                className="min-h-[38px] px-3 py-1 rounded-lg border border-[#0b6fa8]/40 dark:border-[#7cc9f2]/40 bg-white dark:bg-[#132b3b] text-xs font-semibold text-[#0b6fa8] dark:text-[#7cc9f2] hover:bg-[#eef7fd] dark:hover:bg-[#1b3a4e] flex items-center gap-1.5 transition-colors whitespace-nowrap"
-              >
-                <LogIn className="w-3.5 h-3.5" />
-                <span>Connexion</span>
-              </button>
-            )}
           </div>
         </div>
 
@@ -1616,7 +1985,7 @@ export default function App() {
                   Installer l’application sur ce téléphone
                 </p>
                 <p className="text-xs text-[#355269] dark:text-[#9dbdd2] leading-snug">
-                  Accès rapide et mode hors ligne garanti.
+                  Accès rapide directement depuis votre écran d’accueil.
                 </p>
               </div>
             </div>
@@ -1864,7 +2233,7 @@ export default function App() {
                   ))}
                 </div>
               ) : data.cmd.length === 0 ? (
-                <div className="rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#132b3b] p-8 space-y-4 max-w-2xl">
+                <div className="rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#132b3b] p-8 space-y-4 w-full">
                   <p className="text-base text-[#0f2d42] dark:text-[#e6f4fc] whitespace-pre-line leading-relaxed">
                     {t(lang, 'help')}
                   </p>
@@ -1905,7 +2274,8 @@ export default function App() {
                   </button>
                 </div>
               ) : (
-                visibleGroups.map((group) => {
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
+                {visibleGroups.map((group) => {
                   const isOpen =
                     Boolean(searchQuery.trim()) ||
                     filter !== 'all' ||
@@ -2015,7 +2385,8 @@ export default function App() {
                       )}
                     </div>
                   );
-                })
+                })}
+                </div>
               )}
             </section>
           </>
@@ -2038,6 +2409,9 @@ export default function App() {
         {tab === 'clients' && (
           <ClientsView
             clients={allClientGroups}
+            orders={scopedOrders}
+            savedClients={data.savedClients ?? []}
+            atelierProfile={atelierProfile}
             lang={lang}
             searchQuery={clientSearch}
             onSearchChange={setClientSearch}
@@ -2047,6 +2421,9 @@ export default function App() {
               setFilter('all');
               navigateTab('orders');
             }}
+            onAddPermanentClient={handleAddPermanentClient}
+            onDeletePermanentClient={handleDeletePermanentClient}
+            onFeedback={showToast}
           />
         )}
 
@@ -2231,6 +2608,10 @@ export default function App() {
               initialEmail={installIntent.prefillEmail}
               onGoogleSignIn={handleSignIn}
               onManualSession={handleManualSession}
+              onOpenPrivacy={() => {
+                setAuthModalOpen(false);
+                navigateTab('privacy');
+              }}
             />
           </div>
         </div>
@@ -2240,12 +2621,86 @@ export default function App() {
         open={installModalOpen}
         prefillEmail={installIntent.prefillEmail}
         isSignedIn={Boolean(user)}
+        needsWorkshopSetup={
+          Boolean(user) &&
+          !isEmployee &&
+          (!atelierProfile.name.trim() || !(atelierProfile.phone ?? '').trim())
+        }
+        initialWorkshopName={atelierProfile.name}
+        initialWorkshopPhone={atelierProfile.phone}
+        onSaveWorkshopQuick={async (payload: QuickWorkshopSetupPayload) => {
+          const composed = [payload.neighborhood, payload.city, payload.country]
+            .map((v) => v.trim())
+            .filter(Boolean)
+            .join(', ');
+          await handleSaveProfile({
+            ...atelierProfile,
+            name: payload.name,
+            phone: payload.phone,
+            country: payload.country,
+            city: payload.city,
+            neighborhood: payload.neighborhood,
+            address: composed || atelierProfile.address,
+          });
+        }}
         onClose={() => setInstallModalOpen(false)}
         onContinueToLogin={() => {
           setInstallModalOpen(false);
           setAuthModalOpen(true);
         }}
       />
+
+      {announcementModalOpen && latestAnnouncement && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="announcement-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#071824]/60"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              dismissAnnouncement(latestAnnouncement.id);
+            }
+          }}
+        >
+          <div className="w-full max-w-md rounded-2xl border border-[#d4e3ee] dark:border-[#24445a] bg-white dark:bg-[#112636] p-5 sm:p-6 space-y-4 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <p className="text-xs font-bold uppercase tracking-wide text-[#0b6fa8] dark:text-[#7cc9f2]">
+                  Mise à jour {latestAnnouncement.version}
+                </p>
+                <h3
+                  id="announcement-modal-title"
+                  className="text-lg font-bold text-[#0f2d42] dark:text-[#e6f4fc]"
+                >
+                  {latestAnnouncement.title}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => dismissAnnouncement(latestAnnouncement.id)}
+                aria-label="Fermer"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-[#4b677d] dark:text-[#9dbdd2] hover:bg-[#eef5fa] dark:hover:bg-[#1b3a4e]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-sm text-[#355269] dark:text-[#c7dceb] whitespace-pre-line leading-relaxed">
+              {latestAnnouncement.summary}
+            </p>
+
+            <div className="flex justify-end pt-1">
+              <button
+                type="button"
+                onClick={() => dismissAnnouncement(latestAnnouncement.id)}
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:text-[#08202f] text-white text-sm font-semibold"
+              >
+                Compris
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

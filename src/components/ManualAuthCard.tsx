@@ -6,6 +6,7 @@ import {
   Lock,
   LogIn,
   Mail,
+  MessageCircle,
   ShieldCheck,
 } from 'lucide-react';
 import type { ManualSessionUser } from '../lib/firebase';
@@ -20,6 +21,7 @@ interface ManualAuthCardProps {
   defaultMode?: AuthMode;
   onGoogleSignIn: () => Promise<void>;
   onManualSession: (token: string, user: ManualSessionUser, pinUpdated?: boolean) => Promise<void>;
+  onOpenPrivacy?: () => void;
   compact?: boolean;
   initialEmail?: string;
 }
@@ -115,6 +117,7 @@ export function ManualAuthCard({
   defaultMode = 'pin',
   onGoogleSignIn,
   onManualSession,
+  onOpenPrivacy,
   compact = false,
   initialEmail = '',
 }: ManualAuthCardProps) {
@@ -127,8 +130,16 @@ export function ManualAuthCard({
   }, [initialEmail]);
   const [pin, setPin] = useState('');
   const [authCode, setAuthCode] = useState('');
+  const [signupWhatsApp, setSignupWhatsApp] = useState(() => {
+    try {
+      return localStorage.getItem('ct_pending_signup_whatsapp') || '';
+    } catch {
+      return '';
+    }
+  });
   const [newPinAfterCode, setNewPinAfterCode] = useState('');
   const [setPinOnCodeLogin, setSetPinOnCodeLogin] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(true);
   const [showKeypad, setShowKeypad] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -215,6 +226,10 @@ export function ManualAuthCard({
   const handleVerifyCode = async (e: React.FormEvent) => {
     e.preventDefault();
     resetMessages();
+    if (!acceptedTerms) {
+      setError('Veuillez accepter la politique de confidentialité et les conditions d’utilisation.');
+      return;
+    }
     if (!email.trim()) {
       setError('Saisissez votre adresse e-mail.');
       return;
@@ -229,13 +244,29 @@ export function ManualAuthCard({
     }
     setBusy(true);
     try {
+      let referralCode = '';
+      try {
+        referralCode = localStorage.getItem('ct_referral_agent_code') || '';
+      } catch {
+        referralCode = '';
+      }
+      const cleanWhatsApp = signupWhatsApp.trim();
+      if (cleanWhatsApp) {
+        try {
+          localStorage.setItem('ct_pending_signup_whatsapp', cleanWhatsApp);
+        } catch {
+          // ignore
+        }
+      }
       const res = await fetch('/api/auth/verify-code', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           email: email.trim().toLowerCase(),
           code: authCode.trim(),
+          ...(cleanWhatsApp ? { atelierPhone: cleanWhatsApp } : {}),
           ...(setPinOnCodeLogin ? { newPin: newPinAfterCode } : {}),
+          ...(referralCode ? { referralCode } : {}),
         }),
       });
       const body = (await res.json().catch(() => ({}))) as {
@@ -550,6 +581,35 @@ export function ManualAuthCard({
             />
           )}
 
+          <label className="block space-y-1.5">
+            <span className="text-xs font-semibold text-[#355269] dark:text-[#b6d0e2]">
+              Numéro WhatsApp de l’atelier (suivi &amp; assistance)
+            </span>
+            <div className="relative">
+              <MessageCircle
+                className="w-4 h-4 text-[#067647] dark:text-[#6ce9a6] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                type="tel"
+                inputMode="tel"
+                value={signupWhatsApp}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSignupWhatsApp(val);
+                  try {
+                    if (val.trim()) localStorage.setItem('ct_pending_signup_whatsapp', val.trim());
+                    else localStorage.removeItem('ct_pending_signup_whatsapp');
+                  } catch {
+                    // ignore
+                  }
+                }}
+                placeholder="+237 6XX XX XX XX"
+                className="w-full min-h-[44px] ps-10 pe-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-[#f8fbfd] dark:bg-[#0c1d29] text-sm font-mono-num text-[#0f2d42] dark:text-[#e6f4fc] focus:outline-none focus:border-[#0b6fa8] focus:ring-2 focus:ring-[#0b6fa8]/25"
+              />
+            </div>
+          </label>
+
           <button
             type="submit"
             disabled={busy}
@@ -564,11 +624,54 @@ export function ManualAuthCard({
       {mode === 'google' && (
         <div className="space-y-4">
           <p className="text-sm text-[#4b677d] dark:text-[#9dbdd2] leading-relaxed">
-            Connectez-vous en un clic avec votre compte Google. Vous pourrez ensuite définir votre code PIN à 4 chiffres dans les paramètres.
+            Créez votre compte ou connectez-vous en un clic avec Google.
           </p>
+          <label className="block space-y-1.5">
+            <span className="text-xs font-semibold text-[#355269] dark:text-[#b6d0e2]">
+              Numéro WhatsApp de votre atelier (pour le suivi et les nouveautés)
+            </span>
+            <div className="relative">
+              <MessageCircle
+                className="w-4 h-4 text-[#067647] dark:text-[#6ce9a6] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                type="tel"
+                inputMode="tel"
+                value={signupWhatsApp}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSignupWhatsApp(val);
+                  try {
+                    if (val.trim()) localStorage.setItem('ct_pending_signup_whatsapp', val.trim());
+                    else localStorage.removeItem('ct_pending_signup_whatsapp');
+                  } catch {
+                    // ignore
+                  }
+                }}
+                placeholder="+237 6XX XX XX XX"
+                className="w-full min-h-[44px] ps-10 pe-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-[#f8fbfd] dark:bg-[#0c1d29] text-sm font-mono-num text-[#0f2d42] dark:text-[#e6f4fc] focus:outline-none focus:border-[#0b6fa8] focus:ring-2 focus:ring-[#0b6fa8]/25"
+              />
+            </div>
+          </label>
           <button
             type="button"
-            onClick={() => void onGoogleSignIn()}
+            onClick={() => {
+              if (!acceptedTerms) {
+                setError(
+                  'Veuillez accepter la politique de confidentialité et les conditions d’utilisation.',
+                );
+                return;
+              }
+              if (signupWhatsApp.trim()) {
+                try {
+                  localStorage.setItem('ct_pending_signup_whatsapp', signupWhatsApp.trim());
+                } catch {
+                  // ignore
+                }
+              }
+              void onGoogleSignIn();
+            }}
             className="w-full sm:w-auto min-h-[46px] px-6 py-2.5 rounded-xl bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:hover:bg-[#5eb9ec] text-white dark:text-[#08202f] text-sm font-semibold flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
           >
             <LogIn className="w-4 h-4" />
@@ -576,6 +679,43 @@ export function ManualAuthCard({
           </button>
         </div>
       )}
+
+      {/* Privacy Policy & Terms validation at registration/sign-in */}
+      <div className="pt-3 border-t border-[#e5eff6] dark:border-[#1f3c50]">
+        <label className="flex items-start gap-2.5 text-xs text-[#4b677d] dark:text-[#9dbdd2] cursor-pointer leading-relaxed">
+          <input
+            type="checkbox"
+            checked={acceptedTerms}
+            onChange={(e) => {
+              setAcceptedTerms(e.target.checked);
+              if (e.target.checked && error) setError(null);
+            }}
+            className="mt-0.5 w-4 h-4 rounded border-[#b9d9ea] text-[#0b6fa8] focus:ring-[#0b6fa8] shrink-0"
+          />
+          <span>
+            J’accepte les conditions d’utilisation et la{' '}
+            {onOpenPrivacy ? (
+              <button
+                type="button"
+                onClick={onOpenPrivacy}
+                className="font-semibold text-[#0b6fa8] dark:text-[#7cc9f2] hover:underline"
+              >
+                politique de confidentialité
+              </button>
+            ) : (
+              <a
+                href="/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-[#0b6fa8] dark:text-[#7cc9f2] hover:underline"
+              >
+                politique de confidentialité
+              </a>
+            )}
+            .
+          </span>
+        </label>
+      </div>
     </div>
   );
 }

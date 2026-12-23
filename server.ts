@@ -1,5 +1,7 @@
 import 'dotenv/config';
+import crypto from 'crypto';
 import express from 'express';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import {
@@ -12,28 +14,43 @@ import {
 import {
   addAdminEmail,
   adminApproveSubscriptionPayment,
+  adminCreateWorkshop,
+  adminDeleteWorkshop,
   adminExtendUserSubscription,
   adminRejectSubscriptionPayment,
+  adminSetUserPin,
   adminSetUserSuspended,
+  adminUnlockAndRevokeSessions,
+  adminUpdateWorkshopProfile,
   checkUserAccessStatus,
+  composeStructuredAddress,
+  createAppAnnouncement,
   createLotForUid,
   createOrderForUid,
+  deleteAppAnnouncement,
   deleteLotForUid,
   deleteOrderForUid,
+  deleteSavedClientForUid,
+  getAdminDiagnostics,
   getAdminOverview,
   getAtelierDataForUid,
+  getLatestAppAnnouncement,
   getPaymentSettings,
+  getWorkshopById,
   importOrdersForUid,
+  listAppAnnouncements,
   listLotsForUid,
   recordLotPaymentForUid,
   recordPaymentForUid,
   recordSubscriptionPaymentForUid,
   removeAdminEmailById,
+  runAdminMaintenanceCleanup,
   setOrderDeliveredForUid,
   updateLotForUid,
   updateOrderForUid,
   updateUserSettings,
   upsertPaymentSettings,
+  upsertSavedClientForUid,
   type EmployeeScope,
 } from './src/db/atelier.ts';
 import {
@@ -54,6 +71,20 @@ import {
   isValidAuthCodeFormat,
   isValidPinFormat,
 } from './src/utils/authCrypto.ts';
+import {
+  agentCreateTailorWorkshop,
+  attributeUserReferralByCode,
+  cleanupExpiredAgentSessions,
+  createFieldAgent,
+  deleteFieldAgent,
+  getAgentDashboard,
+  listFieldAgentsForAdmin,
+  revokeAgentSessionToken,
+  updateFieldAgent,
+  verifyAgentSessionToken,
+  verifyFieldAgentLogin,
+  type AgentSessionIdentity,
+} from './src/db/fieldAgents.ts';
 import {
   isEmailDeliveryConfigured,
   sendAuthCodeEmail,
@@ -100,8 +131,37 @@ function checkRateLimit(key: string, maxRequests: number, windowMs: number): boo
   return true;
 }
 
+const APP_BUILD_VERSION = (() => {
+  try {
+    const distHtml = path.resolve(process.cwd(), 'dist', 'index.html');
+    if (fs.existsSync(distHtml)) {
+      const content = fs.readFileSync(distHtml);
+      return crypto.createHash('sha256').update(content).digest('hex').slice(0, 16);
+    }
+  } catch {
+    // fallback to boot timestamp
+  }
+  return `dev-${Date.now()}`;
+})();
+
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true });
+});
+
+app.get('/api/app-version', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  res.json({ version: APP_BUILD_VERSION });
+});
+
+app.get('/api/announcements/latest', async (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  try {
+    const announcement = await getLatestAppAnnouncement();
+    res.json({ announcement });
+  } catch (error) {
+    console.error('GET /api/announcements/latest failed:', error);
+    res.json({ announcement: null });
+  }
 });
 
 app.get('/api/auth/config', (_req, res) => {
@@ -356,6 +416,28 @@ app.post('/api/auth/verify-code', async (req, res) => {
       return;
     }
 
+    const referralCode =
+      typeof req.body?.referralCode === 'string'
+        ? req.body.referralCode
+        : typeof req.headers['x-referral-code'] === 'string'
+          ? req.headers['x-referral-code']
+          : '';
+    const rawSignupPhone =
+      typeof req.body?.atelierPhone === 'string' ? req.body.atelierPhone.trim() : '';
+    if (referralCode || rawSignupPhone) {
+      const createdUser = await findUserByEmail(result.email);
+      if (createdUser) {
+        if (referralCode) {
+          await attributeUserReferralByCode(createdUser.id, referralCode).catch(() => {});
+        }
+        if (rawSignupPhone && !createdUser.atelierPhone) {
+          await updateUserSettings(result.uid, result.email, {
+            atelierPhone: rawSignupPhone,
+          }).catch(() => {});
+        }
+      }
+    }
+
     const admin = await isAdminUser({
       uid: result.uid,
       email: result.email,
@@ -442,6 +524,16 @@ app.get('/api/atelier', requireAuth, async (req: AuthRequest, res) => {
       req.user!.email ?? '',
       scopeEmployee,
     );
+    const referralCode =
+      typeof req.headers['x-referral-code'] === 'string'
+        ? req.headers['x-referral-code']
+        : '';
+    if (!isEmployee && referralCode && req.user?.email) {
+      const ownerRow = await findUserByEmail(req.user.email);
+      if (ownerRow) {
+        await attributeUserReferralByCode(ownerRow.id, referralCode).catch(() => {});
+      }
+    }
     const security = isEmployee
       ? { hasPin: true, pinUpdatedAt: null, emailDeliveryConfigured: false }
       : await getUserSecurityStatus(req.user!.uid);
@@ -483,6 +575,20 @@ app.put('/api/settings', requireAuth, requireOwner, async (req: AuthRequest, res
       typeof body.atelierEmail === 'string' ? body.atelierEmail : undefined;
     const atelierAddress =
       typeof body.atelierAddress === 'string' ? body.atelierAddress : undefined;
+    const atelierCountry =
+      typeof body.atelierCountry === 'string' ? body.atelierCountry : undefined;
+    const atelierCity =
+      typeof body.atelierCity === 'string' ? body.atelierCity : undefined;
+    const atelierNeighborhood =
+      typeof body.atelierNeighborhood === 'string'
+        ? body.atelierNeighborhood
+        : undefined;
+    const atelierStreet =
+      typeof body.atelierStreet === 'string' ? body.atelierStreet : undefined;
+    const atelierLat =
+      typeof body.atelierLat === 'string' ? body.atelierLat : undefined;
+    const atelierLng =
+      typeof body.atelierLng === 'string' ? body.atelierLng : undefined;
     const lang = isValidLang(body.lang) ? body.lang : undefined;
     const updated = await updateUserSettings(
       req.user!.uid,
@@ -493,6 +599,12 @@ app.put('/api/settings', requireAuth, requireOwner, async (req: AuthRequest, res
         atelierPhone,
         atelierEmail,
         atelierAddress,
+        atelierCountry,
+        atelierCity,
+        atelierNeighborhood,
+        atelierStreet,
+        atelierLat,
+        atelierLng,
         lang,
       },
     );
@@ -503,6 +615,125 @@ app.put('/api/settings', requireAuth, requireOwner, async (req: AuthRequest, res
   }
 });
 
+// Server-side Google Maps Geocoding helper (avoids browser CORS issues and keeps REST key server-side)
+interface ParsedGeoComponents {
+  country: string;
+  city: string;
+  neighborhood: string;
+  street: string;
+  formattedAddress: string;
+  lat: string;
+  lng: string;
+}
+
+function parseGoogleGeocodeResult(result: {
+  formatted_address?: string;
+  geometry?: { location?: { lat?: number; lng?: number } };
+  address_components?: Array<{ long_name?: string; types?: string[] }>;
+}): ParsedGeoComponents {
+  const comps = Array.isArray(result.address_components) ? result.address_components : [];
+  const pick = (...types: string[]) => {
+    for (const t of types) {
+      const found = comps.find((c) => Array.isArray(c.types) && c.types.includes(t));
+      if (found?.long_name) return found.long_name;
+    }
+    return '';
+  };
+  const country = pick('country');
+  const city = pick('locality', 'administrative_area_level_2', 'administrative_area_level_1');
+  const neighborhood = pick(
+    'sublocality_level_1',
+    'sublocality',
+    'neighborhood',
+    'administrative_area_level_3',
+  );
+  const route = pick('route');
+  const streetNumber = pick('street_number');
+  const street = [streetNumber, route].filter(Boolean).join(' ').trim();
+  const latNum = result.geometry?.location?.lat;
+  const lngNum = result.geometry?.location?.lng;
+  return {
+    country,
+    city,
+    neighborhood,
+    street,
+    formattedAddress: result.formatted_address ?? '',
+    lat: typeof latNum === 'number' && Number.isFinite(latNum) ? String(Number(latNum.toFixed(6))) : '',
+    lng: typeof lngNum === 'number' && Number.isFinite(lngNum) ? String(Number(lngNum.toFixed(6))) : '',
+  };
+}
+
+function getServerMapsApiKey(): string {
+  return (
+    process.env['GOOGLE_MAPS_API_KEY'] ||
+    process.env['VITE_GOOGLE_MAPS_API_KEY'] ||
+    ''
+  ).trim();
+}
+
+app.post('/api/geocode/reverse', requireAuth, async (req: AuthRequest, res) => {
+  const lat = Number(req.body?.lat);
+  const lng = Number(req.body?.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+    res.status(400).json({ error: 'Coordonnées géographiques invalides.' });
+    return;
+  }
+  const apiKey = getServerMapsApiKey();
+  if (!apiKey) {
+    res.status(503).json({ error: 'Service de géolocalisation indisponible.' });
+    return;
+  }
+  try {
+    const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${encodeURIComponent(
+      `${lat},${lng}`,
+    )}&language=fr&key=${encodeURIComponent(apiKey)}`;
+    const upstream = await fetch(url);
+    if (upstream.status === 429) {
+      res.status(429).json({
+        error: 'Quota Google Maps atteint temporairement.',
+        code: 'OVER_QUERY_LIMIT',
+      });
+      return;
+    }
+    const payload = (await upstream.json()) as {
+      status?: string;
+      results?: Array<{
+        formatted_address?: string;
+        geometry?: { location?: { lat?: number; lng?: number } };
+        address_components?: Array<{ long_name?: string; types?: string[] }>;
+      }>;
+    };
+    if (payload.status === 'OVER_QUERY_LIMIT' || payload.status === 'OVER_DAILY_LIMIT') {
+      res.status(429).json({
+        error: 'Quota Google Maps atteint temporairement.',
+        code: 'OVER_QUERY_LIMIT',
+      });
+      return;
+    }
+    if (payload.status !== 'OK' || !payload.results || payload.results.length === 0) {
+      res.json({
+        country: '',
+        city: '',
+        neighborhood: '',
+        street: '',
+        formattedAddress: '',
+        lat: String(Number(lat.toFixed(6))),
+        lng: String(Number(lng.toFixed(6))),
+      });
+      return;
+    }
+    const parsed = parseGoogleGeocodeResult(payload.results[0]);
+    res.json({
+      ...parsed,
+      lat: parsed.lat || String(Number(lat.toFixed(6))),
+      lng: parsed.lng || String(Number(lng.toFixed(6))),
+    });
+  } catch (error) {
+    console.error('POST /api/geocode/reverse failed:', error);
+    res.status(500).json({ error: 'Impossible d’identifier cette adresse.' });
+  }
+});
+
 app.get('/api/admin/overview', requireAuth, requireAdmin, async (_req, res) => {
   try {
     const overview = await getAdminOverview();
@@ -510,6 +741,633 @@ app.get('/api/admin/overview', requireAuth, requireAdmin, async (_req, res) => {
   } catch (error) {
     console.error('GET /api/admin/overview failed:', error);
     res.status(500).json({ error: 'Impossible de charger le tableau de bord.' });
+  }
+});
+
+app.post('/api/admin/users', requireAuth, requireAdmin, async (req, res) => {
+  const b = req.body ?? {};
+  const rawEmail = typeof b.email === 'string' ? b.email : '';
+  const emailErr = validateAdminEmail(rawEmail, 'fr');
+  if (emailErr) {
+    res.status(400).json({ error: emailErr });
+    return;
+  }
+  const atelierName = typeof b.atelierName === 'string' ? b.atelierName.trim() : '';
+  if (!atelierName) {
+    res.status(400).json({ error: 'Indiquez le nom de l’atelier.' });
+    return;
+  }
+  const atelierPhone = typeof b.atelierPhone === 'string' ? b.atelierPhone.trim() : '';
+  const lang = typeof b.lang === 'string' && isValidLang(b.lang) ? b.lang : 'fr';
+  const pin = typeof b.pin === 'string' ? b.pin.trim() : '';
+  if (pin && !isValidPinFormat(pin)) {
+    res.status(400).json({ error: 'Le code PIN doit contenir exactement 4 chiffres.' });
+    return;
+  }
+  const initialPlan =
+    b.initialPlan === 'trial' || isValidPlanId(b.initialPlan)
+      ? b.initialPlan
+      : 'trial';
+
+  try {
+    const result = await adminCreateWorkshop({
+      email: rawEmail,
+      atelierName,
+      atelierPhone,
+      lang,
+      pin: pin || undefined,
+      initialPlan,
+    });
+    if (result.status === 'exists') {
+      res.status(409).json({ error: 'Un atelier existe déjà avec cette adresse e-mail.' });
+      return;
+    }
+    const overview = await getAdminOverview();
+    res.status(201).json(overview);
+  } catch (error) {
+    console.error('POST /api/admin/users failed:', error);
+    res.status(500).json({ error: 'Impossible de créer cet atelier.' });
+  }
+});
+
+app.patch(
+  '/api/admin/users/:id/profile',
+  requireAuth,
+  requireAdmin,
+  async (req, res) => {
+    const targetId = Number(req.params.id);
+    if (!Number.isInteger(targetId) || targetId <= 0) {
+      res.status(400).json({ error: 'Identifiant invalide.' });
+      return;
+    }
+    const b = req.body ?? {};
+    const atelierName = typeof b.atelierName === 'string' ? b.atelierName.trim() : undefined;
+    const atelierPhone = typeof b.atelierPhone === 'string' ? b.atelierPhone.trim() : undefined;
+    const atelierCountry = typeof b.atelierCountry === 'string' ? b.atelierCountry.trim() : undefined;
+    const atelierCity = typeof b.atelierCity === 'string' ? b.atelierCity.trim() : undefined;
+    const atelierNeighborhood =
+      typeof b.atelierNeighborhood === 'string' ? b.atelierNeighborhood.trim() : undefined;
+    const atelierStreet = typeof b.atelierStreet === 'string' ? b.atelierStreet.trim() : undefined;
+    const atelierLat = typeof b.atelierLat === 'string' ? b.atelierLat.trim() : undefined;
+    const atelierLng = typeof b.atelierLng === 'string' ? b.atelierLng.trim() : undefined;
+    const lang = typeof b.lang === 'string' && isValidLang(b.lang) ? b.lang : undefined;
+    try {
+      const updated = await adminUpdateWorkshopProfile(targetId, {
+        atelierName,
+        atelierPhone,
+        atelierCountry,
+        atelierCity,
+        atelierNeighborhood,
+        atelierStreet,
+        atelierLat,
+        atelierLng,
+        lang,
+      });
+      if (!updated) {
+        res.status(404).json({ error: 'Atelier introuvable.' });
+        return;
+      }
+      const overview = await getAdminOverview();
+      res.json(overview);
+    } catch (error) {
+      console.error('PATCH /api/admin/users/:id/profile failed:', error);
+      res.status(500).json({ error: 'Impossible de modifier les informations de l’atelier.' });
+    }
+  },
+);
+
+app.post(
+  '/api/admin/users/:id/geocode',
+  requireAuth,
+  requireAdmin,
+  async (req, res) => {
+    const targetId = Number(req.params.id);
+    if (!Number.isInteger(targetId) || targetId <= 0) {
+      res.status(400).json({ error: 'Identifiant invalide.' });
+      return;
+    }
+    const apiKey = getServerMapsApiKey();
+    if (!apiKey) {
+      res.status(503).json({ error: 'Clé Google Maps non configurée sur le serveur.' });
+      return;
+    }
+    try {
+      const workshop = await getWorkshopById(targetId);
+      if (!workshop) {
+        res.status(404).json({ error: 'Atelier introuvable.' });
+        return;
+      }
+      const rawQuery =
+        typeof req.body?.query === 'string' && req.body.query.trim()
+          ? req.body.query.trim()
+          : composeStructuredAddress({
+              street: workshop.atelierStreet,
+              neighborhood: workshop.atelierNeighborhood,
+              city: workshop.atelierCity,
+              country: workshop.atelierCountry,
+            }) || workshop.atelierAddress;
+      if (!rawQuery) {
+        res.status(400).json({
+          error: 'Renseignez au moins la ville ou le quartier de cet atelier avant de le localiser.',
+        });
+        return;
+      }
+      const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(
+        rawQuery,
+      )}&region=cm&language=fr&key=${encodeURIComponent(apiKey)}`;
+      const upstream = await fetch(url);
+      if (upstream.status === 429) {
+        res.status(429).json({
+          error: 'Quota Google Maps atteint temporairement.',
+          code: 'OVER_QUERY_LIMIT',
+        });
+        return;
+      }
+      const payload = (await upstream.json()) as {
+        status?: string;
+        results?: Array<{
+          formatted_address?: string;
+          geometry?: { location?: { lat?: number; lng?: number } };
+          address_components?: Array<{ long_name?: string; types?: string[] }>;
+        }>;
+      };
+      if (payload.status === 'OVER_QUERY_LIMIT' || payload.status === 'OVER_DAILY_LIMIT') {
+        res.status(429).json({
+          error: 'Quota Google Maps atteint temporairement.',
+          code: 'OVER_QUERY_LIMIT',
+        });
+        return;
+      }
+      if (payload.status !== 'OK' || !payload.results || payload.results.length === 0) {
+        res.status(404).json({
+          error: `Aucun point trouvé sur la carte pour « ${rawQuery} ». Précisez la ville et le pays.`,
+        });
+        return;
+      }
+      const parsed = parseGoogleGeocodeResult(payload.results[0]);
+      await adminUpdateWorkshopProfile(targetId, {
+        atelierCountry: workshop.atelierCountry || parsed.country,
+        atelierCity: workshop.atelierCity || parsed.city,
+        atelierNeighborhood: workshop.atelierNeighborhood || parsed.neighborhood,
+        atelierStreet: workshop.atelierStreet || parsed.street,
+        atelierLat: parsed.lat,
+        atelierLng: parsed.lng,
+      });
+      const overview = await getAdminOverview();
+      res.json({ overview, geocoded: parsed });
+    } catch (error) {
+      console.error('POST /api/admin/users/:id/geocode failed:', error);
+      res.status(500).json({ error: 'Impossible de géolocaliser cet atelier.' });
+    }
+  },
+);
+
+// Admin App Announcements (Mises à jour & diffusion WhatsApp)
+app.get('/api/admin/announcements', requireAuth, requireAdmin, async (_req, res) => {
+  try {
+    const announcements = await listAppAnnouncements();
+    res.json({ announcements });
+  } catch (error) {
+    console.error('GET /api/admin/announcements failed:', error);
+    res.status(500).json({ error: 'Impossible de charger les mises à jour.' });
+  }
+});
+
+app.post('/api/admin/announcements', requireAuth, requireAdmin, async (req: AuthRequest, res) => {
+  const b = req.body ?? {};
+  const version = typeof b.version === 'string' ? b.version.trim() : '';
+  const title = typeof b.title === 'string' ? b.title.trim() : '';
+  const summary = typeof b.summary === 'string' ? b.summary.trim() : '';
+  if (!title || !summary) {
+    res.status(400).json({ error: 'Indiquez le titre et le détail de la mise à jour.' });
+    return;
+  }
+  try {
+    const created = await createAppAnnouncement({
+      version: version || 'v2.0',
+      title,
+      summary,
+      createdBy: req.user?.email ?? '',
+    });
+    const announcements = await listAppAnnouncements();
+    res.status(201).json({ created, announcements });
+  } catch (error) {
+    console.error('POST /api/admin/announcements failed:', error);
+    res.status(500).json({ error: 'Impossible de publier la mise à jour.' });
+  }
+});
+
+app.delete(
+  '/api/admin/announcements/:id',
+  requireAuth,
+  requireAdmin,
+  async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      res.status(400).json({ error: 'Identifiant invalide.' });
+      return;
+    }
+    try {
+      const ok = await deleteAppAnnouncement(id);
+      if (!ok) {
+        res.status(404).json({ error: 'Annonce introuvable.' });
+        return;
+      }
+      const announcements = await listAppAnnouncements();
+      res.json({ announcements });
+    } catch (error) {
+      console.error('DELETE /api/admin/announcements/:id failed:', error);
+      res.status(500).json({ error: 'Impossible de supprimer cette annonce.' });
+    }
+  },
+);
+
+app.put(
+  '/api/admin/users/:id/pin',
+  requireAuth,
+  requireAdmin,
+  async (req, res) => {
+    const targetId = Number(req.params.id);
+    if (!Number.isInteger(targetId) || targetId <= 0) {
+      res.status(400).json({ error: 'Identifiant invalide.' });
+      return;
+    }
+    const pin = typeof req.body?.pin === 'string' ? req.body.pin.trim() : '';
+    if (!isValidPinFormat(pin)) {
+      res.status(400).json({ error: 'Le code PIN doit contenir exactement 4 chiffres.' });
+      return;
+    }
+    try {
+      const ok = await adminSetUserPin(targetId, pin);
+      if (!ok) {
+        res.status(404).json({ error: 'Atelier introuvable.' });
+        return;
+      }
+      const overview = await getAdminOverview();
+      res.json(overview);
+    } catch (error) {
+      console.error('PUT /api/admin/users/:id/pin failed:', error);
+      res.status(500).json({ error: 'Impossible de définir le code PIN.' });
+    }
+  },
+);
+
+app.post(
+  '/api/admin/users/:id/unlock',
+  requireAuth,
+  requireAdmin,
+  async (req, res) => {
+    const targetId = Number(req.params.id);
+    if (!Number.isInteger(targetId) || targetId <= 0) {
+      res.status(400).json({ error: 'Identifiant invalide.' });
+      return;
+    }
+    const revokeSessions = Boolean(req.body?.revokeSessions);
+    try {
+      const result = await adminUnlockAndRevokeSessions(targetId, revokeSessions);
+      if (!result.found) {
+        res.status(404).json({ error: 'Atelier introuvable.' });
+        return;
+      }
+      const overview = await getAdminOverview();
+      res.json({ overview, revokedCount: result.revokedCount });
+    } catch (error) {
+      console.error('POST /api/admin/users/:id/unlock failed:', error);
+      res.status(500).json({ error: 'Impossible de débloquer ce compte.' });
+    }
+  },
+);
+
+app.delete(
+  '/api/admin/users/:id',
+  requireAuth,
+  requireAdmin,
+  async (req: AuthRequest, res) => {
+    const targetId = Number(req.params.id);
+    if (!Number.isInteger(targetId) || targetId <= 0) {
+      res.status(400).json({ error: 'Identifiant invalide.' });
+      return;
+    }
+    try {
+      const result = await adminDeleteWorkshop(targetId, req.user?.email ?? '');
+      if (result.status === 'not_found') {
+        res.status(404).json({ error: 'Atelier introuvable.' });
+        return;
+      }
+      if (result.status === 'cannot_delete_self') {
+        res.status(400).json({ error: 'Impossible de supprimer votre propre compte.' });
+        return;
+      }
+      if (result.status === 'cannot_delete_admin') {
+        res.status(403).json({ error: 'Impossible de supprimer le compte administrateur principal.' });
+        return;
+      }
+      const overview = await getAdminOverview();
+      res.json(overview);
+    } catch (error) {
+      console.error('DELETE /api/admin/users/:id failed:', error);
+      res.status(500).json({ error: 'Impossible de supprimer cet atelier.' });
+    }
+  },
+);
+
+app.get('/api/admin/diagnostics', requireAuth, requireAdmin, async (_req, res) => {
+  try {
+    const diagnostics = await getAdminDiagnostics();
+    res.json(diagnostics);
+  } catch (error) {
+    console.error('GET /api/admin/diagnostics failed:', error);
+    res.status(500).json({ error: 'Impossible d’exécuter le diagnostic.' });
+  }
+});
+
+app.post('/api/admin/maintenance/cleanup', requireAuth, requireAdmin, async (_req, res) => {
+  try {
+    const [result, deletedAgentSessions] = await Promise.all([
+      runAdminMaintenanceCleanup(),
+      cleanupExpiredAgentSessions(),
+    ]);
+    const [overview, diagnostics] = await Promise.all([
+      getAdminOverview(),
+      getAdminDiagnostics(),
+    ]);
+    res.json({
+      deletedSessions: result.deletedSessions + deletedAgentSessions,
+      deletedCodes: result.deletedCodes,
+      overview,
+      diagnostics,
+    });
+  } catch (error) {
+    console.error('POST /api/admin/maintenance/cleanup failed:', error);
+    res.status(500).json({ error: 'Impossible de nettoyer les sessions et codes expirés.' });
+  }
+});
+
+// ---------- Admin Field Agents (Commerciaux terrain) ----------
+
+app.get('/api/admin/agents', requireAuth, requireAdmin, async (req, res) => {
+  const month = typeof req.query.month === 'string' ? req.query.month : undefined;
+  try {
+    const data = await listFieldAgentsForAdmin(month);
+    res.json(data);
+  } catch (error) {
+    console.error('GET /api/admin/agents failed:', error);
+    res.status(500).json({ error: 'Impossible de charger les agents terrain.' });
+  }
+});
+
+app.post('/api/admin/agents', requireAuth, requireAdmin, async (req: AuthRequest, res) => {
+  const b = req.body ?? {};
+  const name = typeof b.name === 'string' ? b.name.trim() : '';
+  const pin = typeof b.pin === 'string' ? b.pin.trim() : '';
+  const code = typeof b.code === 'string' ? b.code.trim() : '';
+  const phone = typeof b.phone === 'string' ? b.phone.trim() : '';
+  const zone = typeof b.zone === 'string' ? b.zone.trim() : '';
+  const month = typeof b.month === 'string' ? b.month : undefined;
+
+  if (!name) {
+    res.status(400).json({ error: 'Indiquez le nom complet de l’agent.' });
+    return;
+  }
+  if (!isValidPinFormat(pin)) {
+    res.status(400).json({ error: 'Le code PIN de l’agent doit contenir exactement 4 chiffres.' });
+    return;
+  }
+
+  try {
+    const result = await createFieldAgent(
+      {
+        name,
+        code: code || undefined,
+        phone,
+        zone,
+        pin,
+        monthlyTarget: typeof b.monthlyTarget === 'number' ? b.monthlyTarget : Number(b.monthlyTarget) || undefined,
+        dailyTarget: typeof b.dailyTarget === 'number' ? b.dailyTarget : Number(b.dailyTarget) || undefined,
+        baseSalary: typeof b.baseSalary === 'number' ? b.baseSalary : Number(b.baseSalary) || undefined,
+        bonusPerStep: typeof b.bonusPerStep === 'number' ? b.bonusPerStep : Number(b.bonusPerStep) || undefined,
+      },
+      req.user?.email ?? '',
+    );
+    if (result.status === 'code_exists') {
+      res.status(409).json({ error: 'Ce code agent est déjà utilisé. Choisissez un autre code.' });
+      return;
+    }
+    const data = await listFieldAgentsForAdmin(month);
+    res.status(201).json({ ...data, createdCode: result.code });
+  } catch (error) {
+    console.error('POST /api/admin/agents failed:', error);
+    res.status(500).json({ error: 'Impossible de créer cet agent terrain.' });
+  }
+});
+
+app.patch('/api/admin/agents/:id', requireAuth, requireAdmin, async (req, res) => {
+  const agentId = Number(req.params.id);
+  if (!Number.isInteger(agentId) || agentId <= 0) {
+    res.status(400).json({ error: 'Identifiant invalide.' });
+    return;
+  }
+  const b = req.body ?? {};
+  const pin = typeof b.pin === 'string' ? b.pin.trim() : '';
+  if (pin && !isValidPinFormat(pin)) {
+    res.status(400).json({ error: 'Le code PIN doit contenir exactement 4 chiffres.' });
+    return;
+  }
+  const month = typeof b.month === 'string' ? b.month : undefined;
+
+  try {
+    const ok = await updateFieldAgent(agentId, {
+      name: typeof b.name === 'string' ? b.name : undefined,
+      phone: typeof b.phone === 'string' ? b.phone : undefined,
+      zone: typeof b.zone === 'string' ? b.zone : undefined,
+      active: typeof b.active === 'boolean' ? b.active : undefined,
+      pin: pin || undefined,
+      monthlyTarget:
+        b.monthlyTarget !== undefined ? Number(b.monthlyTarget) : undefined,
+      dailyTarget: b.dailyTarget !== undefined ? Number(b.dailyTarget) : undefined,
+      baseSalary: b.baseSalary !== undefined ? Number(b.baseSalary) : undefined,
+      bonusPerStep:
+        b.bonusPerStep !== undefined ? Number(b.bonusPerStep) : undefined,
+    });
+    if (!ok) {
+      res.status(404).json({ error: 'Agent introuvable.' });
+      return;
+    }
+    const data = await listFieldAgentsForAdmin(month);
+    res.json(data);
+  } catch (error) {
+    console.error('PATCH /api/admin/agents/:id failed:', error);
+    res.status(500).json({ error: 'Impossible de modifier cet agent.' });
+  }
+});
+
+app.delete('/api/admin/agents/:id', requireAuth, requireAdmin, async (req, res) => {
+  const agentId = Number(req.params.id);
+  if (!Number.isInteger(agentId) || agentId <= 0) {
+    res.status(400).json({ error: 'Identifiant invalide.' });
+    return;
+  }
+  const month = typeof req.query.month === 'string' ? req.query.month : undefined;
+  try {
+    const ok = await deleteFieldAgent(agentId);
+    if (!ok) {
+      res.status(404).json({ error: 'Agent introuvable.' });
+      return;
+    }
+    const data = await listFieldAgentsForAdmin(month);
+    res.json(data);
+  } catch (error) {
+    console.error('DELETE /api/admin/agents/:id failed:', error);
+    res.status(500).json({ error: 'Impossible de supprimer cet agent.' });
+  }
+});
+
+// ---------- Field Agent Self-Service Portal (/api/agent/*) ----------
+
+interface AgentAuthRequest extends express.Request {
+  agent?: AgentSessionIdentity;
+  agentToken?: string;
+}
+
+async function requireAgentAuth(
+  req: AgentAuthRequest,
+  res: express.Response,
+  next: express.NextFunction,
+) {
+  const authHeader = req.headers.authorization || '';
+  const match = authHeader.match(/^Bearer\s+(.+)$/i);
+  if (!match) {
+    res.status(401).json({ error: 'Connexion agent requise.' });
+    return;
+  }
+  const token = match[1].trim();
+  try {
+    const identity = await verifyAgentSessionToken(token);
+    if (!identity) {
+      res.status(401).json({ error: 'Session agent expirée ou invalide.' });
+      return;
+    }
+    req.agent = identity;
+    req.agentToken = token;
+    next();
+  } catch (error) {
+    console.error('requireAgentAuth failed:', error);
+    res.status(500).json({ error: 'Erreur de vérification de session.' });
+  }
+}
+
+app.post('/api/agent/login', async (req, res) => {
+  const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
+  const pin = typeof req.body?.pin === 'string' ? req.body.pin.trim() : '';
+  const ip = req.ip || 'unknown';
+
+  if (!checkRateLimit(`agent-pin:${ip}:${code.toUpperCase()}`, 12, 10 * 60 * 1000)) {
+    res.status(429).json({ error: 'Trop de tentatives. Patientez quelques minutes.' });
+    return;
+  }
+  if (!code || !isValidPinFormat(pin)) {
+    res.status(400).json({ error: 'Indiquez votre code agent et votre PIN à 4 chiffres.' });
+    return;
+  }
+
+  try {
+    const result = await verifyFieldAgentLogin(code, pin);
+    if (!result.ok) {
+      if (result.error === 'disabled') {
+        res.status(403).json({ error: 'Votre compte agent a été suspendu par l’administrateur.' });
+        return;
+      }
+      if (result.error === 'locked') {
+        res.status(423).json({
+          error: 'Compte temporairement verrouillé après plusieurs essais. Réessayez dans 15 minutes ou contactez l’administrateur.',
+        });
+        return;
+      }
+      res.status(401).json({ error: 'Code agent ou PIN incorrect.' });
+      return;
+    }
+    res.json(result);
+  } catch (error) {
+    console.error('POST /api/agent/login failed:', error);
+    res.status(500).json({ error: 'Impossible de se connecter.' });
+  }
+});
+
+app.post('/api/agent/logout', requireAgentAuth, async (req: AgentAuthRequest, res) => {
+  try {
+    if (req.agentToken) {
+      await revokeAgentSessionToken(req.agentToken);
+    }
+    res.json({ ok: true });
+  } catch (error) {
+    console.error('POST /api/agent/logout failed:', error);
+    res.status(500).json({ error: 'Impossible de fermer la session.' });
+  }
+});
+
+app.get('/api/agent/dashboard', requireAgentAuth, async (req: AgentAuthRequest, res) => {
+  const month = typeof req.query.month === 'string' ? req.query.month : undefined;
+  try {
+    const dashboard = await getAgentDashboard(req.agent!.agentId, month);
+    if (!dashboard) {
+      res.status(404).json({ error: 'Agent introuvable.' });
+      return;
+    }
+    res.json(dashboard);
+  } catch (error) {
+    console.error('GET /api/agent/dashboard failed:', error);
+    res.status(500).json({ error: 'Impossible de charger votre tableau de bord.' });
+  }
+});
+
+app.post('/api/agent/workshops', requireAgentAuth, async (req: AgentAuthRequest, res) => {
+  const b = req.body ?? {};
+  const rawEmail = typeof b.email === 'string' ? b.email : '';
+  const emailErr = validateAdminEmail(rawEmail, 'fr');
+  if (emailErr) {
+    res.status(400).json({ error: emailErr });
+    return;
+  }
+  const atelierName = typeof b.atelierName === 'string' ? b.atelierName.trim() : '';
+  if (!atelierName) {
+    res.status(400).json({ error: 'Indiquez le nom de l’atelier du tailleur.' });
+    return;
+  }
+  const atelierPhone = typeof b.atelierPhone === 'string' ? b.atelierPhone.trim() : '';
+  const lang = typeof b.lang === 'string' && isValidLang(b.lang) ? b.lang : 'fr';
+  const pin = typeof b.pin === 'string' ? b.pin.trim() : '';
+  if (pin && !isValidPinFormat(pin)) {
+    res.status(400).json({ error: 'Le code PIN du tailleur doit contenir exactement 4 chiffres.' });
+    return;
+  }
+
+  try {
+    const result = await agentCreateTailorWorkshop(req.agent!.agentId, {
+      email: rawEmail,
+      atelierName,
+      atelierPhone,
+      lang,
+      pin: pin || undefined,
+    });
+    if (result.status !== 'created') {
+      if (result.status === 'agent_inactive') {
+        res.status(403).json({ error: 'Votre compte agent n’est plus actif.' });
+      } else {
+        res.status(409).json({ error: 'Un atelier existe déjà avec cette adresse e-mail.' });
+      }
+      return;
+    }
+    const dashboard = await getAgentDashboard(req.agent!.agentId);
+    res.status(201).json({
+      created: {
+        email: result.email,
+        atelierName: result.atelierName,
+      },
+      dashboard,
+    });
+  } catch (error) {
+    console.error('POST /api/agent/workshops failed:', error);
+    res.status(500).json({ error: 'Impossible de créer le compte tailleur.' });
   }
 });
 
@@ -524,12 +1382,26 @@ app.patch(
       return;
     }
     const action = req.body?.action;
-    if (action !== 'trial_reset' && !isValidPlanId(action)) {
+    if (
+      action !== 'trial_reset' &&
+      action !== 'expire' &&
+      action !== 'custom_days' &&
+      !isValidPlanId(action)
+    ) {
       res.status(400).json({ error: 'Action invalide.' });
       return;
     }
+    let customDays: number | undefined;
+    if (action === 'custom_days') {
+      const parsedDays = Number(req.body?.days);
+      if (!Number.isInteger(parsedDays) || parsedDays < 1 || parsedDays > 730) {
+        res.status(400).json({ error: 'Indiquez un nombre de jours entre 1 et 730.' });
+        return;
+      }
+      customDays = parsedDays;
+    }
     try {
-      const updated = await adminExtendUserSubscription(targetId, action);
+      const updated = await adminExtendUserSubscription(targetId, action, customDays);
       if (!updated) {
         res.status(404).json({ error: 'Atelier introuvable.' });
         return;
@@ -1328,6 +2200,45 @@ app.delete('/api/lots/:id', requireAuth, async (req: AuthRequest, res) => {
   } catch (error) {
     console.error('DELETE /api/lots/:id failed:', error);
     res.status(500).json({ error: 'Impossible de supprimer le lot.' });
+  }
+});
+
+// Permanent Client Directory routes (Clients à vie)
+app.post('/api/clients', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    if (!(await guardAccess(req, res))) return;
+    const b = req.body ?? {};
+    const nom = typeof b.nom === 'string' ? b.nom.trim() : '';
+    if (!nom) {
+      res.status(400).json({ error: 'Indiquez le nom du client.' });
+      return;
+    }
+    const saved = await upsertSavedClientForUid(req.user!.uid, req.user!.email ?? '', {
+      nom,
+      tel: typeof b.tel === 'string' ? b.tel : '',
+      m: b.m && typeof b.m === 'object' ? b.m : {},
+      autres: typeof b.autres === 'string' ? b.autres : '',
+    });
+    res.status(201).json({ client: saved });
+  } catch (error) {
+    console.error('POST /api/clients failed:', error);
+    res.status(500).json({ error: 'Impossible d’enregistrer ce client.' });
+  }
+});
+
+app.delete('/api/clients/:key', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    if (!(await guardAccess(req, res))) return;
+    const key = decodeURIComponent(String(req.params.key || '')).trim();
+    if (!key) {
+      res.status(400).json({ error: 'Client invalide.' });
+      return;
+    }
+    await deleteSavedClientForUid(req.user!.uid, req.user!.email ?? '', key);
+    res.json({ ok: true });
+  } catch (error) {
+    console.error('DELETE /api/clients/:key failed:', error);
+    res.status(500).json({ error: 'Impossible de supprimer ce client.' });
   }
 });
 

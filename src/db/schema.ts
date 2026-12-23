@@ -30,6 +30,25 @@ export interface LotMemberRecord {
   measuredByName?: string;
 }
 
+export const fieldAgents = pgTable('field_agents', {
+  id: serial('id').primaryKey(),
+  name: text('name').notNull(),
+  code: text('code').notNull().unique(),
+  phone: text('phone').notNull().default(''),
+  zone: text('zone').notNull().default(''),
+  pinHash: text('pin_hash').notNull(),
+  active: boolean('active').notNull().default(true),
+  monthlyTarget: integer('monthly_target').notNull().default(120),
+  dailyTarget: integer('daily_target').notNull().default(5),
+  baseSalary: integer('base_salary').notNull().default(50000),
+  bonusPerStep: integer('bonus_per_step').notNull().default(5000),
+  pinFailedAttempts: integer('pin_failed_attempts').notNull().default(0),
+  pinLockedUntil: timestamp('pin_locked_until'),
+  createdBy: text('created_by').notNull().default(''),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
 export const users = pgTable('users', {
   id: serial('id').primaryKey(),
   uid: text('uid').notNull().unique(),
@@ -39,6 +58,13 @@ export const users = pgTable('users', {
   atelierPhone: text('atelier_phone').notNull().default(''),
   atelierEmail: text('atelier_email').notNull().default(''),
   atelierAddress: text('atelier_address').notNull().default(''),
+  atelierCountry: text('atelier_country').notNull().default(''),
+  atelierCity: text('atelier_city').notNull().default(''),
+  atelierNeighborhood: text('atelier_neighborhood').notNull().default(''),
+  atelierStreet: text('atelier_street').notNull().default(''),
+  atelierLat: text('atelier_lat').notNull().default(''),
+  atelierLng: text('atelier_lng').notNull().default(''),
+  locationUpdatedAt: timestamp('location_updated_at'),
   lang: text('lang').notNull().default('fr'),
   pinHash: text('pin_hash'),
   pinUpdatedAt: timestamp('pin_updated_at'),
@@ -50,6 +76,11 @@ export const users = pgTable('users', {
   trialStartedAt: timestamp('trial_started_at').defaultNow().notNull(),
   subscriptionPlan: text('subscription_plan'),
   subscriptionExpiresAt: timestamp('subscription_expires_at'),
+  recruitedByAgentId: integer('recruited_by_agent_id').references(
+    () => fieldAgents.id,
+    { onDelete: 'set null' },
+  ),
+  recruitedAt: timestamp('recruited_at'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
@@ -229,12 +260,72 @@ export const appSessions = pgTable('app_sessions', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
-export const usersRelations = relations(users, ({ many }) => ({
+export const agentSessions = pgTable('agent_sessions', {
+  id: serial('id').primaryKey(),
+  agentId: integer('agent_id')
+    .references(() => fieldAgents.id, { onDelete: 'cascade' })
+    .notNull(),
+  tokenHash: text('token_hash').notNull().unique(),
+  expiresAt: timestamp('expires_at').notNull(),
+  lastSeenAt: timestamp('last_seen_at').defaultNow().notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const appAnnouncements = pgTable('app_announcements', {
+  id: serial('id').primaryKey(),
+  version: text('version').notNull(),
+  title: text('title').notNull(),
+  summary: text('summary').notNull(),
+  active: boolean('active').notNull().default(true),
+  createdBy: text('created_by').notNull().default(''),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const savedClients = pgTable('saved_clients', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id')
+    .references(() => users.id, { onDelete: 'cascade' })
+    .notNull(),
+  clientKey: text('client_key').notNull(),
+  nom: text('nom').notNull(),
+  tel: text('tel').notNull().default(''),
+  m: jsonb('m').$type<Record<string, string>>().notNull().default({}),
+  autres: text('autres').notNull().default(''),
+  deletedAt: timestamp('deleted_at'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const fieldAgentsRelations = relations(fieldAgents, ({ many }) => ({
+  recruitedUsers: many(users),
+  sessions: many(agentSessions),
+}));
+
+export const agentSessionsRelations = relations(agentSessions, ({ one }) => ({
+  agent: one(fieldAgents, {
+    fields: [agentSessions.agentId],
+    references: [fieldAgents.id],
+  }),
+}));
+
+export const usersRelations = relations(users, ({ one, many }) => ({
+  recruiter: one(fieldAgents, {
+    fields: [users.recruitedByAgentId],
+    references: [fieldAgents.id],
+  }),
   orders: many(orders),
   payments: many(payments),
   subscriptionPayments: many(subscriptionPayments),
   employees: many(employees),
   sessions: many(appSessions),
+  savedClients: many(savedClients),
+}));
+
+export const savedClientsRelations = relations(savedClients, ({ one }) => ({
+  owner: one(users, {
+    fields: [savedClients.userId],
+    references: [users.id],
+  }),
 }));
 
 export const employeesRelations = relations(employees, ({ one, many }) => ({

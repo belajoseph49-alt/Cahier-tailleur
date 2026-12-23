@@ -93,8 +93,10 @@ export function PrivacyPolicyView({ onBack }: PrivacyPolicyViewProps) {
                 forme chiffrée/hachée (jamais en clair).
               </li>
               <li>
-                <strong>Informations d’atelier</strong> : nom de l’atelier, numéro de téléphone,
-                adresse, langue choisie et logo optionnel.
+                <strong>Informations d’atelier</strong> : nom de l’atelier, numéro WhatsApp,
+                adresse structurée (pays, ville, quartier, rue), coordonnées géographiques
+                optionnelles (uniquement si vous cliquez sur « Remplir avec ma position »),
+                langue choisie et logo optionnel.
               </li>
               <li>
                 <strong>Données métier saisies par l’utilisateur</strong> : noms et numéros de
@@ -116,7 +118,8 @@ export function PrivacyPolicyView({ onBack }: PrivacyPolicyViewProps) {
               Vos données sont utilisées uniquement pour fournir les fonctionnalités de
               l’application : suivi des commandes, calcul des restes à payer, édition de reçus,
               historique mensuel, accès sécurisé des employés aux seules commandes qu’ils réalisent,
-              synchronisation entre vos appareils et validation des demandes d’abonnement.
+              synchronisation entre vos appareils, assistance utilisateur via WhatsApp et validation
+              des demandes d’abonnement.
             </p>
           </section>
 
@@ -125,20 +128,30 @@ export function PrivacyPolicyView({ onBack }: PrivacyPolicyViewProps) {
               4. Stockage local et synchronisation
             </h2>
             <p className="text-sm leading-relaxed text-[#355269] dark:text-[#c0d7e6]">
-              Pour fonctionner hors ligne, certaines données sont enregistrées localement dans le
-              navigateur de votre appareil. Lorsque vous vous connectez avec un compte, les données
-              sont synchronisées de manière sécurisée avec notre serveur via HTTPS.
+              Vos données sont conservées localement sur votre appareil et synchronisées de manière
+              sécurisée avec notre serveur via HTTPS dès que vous êtes connecté à un compte.
             </p>
           </section>
 
           <section className="space-y-2">
             <h2 className="text-lg font-bold text-[#0f2d42] dark:text-[#e6f4fc]">
-              5. Partage avec des tiers
+              5. Partage avec des tiers et services de cartographie
             </h2>
             <p className="text-sm leading-relaxed text-[#355269] dark:text-[#c0d7e6]">
               Nous ne vendons, ne louons et ne partageons jamais vos données personnelles ou celles
-              de vos clients avec des régies publicitaires. Les messages WhatsApp (rappels ou reçus)
-              ne sont ouverts que lorsque vous appuyez vous-même sur le bouton WhatsApp.
+              de vos clients avec des régies publicitaires. Les messages WhatsApp (rappels, reçus
+              ou relances) ne sont ouverts que lorsque vous appuyez vous-même sur le bouton
+              WhatsApp. Les fonctions d’adresse et de cartographie utilisent Google Maps Platform
+              conformément aux{' '}
+              <a
+                href="https://policies.google.com/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-[#0b6fa8] dark:text-[#7cc9f2] underline"
+              >
+                Règles de confidentialité de Google
+              </a>
+              .
             </p>
           </section>
 

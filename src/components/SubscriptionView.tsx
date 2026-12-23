@@ -212,11 +212,11 @@ export function SubscriptionView({
     t(lang, 'Commandes et clients illimités'),
     t(lang, 'Ensembles multi-pièces, lots et employés'),
     t(lang, 'Factures avec logo & rappels WhatsApp'),
-    t(lang, 'Mode hors ligne et synchro auto'),
+    'Sauvegarde automatique de vos données',
   ];
 
   return (
-    <section className="max-w-6xl mx-auto space-y-8">
+    <section className="w-full space-y-6">
       {/* Status Hero Banner */}
       <div
         className={`relative overflow-hidden rounded-3xl border p-6 sm:p-7 ${

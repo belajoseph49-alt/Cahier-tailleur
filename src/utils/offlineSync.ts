@@ -51,6 +51,12 @@ export type SyncQueueItem =
         atelierPhone?: string;
         atelierEmail?: string;
         atelierAddress?: string;
+        atelierCountry?: string;
+        atelierCity?: string;
+        atelierNeighborhood?: string;
+        atelierStreet?: string;
+        atelierLat?: string;
+        atelierLng?: string;
         lang?: Lang;
       };
       createdAt: number;

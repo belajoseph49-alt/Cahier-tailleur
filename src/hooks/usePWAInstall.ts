@@ -49,12 +49,14 @@ attachGlobalListeners();
 export function usePWAInstall() {
   const [, forceUpdate] = useState(0);
   const [isIOS, setIsIOS] = useState(false);
+  const [isAndroid, setIsAndroid] = useState(false);
   const [isInAppBrowser, setIsInAppBrowser] = useState(false);
 
   useEffect(() => {
     attachGlobalListeners();
     const userAgent = window.navigator.userAgent || '';
     setIsIOS(isIOSUserAgent(userAgent));
+    setIsAndroid(/android/i.test(userAgent));
     setIsInAppBrowser(detectInAppBrowser(userAgent));
 
     const listener = () => forceUpdate((n) => n + 1);
@@ -90,6 +92,7 @@ export function usePWAInstall() {
     isInstallable: Boolean(sharedDeferredPrompt),
     isInstalled: sharedInstalled,
     isIOS,
+    isAndroid,
     isInAppBrowser,
     install,
   };

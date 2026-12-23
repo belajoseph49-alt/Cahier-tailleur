@@ -1,5 +1,10 @@
 import { EXTRA_LANGS, translateExtra, type ExtraLang } from './i18nExtra';
 import { AFRICA_LANGS, translateAfrica, type AfricaLang } from './i18nAfrica';
+import {
+  MEASUREMENT_UNIT_KEY,
+  getMeasurementUnit,
+  normalizeMeasurementValue,
+} from './measurements';
 
 export type Lang = 'fr' | 'en' | 'ar' | 'ff' | ExtraLang | AfricaLang;
 
@@ -317,12 +322,40 @@ export interface TailorOrder {
   createdByName?: string;
 }
 
+export interface SavedClientRecord {
+  id?: string;
+  clientKey: string;
+  nom: string;
+  tel: string;
+  m: Record<string, string>;
+  autres: string;
+  deletedAt?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface AppAnnouncementRecord {
+  id: number;
+  version: string;
+  title: string;
+  summary: string;
+  active: boolean;
+  createdBy: string;
+  createdAt: string;
+}
+
 export interface AtelierProfile {
   name: string;
   logo?: string;
   phone?: string;
   email?: string;
   address?: string;
+  country?: string;
+  city?: string;
+  neighborhood?: string;
+  street?: string;
+  lat?: string;
+  lng?: string;
 }
 
 export interface AtelierData {
@@ -331,8 +364,15 @@ export interface AtelierData {
   atelierPhone?: string;
   atelierEmail?: string;
   atelierAddress?: string;
+  atelierCountry?: string;
+  atelierCity?: string;
+  atelierNeighborhood?: string;
+  atelierStreet?: string;
+  atelierLat?: string;
+  atelierLng?: string;
   lang: Lang;
   cmd: TailorOrder[];
+  savedClients?: SavedClientRecord[];
   trialStartedAt?: string;
   subscription?: SubscriptionState;
   isAdmin?: boolean;
@@ -348,31 +388,48 @@ export const MEASUREMENT_GROUPS: Record<string, string[]> = {
   'Haut du corps': [
     'Tour de cou',
     'Largeur d’épaules',
+    'Carrure dos',
+    'Carrure devant',
     'Tour de poitrine',
     'Hauteur de poitrine',
+    'Écart de poitrine',
     'Dessous de poitrine',
     'Tour de taille',
+    'Longueur taille devant',
     'Longueur du dos',
     'Longueur du haut',
     'Longueur de manche',
+    'Tour d’emmanchure',
     'Tour de bras',
     'Tour de poignet',
   ],
   'Bas du corps et longueurs': [
     'Tour de hanches',
-    'Longueur de robe',
-    'Longueur de jupe',
-    'Longueur du pantalon',
+    'Hauteur bassin',
+    'Montant / Fourche',
     'Entrejambe',
     'Tour de cuisse',
     'Tour de genou',
+    'Tour de mollet',
     'Bas du pantalon',
+    'Longueur de robe',
+    'Longueur de jupe',
+    'Longueur du pantalon',
   ],
 };
 
 export const ALL_MEASUREMENTS = Object.values(MEASUREMENT_GROUPS).flat();
+const ALL_MEASUREMENTS_SET = new Set(ALL_MEASUREMENTS);
 
 const DIC: Record<string, [string, string, string]> = {
+  'Carrure dos': ['Back width', 'عرض الظهر', 'Njaajeendi ɓaawo'],
+  'Carrure devant': ['Front chest width', 'عرض الصدر الأمامي', 'Njaajeendi yeeso'],
+  'Écart de poitrine': ['Bust span / Apex distance', 'المسافة بين الصدرين', 'Hakkunde ɓernde'],
+  'Longueur taille devant': ['Front waist length', 'طول الخصر الأمامي', 'Njuuteendi yeeso'],
+  'Tour d’emmanchure': ['Armhole', 'محيط الإبط', 'Taariindi nawki'],
+  'Hauteur bassin': ['Hip depth', 'ارتفاع الورك', 'Towol keeci'],
+  'Montant / Fourche': ['Crotch rise', 'عمق الحجر', 'Luggeendi tuuba'],
+  'Tour de mollet': ['Calf', 'محيط الساق', 'Taariindi koyngal'],
   'Photo du tissu ou du modèle': ['Fabric or style photo', 'صورة القماش أو الموديل', 'Foto limse'],
   'Retirer la photo': ['Remove photo', 'حذف الصورة', 'Ittu foto'],
   'Encaissé ce mois': ['Collected this month', 'المقبوض هذا الشهر', 'Ceede keɓaaɗe ndu lewru'],
@@ -841,9 +898,13 @@ export function formatMeasurementsText(
   m: Record<string, string>,
   autres: string,
 ): string {
+  const unit = getMeasurementUnit(m);
   const lines = Object.entries(m)
-    .filter(([, value]) => Boolean(String(value ?? '').trim()))
-    .map(([key, value]) => `${t(lang, key)} : ${String(value).trim()} cm`);
+    .filter(([key, value]) => key !== MEASUREMENT_UNIT_KEY && Boolean(String(value ?? '').trim()))
+    .map(([key, value]) => {
+      const normalized = normalizeMeasurementValue(String(value)) || String(value).trim();
+      return `${t(lang, key)} : ${normalized} ${unit}`;
+    });
   if (autres.trim()) lines.push(autres.trim());
   return lines.join('\n');
 }
@@ -1823,10 +1884,29 @@ export function parseBackupJson(rawText: string): AtelierData | null {
 
 export function sanitizeMeasurements(input: Record<string, unknown>): Record<string, string> {
   const out: Record<string, string> = {};
+  if (input[MEASUREMENT_UNIT_KEY] === 'po' || input[MEASUREMENT_UNIT_KEY] === 'cm') {
+    out[MEASUREMENT_UNIT_KEY] = input[MEASUREMENT_UNIT_KEY];
+  }
   for (const key of ALL_MEASUREMENTS) {
     const val = input[key];
     if (val !== undefined && val !== null && String(val).trim() !== '') {
-      out[key] = String(val).trim().slice(0, 32);
+      const cleaned = normalizeMeasurementValue(String(val)) || String(val).trim().slice(0, 32);
+      if (cleaned) out[key] = cleaned;
+    }
+  }
+  // Preserve up to 15 custom tailor measurements (e.g. Fente, Décolleté, Col...)
+  let customCount = 0;
+  for (const [rawKey, val] of Object.entries(input)) {
+    if (customCount >= 15) break;
+    if (rawKey === MEASUREMENT_UNIT_KEY || ALL_MEASUREMENTS_SET.has(rawKey)) continue;
+    const cleanKey = rawKey.trim().slice(0, 40);
+    if (!cleanKey || cleanKey.startsWith('_')) continue;
+    if (val !== undefined && val !== null && String(val).trim() !== '') {
+      const cleanedVal = normalizeMeasurementValue(String(val)) || String(val).trim().slice(0, 32);
+      if (cleanedVal) {
+        out[cleanKey] = cleanedVal;
+        customCount += 1;
+      }
     }
   }
   return out;
