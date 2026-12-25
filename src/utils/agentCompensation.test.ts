@@ -4,6 +4,8 @@ import {
   buildAgentPortalUrl,
   buildAgentReferralUrl,
   calculateAgentCompensation,
+  computeAgentMonthlyJournal,
+  groupRecruitedAccountsByDate,
   normalizeAgentCode,
 } from './agentCompensation.ts';
 
@@ -73,4 +75,30 @@ test('normalizeAgentCode and referral URL helpers sanitize cleanly', () => {
     buildAgentPortalUrl('https://tailleur.app/', 'ag-marc01'),
     'https://tailleur.app/agent?code=AG-MARC01',
   );
+});
+
+test('groupRecruitedAccountsByDate and computeAgentMonthlyJournal track daily and monthly goals cleanly', () => {
+  const accounts = [
+    { id: 1, atelierName: 'Atelier A', email: 'a@t.cm', atelierPhone: '677000001', status: 'trial' as const, createdAt: '2026-12-10T09:00:00.000Z' },
+    { id: 2, atelierName: 'Atelier B', email: 'b@t.cm', atelierPhone: '677000002', status: 'trial' as const, createdAt: '2026-12-12T10:00:00.000Z' },
+    { id: 3, atelierName: 'Atelier C', email: 'c@t.cm', atelierPhone: '677000003', status: 'active' as const, createdAt: '2026-12-12T11:30:00.000Z' },
+    { id: 4, atelierName: 'Atelier D', email: 'd@t.cm', atelierPhone: '677000004', status: 'trial' as const, createdAt: '2026-12-12T15:00:00.000Z' },
+    { id: 5, atelierName: 'Atelier E', email: 'e@t.cm', atelierPhone: '677000005', status: 'trial' as const, createdAt: '2026-12-12T17:15:00.000Z' },
+  ];
+  const groups = groupRecruitedAccountsByDate(accounts, 4);
+  assert.equal(groups.length, 2);
+  // Newest date first
+  assert.equal(groups[0].dateKey, '2026-12-12');
+  assert.equal(groups[0].count, 4);
+  assert.equal(groups[0].dailyTargetReached, true);
+  assert.equal(groups[1].dateKey, '2026-12-10');
+  assert.equal(groups[1].count, 1);
+  assert.equal(groups[1].dailyTargetReached, false);
+
+  const journal = computeAgentMonthlyJournal(accounts, '2026-12', 4, 5);
+  assert.equal(journal.monthCount, 5);
+  assert.equal(journal.monthlyTargetReached, true);
+  assert.equal(journal.activeDaysCount, 2);
+  assert.equal(journal.daysTargetReachedCount, 1);
+  assert.equal(journal.remainingForMonthlyTarget, 0);
 });

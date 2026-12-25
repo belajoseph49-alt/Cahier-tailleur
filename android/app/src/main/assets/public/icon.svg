@@ -1,11 +1,37 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Cahier du tailleur">
-  <rect width="512" height="512" rx="108" fill="#0b6fa8"/>
-  <rect x="116" y="88" width="280" height="336" rx="28" fill="#f4f8fb"/>
-  <rect x="116" y="88" width="52" height="336" rx="14" fill="#0f2d42"/>
-  <circle cx="142" cy="148" r="9" fill="#7cc9f2"/>
-  <circle cx="142" cy="256" r="9" fill="#7cc9f2"/>
-  <circle cx="142" cy="364" r="9" fill="#7cc9f2"/>
-  <path d="M214 176h126M214 232h126M214 288h88" stroke="#0b6fa8" stroke-width="18" stroke-linecap="round"/>
-  <path d="M222 362c18-32 42-48 70-48 16 0 28 12 28 28 0 18-16 32-36 32-24 0-36-22-18-46" fill="none" stroke="#0f2d42" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="334" cy="340" r="14" fill="#e06d3b"/>
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="46%" r="60%">
+      <stop offset="0%" stop-color="#0f543f"/>
+      <stop offset="100%" stop-color="#062e22"/>
+    </radialGradient>
+    <linearGradient id="cover" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#136a50"/>
+      <stop offset="100%" stop-color="#0a4030"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f5d57a"/>
+      <stop offset="55%" stop-color="#d8b268"/>
+      <stop offset="100%" stop-color="#b58934"/>
+    </linearGradient>
+  </defs>
+  <!-- Rich emerald backdrop -->
+  <rect width="512" height="512" rx="108" fill="url(#bg)"/>
+  <!-- Bookmark ribbon -->
+  <path d="M164 388h22v56l-11-9-11 9z" fill="url(#gold)"/>
+  <!-- Hardcover ledger body -->
+  <rect x="132" y="96" width="248" height="314" rx="22" fill="url(#cover)" stroke="#1b7b5d" stroke-width="2"/>
+  <!-- Vertical spine shadow -->
+  <rect x="132" y="96" width="24" height="314" rx="12" fill="#073124" opacity="0.55"/>
+  <!-- Gold spine band -->
+  <rect x="166" y="96" width="8" height="314" fill="url(#gold)"/>
+  <!-- Subtle gold couture stitching -->
+  <rect x="186" y="109" width="180" height="288" rx="13" fill="none" stroke="#e5c27b" stroke-opacity="0.72" stroke-width="2.5" stroke-dasharray="8 6"/>
+  <!-- Iconic gold measuring tape ribbon -->
+  <path d="M226 248c0-20 26-34 52-34 26 0 46 13 46 28 0 13-14 23-32 23-14 0-24-7-24-16 0-7 8-12 18-12 9 0 15 4 15 9" fill="none" stroke="url(#gold)" stroke-width="14" stroke-linecap="round"/>
+  <path d="M222 260c24 22 66 26 112 6 8-3 14-4 18 2v26c-4-5-10-4-18-1-44 20-88 15-114-8-5-4-6-10-4-16z" fill="url(#gold)"/>
+  <!-- Tape tick marks -->
+  <path d="M242 276v10M262 282v10M282 284v10M302 281v10M322 275v10" stroke="#09382a" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Subtle classic mini scissors mark -->
+  <circle cx="270" cy="250" r="6" fill="none" stroke="url(#gold)" stroke-width="3"/>
+  <circle cx="288" cy="250" r="6" fill="none" stroke="url(#gold)" stroke-width="3"/>
 </svg>

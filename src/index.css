@@ -3,31 +3,66 @@
 
 @layer base {
   :root {
-    --font-display: 'Bricolage Grotesque', 'Noto Sans Arabic', system-ui, sans-serif;
+    --font-display: 'Fraunces', 'Noto Sans Arabic', Georgia, serif;
     --font-sans: 'Plus Jakarta Sans', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+    /* Maison Souveraine — Porcelain, Emerald & Champagne Brass */
+    --bg-canvas: #f4f6f4;
+    --bg-surface: #ffffff;
+    --bg-subtle: #ebefec;
+    --bg-rail: #0f1512;
+    --border-hairline: #dfe5e0;
+    --border-strong: #c9d2cb;
+    --ink-primary: #101613;
+    --ink-secondary: #4e5953;
+    --ink-muted: #6c7770;
+    --accent-emerald: #0f5c46;
+    --accent-emerald-hover: #0b4a38;
+    --accent-emerald-soft: #ebf4f0;
+    --accent-brass: #a87e34;
+    --accent-brass-soft: #f7f1e3;
+    --accent-crimson: #b92b27;
   }
 
   html {
     font-family: var(--font-sans);
-    background-color: #f4f8fb;
-    color: #0f2d42;
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior-y: none;
   }
 
   html.dark {
-    background-color: #0c1d29;
-    color: #e6f4fc;
+    /* Maison Souveraine — Atelier Obsidian & Champagne */
+    --bg-canvas: #0b0f0d;
+    --bg-surface: #131916;
+    --bg-subtle: #1b231f;
+    --bg-rail: #080b0a;
+    --border-hairline: #232d28;
+    --border-strong: #324039;
+    --ink-primary: #f1f4f2;
+    --ink-secondary: #a9b5ae;
+    --ink-muted: #7f8d85;
+    --accent-emerald: #2fae7c;
+    --accent-emerald-hover: #3dc48f;
+    --accent-emerald-soft: #10241c;
+    --accent-brass: #d8b268;
+    --accent-brass-soft: #262116;
+    --accent-crimson: #f27c75;
+
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
   }
 
   body {
     margin: 0;
     min-height: 100dvh;
-    background-color: inherit;
-    color: inherit;
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
     overscroll-behavior-y: none;
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
@@ -42,6 +77,7 @@
 
   header,
   nav,
+  aside,
   button,
   [role='button'] {
     user-select: none;
@@ -64,6 +100,8 @@
 
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
+    text-wrap: balance;
+    letter-spacing: -0.02em;
   }
 
   .font-mono-num {
@@ -76,6 +114,28 @@
     direction: ltr;
     unicode-bidi: isolate;
     display: inline-block;
+  }
+
+  /* Hide all vertical & horizontal scrollbar rails while keeping scroll active */
+  html,
+  body,
+  *,
+  *::before,
+  *::after {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar,
+  *::-webkit-scrollbar,
+  *::-webkit-scrollbar-track,
+  *::-webkit-scrollbar-thumb,
+  *::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+    background: transparent;
   }
 }
 
@@ -93,7 +153,7 @@
     margin: 0;
     padding: 2rem;
     background: #fff !important;
-    color: #0f2d42 !important;
+    color: #101613 !important;
     border: none !important;
     box-shadow: none !important;
   }
@@ -102,10 +162,273 @@
   }
 }
 
+/* ── Living Atelier Icons & Reactive Tactile Button Physics ── */
+@keyframes fx-ripple-expand {
+  0% {
+    transform: scale(0.18);
+    opacity: 0.42;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+.fx-ripple {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 248, 220, 0.55) 0%, rgba(255, 248, 220, 0) 72%);
+  transform: scale(0.18);
+  animation: fx-ripple-expand 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  z-index: 2;
+}
+
+.fx-ripple.fx-ripple-dark {
+  background: radial-gradient(circle, rgba(15, 92, 70, 0.22) 0%, rgba(15, 92, 70, 0) 72%);
+}
+
+/* Global tactile press rebound on all real buttons */
+button:not(:disabled),
+[role='button']:not([aria-disabled='true']) {
+  transition-property: transform, background-color, border-color, color, box-shadow, filter, opacity;
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+button:not(:disabled):active,
+[role='button']:not([aria-disabled='true']):active {
+  transform: scale(0.962);
+  transition-duration: 75ms;
+}
+
+/* Specular champagne sheen sweep on featured cards & primary CTAs */
+.fx-sheen {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.fx-sheen::after {
+  content: '';
+  position: absolute;
+  inset: -40% -20%;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    transparent 35%,
+    rgba(255, 250, 230, 0.24) 50%,
+    transparent 65%
+  );
+  transform: translateX(-115%) skewX(-12deg);
+  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 1;
+}
+
+.fx-sheen:hover::after,
+.fx-sheen.fx-burst::after {
+  transform: translateX(115%) skewX(-12deg);
+}
+
+/* Staggered entrance for Home quick-action tiles */
+@keyframes fx-tile-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.fx-tile-enter {
+  animation: fx-tile-enter 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Bespoke icon choreography keyframes */
+@keyframes fx-snip {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  22% { transform: rotate(-18deg) scale(1.1); }
+  46% { transform: rotate(10deg) scale(1.06); }
+  70% { transform: rotate(-12deg) scale(1.08); }
+}
+
+@keyframes fx-bag-hop {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  30% { transform: translateY(-5px) rotate(-6deg) scale(1.08); }
+  58% { transform: translateY(0) rotate(5deg) scale(1.03); }
+  80% { transform: translateY(-2px) rotate(-2deg); }
+}
+
+@keyframes fx-users-nudge {
+  0%, 100% { transform: translateX(0) scale(1); }
+  30% { transform: translateX(-3px) scale(1.07); }
+  65% { transform: translateX(3px) scale(1.05); }
+}
+
+@keyframes fx-ruler-slide {
+  0%, 100% { transform: rotate(0deg) translate(0, 0); }
+  35% { transform: rotate(-12deg) translate(2px, -3px) scale(1.08); }
+  70% { transform: rotate(6deg) translate(-1px, 1px) scale(1.03); }
+}
+
+@keyframes fx-wallet-flip {
+  0%, 100% { transform: perspective(200px) rotateY(0deg) translateY(0); }
+  40% { transform: perspective(200px) rotateY(-22deg) translateY(-3px) scale(1.08); }
+  75% { transform: perspective(200px) rotateY(10deg) translateY(-1px); }
+}
+
+@keyframes fx-bell-ring {
+  0%, 100% { transform: rotate(0deg); }
+  18% { transform: rotate(-15deg) scale(1.09); }
+  38% { transform: rotate(14deg) scale(1.09); }
+  58% { transform: rotate(-9deg) scale(1.04); }
+  78% { transform: rotate(6deg); }
+}
+
+@keyframes fx-layers-stack {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  35% { transform: translateY(-4px) scaleY(1.08); }
+  68% { transform: translateY(1px) scaleY(0.96); }
+}
+
+@keyframes fx-gear-spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(90deg); }
+}
+
+@keyframes fx-card-glide {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  40% { transform: rotate(-7deg) translateY(-3px) scale(1.08); }
+  75% { transform: rotate(3deg) translateY(-1px); }
+}
+
+@keyframes fx-coin-spin {
+  0%, 100% { transform: perspective(240px) rotateY(0deg) scale(1); }
+  45% { transform: perspective(240px) rotateY(180deg) scale(1.1); }
+  100% { transform: perspective(240px) rotateY(360deg) scale(1); }
+}
+
+@keyframes fx-globe-turn {
+  0% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(22deg) scale(1.08); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+
+@keyframes fx-plus-turn {
+  0% { transform: rotate(0deg) scale(1); }
+  55% { transform: rotate(95deg) scale(1.14); }
+  100% { transform: rotate(90deg) scale(1); }
+}
+
+@keyframes fx-check-pop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.26) rotate(-8deg); }
+  68% { transform: scale(0.94) rotate(4deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+@keyframes fx-chat-pop {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  30% { transform: scale(1.16) rotate(-9deg); }
+  65% { transform: scale(1.08) rotate(6deg); }
+}
+
+@keyframes fx-doc-tilt {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  35% { transform: rotate(-8deg) translateY(-2px) scale(1.08); }
+  70% { transform: rotate(4deg) translateY(-1px); }
+}
+
+@keyframes fx-home-bounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-3px) scale(1.1); }
+  70% { transform: translateY(0) scale(0.98); }
+}
+
+@keyframes fx-chart-rise {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  45% { transform: translateY(-3px) scaleY(1.12); }
+}
+
+@keyframes fx-rotate-click {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(-180deg); }
+}
+
+@keyframes fx-sound-wave {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+}
+
+@keyframes fx-machine-stitch {
+  0%, 100% { transform: translateY(0); }
+  25% { transform: translateY(-2px); }
+  50% { transform: translateY(1px); }
+  75% { transform: translateY(-2px); }
+}
+
+@keyframes fx-camera-flash {
+  0%, 100% { transform: scale(1); }
+  35% { transform: scale(1.18) rotate(-4deg); }
+  65% { transform: scale(0.94); }
+}
+
+@keyframes fx-sun-ray {
+  0% { transform: rotate(0deg) scale(1); }
+  100% { transform: rotate(60deg) scale(1.08); }
+}
+
+@keyframes fx-moon-sway {
+  0%, 100% { transform: rotate(0deg); }
+  35% { transform: rotate(-16deg) scale(1.08); }
+  75% { transform: rotate(8deg); }
+}
+
+/* Trigger bespoke icon animations on group hover, active, or click burst */
+.group:hover .fx-ico-snip, .group.fx-burst .fx-ico-snip, button:hover .fx-ico-snip, button.fx-burst .fx-ico-snip { animation: fx-snip 520ms cubic-bezier(0.22, 1, 0.36, 1); }
+.group:hover .fx-ico-bag, .group.fx-burst .fx-ico-bag, button:hover .fx-ico-bag, button.fx-burst .fx-ico-bag { animation: fx-bag-hop 520ms cubic-bezier(0.22, 1, 0.36, 1); }
+.group:hover .fx-ico-users, .group.fx-burst .fx-ico-users, button:hover .fx-ico-users, button.fx-burst .fx-ico-users { animation: fx-users-nudge 480ms cubic-bezier(0.22, 1, 0.36, 1); }
+.group:hover .fx-ico-ruler, .group.fx-burst .fx-ico-ruler, button:hover .fx-ico-ruler, button.fx-burst .fx-ico-ruler { animation: fx-ruler-slide 520ms cubic-bezier(0.22, 1, 0.36, 1); }
+.group:hover .fx-ico-wallet, .group.fx-burst .fx-ico-wallet, button:hover .fx-ico-wallet, button.fx-burst .fx-ico-wallet { animation: fx-wallet-flip 560ms cubic-bezier(0.22, 1, 0.36, 1); }
+.group:hover .fx-ico-bell, .group.fx-burst .fx-ico-bell, button:hover .fx-ico-bell, button.fx-burst .fx-ico-bell { animation: fx-bell-ring 560ms ease-in-out; }
+.group:hover .fx-ico-layers, .group.fx-burst .fx-ico-layers, button:hover .fx-ico-layers, button.fx-burst .fx-ico-layers { animation: fx-layers-stack 500ms cubic-bezier(0.22, 1, 0.36, 1); }
+.group:hover .fx-ico-gear, .group.fx-burst .fx-ico-gear, button:hover .fx-ico-gear, button.fx-burst .fx-ico-gear { animation: fx-gear-spin 520ms cubic-bezier(0.22, 1, 0.36, 1); }
+.group:hover .fx-ico-card, .group.fx-burst .fx-ico-card, button:hover .fx-ico-card, button.fx-burst .fx-ico-card { animation: fx-card-glide 500ms cubic-bezier(0.22, 1, 0.36, 1); }
+.group:hover .fx-ico-coin, .group.fx-burst .fx-ico-coin, button:hover .fx-ico-coin, button.fx-burst .fx-ico-coin { animation: fx-coin-spin 640ms cubic-bezier(0.22, 1, 0.36, 1); }
+.group:hover .fx-ico-globe, label:hover .fx-ico-globe, button:hover .fx-ico-globe { animation: fx-globe-turn 560ms cubic-bezier(0.22, 1, 0.36, 1); }
+.group:hover .fx-ico-plus, button:hover .fx-ico-plus, button.fx-burst .fx-ico-plus { animation: fx-plus-turn 360ms cubic-bezier(0.22, 1, 0.36, 1); }
+.group:hover .fx-ico-check, button:hover .fx-ico-check, button.fx-burst .fx-ico-check { animation: fx-check-pop 420ms cubic-bezier(0.22, 1, 0.36, 1); }
+.group:hover .fx-ico-chat, button:hover .fx-ico-chat, button.fx-burst .fx-ico-chat { animation: fx-chat-pop 460ms cubic-bezier(0.22, 1, 0.36, 1); }
+.group:hover .fx-ico-doc, button:hover .fx-ico-doc, button.fx-burst .fx-ico-doc { animation: fx-doc-tilt 460ms cubic-bezier(0.22, 1, 0.36, 1); }
+.group:hover .fx-ico-home, button:hover .fx-ico-home, button.fx-burst .fx-ico-home { animation: fx-home-bounce 420ms cubic-bezier(0.22, 1, 0.36, 1); }
+.group:hover .fx-ico-chart, button:hover .fx-ico-chart, button.fx-burst .fx-ico-chart { animation: fx-chart-rise 440ms cubic-bezier(0.22, 1, 0.36, 1); }
+.group:hover .fx-ico-rotate, button:hover .fx-ico-rotate, button.fx-burst .fx-ico-rotate { animation: fx-rotate-click 420ms cubic-bezier(0.22, 1, 0.36, 1); }
+.group:hover .fx-ico-sound, button:hover .fx-ico-sound, button.fx-burst .fx-ico-sound { animation: fx-sound-wave 380ms ease-in-out; }
+.group:hover .fx-ico-machine, .fx-ico-machine:hover { animation: fx-machine-stitch 420ms ease-in-out; }
+.group:hover .fx-ico-camera, button:hover .fx-ico-camera, button.fx-burst .fx-ico-camera { animation: fx-camera-flash 380ms cubic-bezier(0.22, 1, 0.36, 1); }
+button:hover .fx-ico-sun, button.fx-burst .fx-ico-sun { animation: fx-sun-ray 480ms cubic-bezier(0.22, 1, 0.36, 1); }
+button:hover .fx-ico-moon, button.fx-burst .fx-ico-moon { animation: fx-moon-sway 480ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* Keep subtle ambient motion strictly on live alert clock when orders are overdue */
+.fx-ico-urgent {
+  animation: fx-bell-ring 2.8s ease-in-out infinite;
+  transform-origin: top center;
+}
+
+.fx-ico-sheen-hover {
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .fx-ripple,
+  .fx-sheen::after {
+    display: none !important;
   }
 }

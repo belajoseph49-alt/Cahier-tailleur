@@ -1,8 +1,22 @@
-import { CalendarDays, TrendingUp, Users, Wallet } from 'lucide-react';
+import {
+  ArrowRight,
+  CalendarClock,
+  CheckCircle2,
+  Coins,
+  Scissors,
+  ShoppingBag,
+  TrendingUp,
+  Trophy,
+  Users,
+} from 'lucide-react';
 import {
   computeMonthlyWorkHistory,
   currentMonthKey,
+  formatDateDisplay,
+  formatDateISO,
   formatMoney,
+  isSafeImageDataUrl,
+  t,
   type Lang,
   type TailorOrder,
 } from '../utils/tailor';
@@ -11,6 +25,8 @@ interface MonthlyHistoryViewProps {
   orders: TailorOrder[];
   lang: Lang;
   isEmployee?: boolean;
+  clientsCount?: number;
+  onOpenOrders?: () => void;
 }
 
 const LABELS = {
@@ -313,9 +329,12 @@ export function MonthlyHistoryView({
   orders,
   lang,
   isEmployee = false,
+  clientsCount,
+  onOpenOrders,
 }: MonthlyHistoryViewProps) {
   const L = LABELS[lang] ?? LABELS.fr;
   const currentKey = currentMonthKey();
+  const todayISO = formatDateISO(new Date());
   const months = computeMonthlyWorkHistory(orders, lang, currentKey);
   const currentSummary = months.find((m) => m.monthKey === currentKey);
   const thisMonthTotal = currentSummary?.totalCollected ?? 0;
@@ -333,66 +352,367 @@ export function MonthlyHistoryView({
   );
   const peak = Math.max(1, ...months.map((m) => Math.max(0, m.totalCollected)));
 
+  // Derived real dashboard metrics
+  const uniqueClients =
+    typeof clientsCount === 'number'
+      ? clientsCount
+      : new Set(orders.map((o) => o.nom.trim().toLowerCase()).filter(Boolean)).size;
+  const deliveredCount = orders.filter((o) => o.livre).length;
+  const pendingCount = orders.length - deliveredCount;
+  const totalBilled = orders.reduce((sum, o) => sum + Math.max(0, o.prix), 0);
+  const totalPaid = orders.reduce(
+    (sum, o) => sum + Math.max(0, Math.min(o.paye, Math.max(0, o.prix))),
+    0,
+  );
+  const collectedPct =
+    totalBilled > 0 ? Math.min(100, Math.round((totalPaid / totalBilled) * 100)) : 0;
+
+  // Chronological bar chart series (up to 6 most recent months)
+  const chartMonths = months.slice(0, 6).reverse();
+  const chartPeak = Math.max(1, ...chartMonths.map((m) => Math.max(0, m.totalCollected)));
+  const prevMonth = chartMonths.length >= 2 ? chartMonths[chartMonths.length - 2] : null;
+  const lastMonth = chartMonths.length >= 1 ? chartMonths[chartMonths.length - 1] : null;
+  const growthPct =
+    prevMonth && lastMonth && prevMonth.totalCollected > 0
+      ? Math.round(
+          ((lastMonth.totalCollected - prevMonth.totalCollected) / prevMonth.totalCollected) * 100,
+        )
+      : null;
+
+  // Upcoming undelivered orders
+  const upcomingOrders = orders
+    .filter((o) => !o.livre)
+    .slice()
+    .sort((a, b) => (a.date || '9999-99-99').localeCompare(b.date || '9999-99-99'))
+    .slice(0, 4);
+
+  const shortMonth = (label: string) => {
+    const first = label.trim().split(/\s+/)[0] || label;
+    return first.length > 4 ? first.slice(0, 3) + '.' : first;
+  };
+
   return (
-    <section className="space-y-5">
-      <div className="space-y-1">
-        <h2 className="text-xl sm:text-2xl font-bold font-display text-[#0f2d42] dark:text-[#e6f4fc]">
-          {L.title}
+    <section className="space-y-6">
+      <div className="space-y-1 pb-4 border-b border-[#dfe5e0] dark:border-[#232d28]">
+        <h2 className="lg:hidden text-xl sm:text-2xl font-semibold font-display text-[#101613] dark:text-[#f1f4f2]">
+          {t(lang, 'Tableau de bord')}
         </h2>
-        <p className="text-sm text-[#4b677d] dark:text-[#9dbdd2] leading-relaxed">
+        <p className="text-sm text-[#5b665f] dark:text-[#a9b5ae] leading-relaxed">
           {L.subtitle}
-          {isEmployee && <span className="block mt-1 font-medium">{L.employeeNote}</span>}
+          {isEmployee && (
+            <span className="block mt-1 font-medium text-[#101613] dark:text-[#f1f4f2]">
+              {L.employeeNote}
+            </span>
+          )}
         </p>
       </div>
 
-      {/* Top 3 summary cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="rounded-2xl border border-[#b9d9ea] dark:border-[#2f5b77] bg-[#f4fafe] dark:bg-[#10293a] p-4 space-y-1.5">
-          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#0b6fa8] dark:text-[#7cc9f2]">
-            <span>{L.thisMonth}</span>
-            <CalendarDays className="w-4 h-4 shrink-0" />
+      {/* Screen 3 Inspired 2x2 (mobile) / 4-col (desktop) Saturated Jewel-Tone KPI Cards */}
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 items-stretch">
+        {/* Commandes (Emerald) */}
+        <div className="rounded-3xl bg-gradient-to-br from-[#107841] to-[#084c28] border border-[#1f8d53]/40 p-4 sm:p-5 text-white shadow-[0_8px_20px_-12px_rgba(8,76,40,0.65)] flex flex-col justify-between gap-3">
+          <div className="flex items-start justify-between gap-2">
+            <span className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+              <ShoppingBag className="w-5 h-5 text-[#fde68a]" />
+            </span>
+            <span className="text-xs font-semibold text-white/90 text-end">
+              {t(lang, 'Commandes')}
+            </span>
           </div>
-          <p className="text-2xl sm:text-3xl font-bold font-mono-num text-[#0f2d42] dark:text-[#e6f4fc] ltr-num">
-            {formatMoney(thisMonthTotal)}
-          </p>
-          {currentSummary && (
-            <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2]">
-              {currentSummary.label}
+          <div>
+            <p className="font-mono-num text-2xl sm:text-3xl font-bold leading-none ltr-num">
+              {orders.length}
             </p>
-          )}
+            <p className="text-[11px] sm:text-xs font-medium text-[#c5f0d4] mt-1.5">
+              +{currentSummary?.ordersCount ?? 0} {t(lang, 'ce mois')}
+            </p>
+          </div>
         </div>
 
-        <div className="rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#0f2533] p-4 space-y-1.5">
-          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#4b677d] dark:text-[#9dbdd2]">
-            <span>{L.allTime}</span>
-            <Wallet className="w-4 h-4 shrink-0 text-[#067647] dark:text-[#6ce9a6]" />
+        {/* Clients (Royal Blue) */}
+        <div className="rounded-3xl bg-gradient-to-br from-[#1d6ec8] to-[#114a8c] border border-[#3a8be0]/40 p-4 sm:p-5 text-white shadow-[0_8px_20px_-12px_rgba(17,74,140,0.65)] flex flex-col justify-between gap-3">
+          <div className="flex items-start justify-between gap-2">
+            <span className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+              <Users className="w-5 h-5 text-white" />
+            </span>
+            <span className="text-xs font-semibold text-white/90 text-end">
+              {t(lang, 'Clients')}
+            </span>
           </div>
-          <p className="text-2xl sm:text-3xl font-bold font-mono-num text-[#0f2d42] dark:text-[#e6f4fc] ltr-num">
-            {formatMoney(cumulativeTotal)}
-          </p>
-          <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2]">
-            {months.length} {lang === 'en' ? 'month(s)' : lang === 'ar' ? 'شهر' : 'mois'}
-          </p>
+          <div>
+            <p className="font-mono-num text-2xl sm:text-3xl font-bold leading-none ltr-num">
+              {uniqueClients}
+            </p>
+            <p className="text-[11px] sm:text-xs font-medium text-[#c7e0ff] mt-1.5">
+              {pendingCount > 0
+                ? `${pendingCount} ${t(lang, 'En cours').toLowerCase()}`
+                : t(lang, 'Livré')}
+            </p>
+          </div>
         </div>
 
-        <div className="rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#0f2533] p-4 space-y-1.5">
-          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#4b677d] dark:text-[#9dbdd2]">
-            <span>{L.bestMonth}</span>
-            <TrendingUp className="w-4 h-4 shrink-0 text-[#0b6fa8] dark:text-[#7cc9f2]" />
+        {/* Total Encaissé (Warm Amber/Gold) */}
+        <div className="rounded-3xl bg-gradient-to-br from-[#e28917] to-[#b55e07] border border-[#f5a43e]/40 p-4 sm:p-5 text-white shadow-[0_8px_20px_-12px_rgba(181,94,7,0.65)] flex flex-col justify-between gap-3">
+          <div className="flex items-start justify-between gap-2">
+            <span className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+              <Coins className="w-5 h-5 text-[#fef08a]" />
+            </span>
+            <span className="text-xs font-semibold text-white/90 text-end leading-tight">
+              {t(lang, 'Total Encaissé')}
+            </span>
           </div>
-          <p className="text-2xl sm:text-3xl font-bold font-mono-num text-[#0f2d42] dark:text-[#e6f4fc] ltr-num">
-            {formatMoney(Math.max(0, bestMonth.totalCollected))}
-          </p>
-          <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2] truncate">
-            {bestMonth.totalCollected > 0 ? bestMonth.label : '—'}
-          </p>
+          <div>
+            <p className="font-mono-num text-lg sm:text-2xl font-bold leading-tight ltr-num truncate">
+              {formatMoney(cumulativeTotal > 0 ? cumulativeTotal : totalPaid)}
+            </p>
+            <p className="text-[11px] sm:text-xs font-medium text-[#ffebc2] mt-1">
+              {collectedPct}% {t(lang, 'encaissé')}
+            </p>
+          </div>
+        </div>
+
+        {/* Livraisons (Atelier Plum) */}
+        <div className="rounded-3xl bg-gradient-to-br from-[#7e3fb8] to-[#52237c] border border-[#9b5ed4]/40 p-4 sm:p-5 text-white shadow-[0_8px_20px_-12px_rgba(82,35,124,0.65)] flex flex-col justify-between gap-3">
+          <div className="flex items-start justify-between gap-2">
+            <span className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+              <CheckCircle2 className="w-5 h-5 text-white" />
+            </span>
+            <span className="text-xs font-semibold text-white/90 text-end">
+              {t(lang, 'Livraisons')}
+            </span>
+          </div>
+          <div>
+            <p className="font-mono-num text-2xl sm:text-3xl font-bold leading-none ltr-num">
+              {deliveredCount}
+            </p>
+            <p className="text-[11px] sm:text-xs font-medium text-[#e9d5ff] mt-1.5">
+              {t(lang, 'En cours')} : {pendingCount}
+            </p>
+          </div>
         </div>
       </div>
 
-      {/* Month-by-month breakdown list */}
-      <div className="rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#0f2533] divide-y divide-[#e8f1f8] dark:divide-[#1e3a4e] overflow-hidden">
+      {/* Screen 3 Inspired Middle Split: Vertical Revenue Chart + Upcoming Deliveries */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        {/* Évolution du Chiffre d’Affaires — Vertical Bar Chart */}
+        <div className="lg:col-span-7 rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 shadow-xs flex flex-col justify-between gap-5">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-2.5">
+              <TrendingUp className="w-5 h-5 text-[#107841] dark:text-[#36c18b] shrink-0" />
+              <h3 className="font-display text-lg font-semibold text-[#101613] dark:text-[#f1f4f2]">
+                {t(lang, 'Évolution du Chiffre d’Affaires')}
+              </h3>
+            </div>
+            {growthPct !== null && (
+              <span
+                className={`text-xs font-mono-num font-bold px-2.5 py-1 rounded-lg ${
+                  growthPct >= 0
+                    ? 'bg-[#e6f5ec] dark:bg-[#10291b] text-[#0f6e3a] dark:text-[#4ade80]'
+                    : 'bg-[#fdeceb] dark:bg-[#361b1a] text-[#b92b27] dark:text-[#f27c75]'
+                }`}
+              >
+                {growthPct >= 0 ? `+${growthPct}%` : `${growthPct}%`}
+              </span>
+            )}
+          </div>
+
+          {chartMonths.length === 0 ? (
+            <p className="py-10 text-sm text-[#5b665f] dark:text-[#a9b5ae] text-center">
+              {L.empty}
+            </p>
+          ) : (
+            <div className="relative pt-6 pb-2">
+              {/* Subtle horizontal gridlines */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-6 bottom-8 flex flex-col justify-between"
+              >
+                <div className="border-t border-dashed border-[#e4eae6] dark:border-[#232d28]" />
+                <div className="border-t border-dashed border-[#e4eae6] dark:border-[#232d28]" />
+                <div className="border-t border-[#d8e0da] dark:border-[#2a3630]" />
+              </div>
+
+              <div className="relative z-10 h-44 sm:h-48 flex items-end justify-around gap-3 sm:gap-5 px-2">
+                {chartMonths.map((m) => {
+                  const pct =
+                    m.totalCollected > 0
+                      ? Math.max(12, Math.round((m.totalCollected / chartPeak) * 100))
+                      : 4;
+                  const isCurrent = m.monthKey === currentKey;
+                  return (
+                    <div
+                      key={m.monthKey}
+                      className="flex-1 max-w-[78px] h-full flex flex-col items-center justify-end gap-1.5"
+                    >
+                      <span className="text-[10px] sm:text-[11px] font-mono-num font-semibold text-[#4e5953] dark:text-[#a9b5ae] ltr-num whitespace-nowrap">
+                        {m.totalCollected >= 1000
+                          ? `${Math.round(m.totalCollected / 1000)}k`
+                          : m.totalCollected}
+                      </span>
+                      <div className="w-full flex-1 flex items-end justify-center">
+                        <div
+                          title={`${m.label} : ${formatMoney(m.totalCollected)}`}
+                          className={`w-full max-w-[46px] rounded-t-xl transition-all duration-300 ${
+                            isCurrent
+                              ? 'bg-gradient-to-t from-[#114a8c] to-[#2684ed]'
+                              : 'bg-gradient-to-t from-[#1d65b8] to-[#56a2f5] opacity-80'
+                          }`}
+                          style={{ height: `${pct}%` }}
+                        />
+                      </div>
+                      <span
+                        className={`text-xs font-semibold whitespace-nowrap ${
+                          isCurrent
+                            ? 'text-[#101613] dark:text-white'
+                            : 'text-[#6c7770] dark:text-[#89988f]'
+                        }`}
+                      >
+                        {shortMonth(m.label)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <div className="pt-3 border-t border-[#e8ede9] dark:border-[#1e2722] flex flex-wrap items-center justify-between gap-2 text-xs text-[#5b665f] dark:text-[#a9b5ae]">
+            <span>
+              {L.thisMonth} :{' '}
+              <strong className="font-mono-num text-[#101613] dark:text-[#f1f4f2] ltr-num">
+                {formatMoney(thisMonthTotal)}
+              </strong>
+            </span>
+            <span>
+              {L.bestMonth} :{' '}
+              <strong className="font-mono-num text-[#0f5c46] dark:text-[#36c18b] ltr-num">
+                {formatMoney(Math.max(0, bestMonth.totalCollected))}
+              </strong>
+            </span>
+          </div>
+        </div>
+
+        {/* Prochaines Livraisons */}
+        <div className="lg:col-span-5 rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden shadow-xs flex flex-col">
+          <div className="px-5 py-4 border-b border-[#e8ede9] dark:border-[#1e2722] flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <CalendarClock className="w-5 h-5 text-[#df7214] dark:text-[#f59d4a] shrink-0" />
+              <h3 className="font-display text-lg font-semibold text-[#101613] dark:text-[#f1f4f2] truncate">
+                {t(lang, 'Prochaines livraisons')}
+              </h3>
+            </div>
+            {onOpenOrders && (
+              <button
+                type="button"
+                onClick={onOpenOrders}
+                className="text-xs font-semibold text-[#1d6ec8] dark:text-[#66aaf9] hover:underline inline-flex items-center gap-0.5 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <span>{t(lang, 'Voir tout')}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          {upcomingOrders.length === 0 ? (
+            <p className="p-8 text-sm text-[#5b665f] dark:text-[#a9b5ae] text-center my-auto">
+              {t(lang, 'Aucune livraison en attente pour le moment.')}
+            </p>
+          ) : (
+            <ul className="divide-y divide-[#e8ede9] dark:divide-[#1e2722] flex-1">
+              {upcomingOrders.map((order) => {
+                const isLate = Boolean(order.date && order.date < todayISO);
+                const isToday = Boolean(order.date && order.date === todayISO);
+                const hasPhoto = isSafeImageDataUrl(order.photo);
+                const statusLabel = isLate
+                  ? t(lang, 'En retard')
+                  : isToday
+                    ? t(lang, 'Aujourd’hui')
+                    : order.paye > 0
+                      ? t(lang, 'En cours')
+                      : t(lang, 'À venir');
+                const statusStyle = isLate
+                  ? 'bg-[#fdeceb] dark:bg-[#361b1a] text-[#b92b27] dark:text-[#f27c75]'
+                  : isToday
+                    ? 'bg-[#fef4db] dark:bg-[#332710] text-[#9a630a] dark:text-[#f2c85b]'
+                    : order.paye > 0
+                      ? 'bg-[#fef4db] dark:bg-[#332710] text-[#9a630a] dark:text-[#f2c85b]'
+                      : 'bg-[#e8f1fc] dark:bg-[#132438] text-[#1d6ec8] dark:text-[#74b3fa]';
+
+                return (
+                  <li
+                    key={order.id}
+                    className="px-5 py-3 flex items-center justify-between gap-3"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      {hasPhoto ? (
+                        <img
+                          src={order.photo}
+                          alt={order.habit}
+                          className="w-11 h-11 rounded-xl object-cover border border-[#dfe5e0] dark:border-[#2a3630] shrink-0"
+                        />
+                      ) : (
+                        <span
+                          aria-hidden="true"
+                          className="w-11 h-11 rounded-xl bg-[#ebf4f0] dark:bg-[#10241c] flex items-center justify-center text-[#0f5c46] dark:text-[#36c18b] shrink-0"
+                        >
+                          <Scissors className="w-4 h-4" />
+                        </span>
+                      )}
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-mono-num font-semibold text-[#5b665f] dark:text-[#98a69e] flex flex-wrap items-center gap-x-2">
+                          <span className="text-[#b45309] dark:text-[#fbbf24]">
+                            {t(lang, 'Livraison')}{' '}
+                            <span className="ltr-num">
+                              {order.date ? formatDateDisplay(order.date) : '—'}
+                            </span>
+                          </span>
+                          {order.dateReception && (
+                            <span className="text-[#155db0] dark:text-[#74b3fa] font-normal">
+                              {t(lang, 'Reçu le')}{' '}
+                              <span className="ltr-num">
+                                {order.dateReception.split('-').reverse().slice(0, 2).join('/')}
+                              </span>
+                            </span>
+                          )}
+                        </p>
+                        <p className="text-sm font-semibold text-[#101613] dark:text-[#f1f4f2] truncate">
+                          {order.habit}
+                        </p>
+                        <p className="text-xs text-[#6c7770] dark:text-[#89988f] truncate">
+                          {order.nom}
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg whitespace-nowrap shrink-0 ${statusStyle}`}
+                    >
+                      {statusLabel}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      {/* Screen 3 Deep Forest-Emerald Motivational Banner */}
+      <div className="rounded-2xl bg-gradient-to-r from-[#0a3c2b] via-[#0e4e38] to-[#0a3c2b] border border-[#1d664a]/60 px-5 py-4 flex items-center justify-center gap-3 text-center shadow-xs">
+        <Trophy className="w-6 h-6 text-[#f0c954] shrink-0" />
+        <p className="font-display italic text-sm sm:text-base font-medium text-[#f5d77c]">
+          {t(lang, 'Un atelier bien organisé, c’est un client satisfait !')}
+        </p>
+      </div>
+
+      {/* Detailed Month-by-Month Ledger Breakdown */}
+      <div className="rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] divide-y divide-[#e8ede9] dark:divide-[#1e2722] overflow-hidden shadow-xs">
+        <div className="px-5 sm:px-6 py-4 bg-[#f7f9f7] dark:bg-[#0d1310]">
+          <h3 className="font-display text-base sm:text-lg font-semibold text-[#101613] dark:text-[#f1f4f2]">
+            {L.title}
+          </h3>
+        </div>
         {months.length === 0 ? (
-          <p className="p-6 text-sm text-[#4b677d] dark:text-[#9dbdd2] text-center">
+          <p className="p-8 text-sm text-[#5b665f] dark:text-[#a9b5ae] text-center">
             {L.empty}
           </p>
         ) : (
@@ -404,20 +724,20 @@ export function MonthlyHistoryView({
                 : 0;
             const showCreators = !isEmployee && m.byCreator.length > 1;
             return (
-              <div key={m.monthKey} className="p-4 sm:p-5 space-y-3">
+              <div key={m.monthKey} className="p-5 sm:p-6 space-y-3">
                 <div className="flex items-baseline justify-between gap-3 flex-wrap">
                   <div className="space-y-0.5 min-w-0">
                     <div className="flex items-baseline gap-2 flex-wrap">
-                      <h3 className="text-base sm:text-lg font-bold text-[#0f2d42] dark:text-[#e6f4fc]">
+                      <h4 className="text-base sm:text-lg font-display font-semibold text-[#101613] dark:text-[#f1f4f2]">
                         {m.label}
-                      </h3>
+                      </h4>
                       {isCurrent && (
-                        <span className="text-xs font-semibold text-[#0b6fa8] dark:text-[#7cc9f2]">
+                        <span className="text-xs font-semibold text-[#a87e34] dark:text-[#d8b268]">
                           · {L.currentTag}
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2] flex flex-wrap gap-x-2">
+                    <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae] flex flex-wrap gap-x-2">
                       <span>
                         {m.ordersCount} {m.ordersCount > 1 ? L.orders : L.order}
                       </span>
@@ -428,27 +748,26 @@ export function MonthlyHistoryView({
                     </p>
                   </div>
 
-                  <p className="text-lg sm:text-xl font-bold font-mono-num text-[#0f2d42] dark:text-[#e6f4fc] ltr-num shrink-0">
+                  <p className="text-lg sm:text-xl font-bold font-mono-num text-[#101613] dark:text-[#f1f4f2] ltr-num shrink-0">
                     {formatMoney(m.totalCollected)}
                   </p>
                 </div>
 
                 {/* Proportional horizontal bar */}
-                <div className="h-2.5 w-full rounded-full bg-[#edf4f9] dark:bg-[#193345] overflow-hidden">
+                <div className="h-2.5 w-full rounded-full bg-[#e6ece7] dark:bg-[#1e2722] overflow-hidden">
                   <div
-                    className={`h-full rounded-full transition-all ${
+                    className={`h-full rounded-full transition-all duration-300 ${
                       isCurrent
-                        ? 'bg-[#0b6fa8] dark:bg-[#7cc9f2]'
-                        : 'bg-[#2a8c67] dark:bg-[#6ce9a6]'
+                        ? 'bg-gradient-to-r from-[#0f5c46] to-[#d8b268] dark:from-[#2fae7c] dark:to-[#f0c954]'
+                        : 'bg-[#1d6ec8] dark:bg-[#56a2f5]'
                     }`}
                     style={{ width: `${barPct}%` }}
                   />
                 </div>
 
-                {/* Per-employee breakdown when owner has team activity in this month */}
                 {showCreators && (
-                  <div className="pt-2 border-t border-[#eef4f9] dark:border-[#1c3648] space-y-1.5">
-                    <p className="text-xs font-semibold text-[#4b677d] dark:text-[#9dbdd2] flex items-center gap-1.5">
+                  <div className="pt-2.5 border-t border-[#e8ede9] dark:border-[#1e2722] space-y-1.5">
+                    <p className="text-xs font-semibold text-[#5b665f] dark:text-[#a9b5ae] flex items-center gap-1.5">
                       <Users className="w-3.5 h-3.5" />
                       <span>{L.byMember}</span>
                     </p>
@@ -456,12 +775,12 @@ export function MonthlyHistoryView({
                       {m.byCreator.map((c) => (
                         <div
                           key={c.name}
-                          className="flex items-center justify-between gap-2 text-xs sm:text-sm py-1 px-2.5 rounded-lg bg-[#f6fafd] dark:bg-[#132c3d]"
+                          className="flex items-center justify-between gap-2 text-xs sm:text-sm py-2 px-3 rounded-xl bg-[#f4f6f4] dark:bg-[#0d1310] border border-[#e8ede9] dark:border-[#1e2722]"
                         >
-                          <span className="font-medium text-[#0f2d42] dark:text-[#e6f4fc] truncate">
+                          <span className="font-medium text-[#101613] dark:text-[#f1f4f2] truncate">
                             {c.name}
                           </span>
-                          <span className="font-mono-num font-semibold text-[#0b6fa8] dark:text-[#7cc9f2] ltr-num shrink-0">
+                          <span className="font-mono-num font-semibold text-[#a87e34] dark:text-[#d8b268] ltr-num shrink-0">
                             {formatMoney(c.amount)}
                           </span>
                         </div>

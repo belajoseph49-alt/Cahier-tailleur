@@ -5,6 +5,8 @@ import {
   getMeasurementUnit,
   normalizeMeasurementValue,
 } from './measurements';
+import { formatCurrencyValue } from './atelierPro';
+import { ta } from './i18nAtelier';
 
 export type Lang = 'fr' | 'en' | 'ar' | 'ff' | ExtraLang | AfricaLang;
 
@@ -227,6 +229,7 @@ export interface SubscriptionPaymentRecord {
   durationDays: number;
   phone: string;
   reference: string;
+  providerTxId?: string;
   status: string;
   periodStart: string;
   periodEnd: string;
@@ -266,13 +269,59 @@ export function formatPhoneDisplay(raw: string): string {
   return raw.trim();
 }
 
-export const FREE_TRIAL_DAYS = 7;
+export const REGISTRATION_FEE = 1500;
+export const FREE_TRIAL_DAYS = 30;
+export const MONTHLY_SUBSCRIPTION_PRICE = 4900;
+export const ANNUAL_SUBSCRIPTION_PRICE = 50000;
+
+export interface AnnualSavingsBreakdown {
+  registrationFee: number;
+  trialDays: number;
+  monthlyPrice: number;
+  annualPrice: number;
+  annualFullPrice: number;
+  savingsAmount: number;
+  discountPercent: number;
+  effectiveMonthlyPrice: number;
+  freeMonthsEquivalent: number;
+}
+
+export function computeAnnualSavings(
+  monthlyPrice = MONTHLY_SUBSCRIPTION_PRICE,
+  annualPrice = ANNUAL_SUBSCRIPTION_PRICE,
+): AnnualSavingsBreakdown {
+  const annualFullPrice = monthlyPrice * 12;
+  const savingsAmount = Math.max(0, annualFullPrice - annualPrice);
+  const discountPercent =
+    annualFullPrice > 0 ? Math.round((savingsAmount / annualFullPrice) * 100) : 0;
+  const effectiveMonthlyPrice = Math.round(annualPrice / 12);
+  const freeMonthsEquivalent =
+    monthlyPrice > 0 ? Number((savingsAmount / monthlyPrice).toFixed(1)) : 0;
+  return {
+    registrationFee: REGISTRATION_FEE,
+    trialDays: FREE_TRIAL_DAYS,
+    monthlyPrice,
+    annualPrice,
+    annualFullPrice,
+    savingsAmount,
+    discountPercent,
+    effectiveMonthlyPrice,
+    freeMonthsEquivalent,
+  };
+}
 
 export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
-  { id: '1m', labelKey: '1 mois', price: 1000, durationDays: 30, months: 1 },
-  { id: '6m', labelKey: '6 mois', price: 6000, durationDays: 180, months: 6 },
-  { id: '1y', labelKey: '1 an', price: 12000, durationDays: 365, months: 12 },
+  { id: '1m', labelKey: '1 mois', price: MONTHLY_SUBSCRIPTION_PRICE, durationDays: 30, months: 1 },
+  { id: '1y', labelKey: '1 an', price: ANNUAL_SUBSCRIPTION_PRICE, durationDays: 365, months: 12 },
 ];
+
+export const LEGACY_SIX_MONTH_PLAN: SubscriptionPlan = {
+  id: '6m',
+  labelKey: '6 mois',
+  price: 27000,
+  durationDays: 180,
+  months: 6,
+};
 
 export const PAYMENT_METHODS: PaymentMethodOption[] = [
   {
@@ -308,13 +357,15 @@ export interface TailorOrder {
   habit: string;
   prix: number;
   paye: number;
-  date: string; // YYYY-MM-DD
+  date: string; // YYYY-MM-DD (delivery date)
+  dateReception?: string; // YYYY-MM-DD (reception / drop-off date)
   livre: boolean;
   m: Record<string, string>;
   quantity?: number;
   pieces?: GarmentPiece[];
   autres: string;
   photo?: string;
+  modelPhoto?: string;
   hist?: PaymentHistoryEntry[];
   dernier?: LastPayment | null;
   mesures?: string;
@@ -384,6 +435,246 @@ export type DeadlineStatus = 'delivered' | 'late' | 'today' | 'soon' | 'upcoming
 
 export type OrderFilter = 'all' | 'late' | 'today' | 'soon' | 'pending' | 'delivered' | 'unpaid';
 
+export type BuiltInGarmentTypeId =
+  | 'boubou'
+  | 'kaftan'
+  | 'chemise'
+  | 'costume'
+  | 'robe'
+  | 'pantalon'
+  | 'jupe'
+  | 'tailleur'
+  | 'veste';
+
+export type GarmentTypeFilter = 'all' | BuiltInGarmentTypeId | `custom:${string}`;
+
+export interface GarmentTypeOption {
+  id: BuiltInGarmentTypeId;
+  label: string;
+  core: boolean;
+  keywords: string[];
+}
+
+export interface CustomGarmentCategory {
+  id: `custom:${string}`;
+  label: string;
+  keywords: string[];
+}
+
+export const CUSTOM_GARMENTS_STORAGE_KEY = 'cahier-tailleur-custom-garments-v1';
+
+export const GARMENT_TYPE_OPTIONS: GarmentTypeOption[] = [
+  {
+    id: 'boubou',
+    label: 'Boubou',
+    core: true,
+    keywords: ['boubou', 'kaba', 'agbada', 'dashiki', 'bazin'],
+  },
+  {
+    id: 'kaftan',
+    label: 'Kaftan',
+    core: true,
+    keywords: ['kaftan', 'caftan', 'gandoura', 'djellaba'],
+  },
+  {
+    id: 'chemise',
+    label: 'Chemise',
+    core: true,
+    keywords: ['chemise', 'chemisier', 'shirt', 'blouse', 'tunique', 'polo'],
+  },
+  {
+    id: 'costume',
+    label: 'Costume',
+    core: true,
+    keywords: ['costume', 'smoking', 'suit', 'tuxedo', 'abacost'],
+  },
+  {
+    id: 'robe',
+    label: 'Robe',
+    core: true,
+    keywords: ['robe', 'dress', 'mariee', 'gala'],
+  },
+  {
+    id: 'pantalon',
+    label: 'Pantalon',
+    core: false,
+    keywords: ['pantalon', 'trouser', 'pants', 'jean', 'short'],
+  },
+  {
+    id: 'jupe',
+    label: 'Jupe',
+    core: false,
+    keywords: ['jupe', 'skirt'],
+  },
+  {
+    id: 'tailleur',
+    label: 'Tailleur',
+    core: false,
+    keywords: ['tailleur', 'blazer'],
+  },
+  {
+    id: 'veste',
+    label: 'Veste',
+    core: false,
+    keywords: ['veste', 'jacket', 'manteau', 'coat'],
+  },
+];
+
+function normalizeGarmentText(value: string): string {
+  return String(value || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function sanitizeCustomGarmentLabel(raw: string): string {
+  return String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+}
+
+export function buildCustomGarmentCategory(
+  rawLabel: string,
+  existing: CustomGarmentCategory[] = [],
+): { category: CustomGarmentCategory | null; error: string | null } {
+  const label = sanitizeCustomGarmentLabel(rawLabel);
+  if (label.length < 2) {
+    return { category: null, error: 'Saisissez au moins 2 caractères.' };
+  }
+  const normalized = normalizeGarmentText(label);
+  if (!normalized) {
+    return { category: null, error: 'Nom de catégorie invalide.' };
+  }
+  const builtInMatch = GARMENT_TYPE_OPTIONS.find(
+    (opt) => normalizeGarmentText(opt.label) === normalized,
+  );
+  if (builtInMatch) {
+    return {
+      category: null,
+      error: `La catégorie « ${builtInMatch.label} » existe déjà.`,
+    };
+  }
+  const slug = normalized.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  if (!slug) {
+    return { category: null, error: 'Nom de catégorie invalide.' };
+  }
+  const id: `custom:${string}` = `custom:${slug}`;
+  if (
+    existing.some(
+      (c) => c.id === id || normalizeGarmentText(c.label) === normalized,
+    )
+  ) {
+    return { category: null, error: `La catégorie « ${label} » existe déjà.` };
+  }
+  return {
+    category: {
+      id,
+      label,
+      keywords: [normalized],
+    },
+    error: null,
+  };
+}
+
+export function readCustomGarmentCategories(): CustomGarmentCategory[] {
+  if (typeof window === 'undefined' || !window.localStorage) return [];
+  try {
+    const raw = window.localStorage.getItem(CUSTOM_GARMENTS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const seen = new Set<string>();
+    const out: CustomGarmentCategory[] = [];
+    for (const item of parsed.slice(0, 20)) {
+      if (!item || typeof item.label !== 'string') continue;
+      const { category } = buildCustomGarmentCategory(item.label, out);
+      if (category && !seen.has(category.id)) {
+        seen.add(category.id);
+        out.push(category);
+      }
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+export function writeCustomGarmentCategories(categories: CustomGarmentCategory[]): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.setItem(
+      CUSTOM_GARMENTS_STORAGE_KEY,
+      JSON.stringify(categories.slice(0, 20)),
+    );
+  } catch {
+    // ignore quota errors
+  }
+}
+
+export function getAllGarmentSuggestionLabels(
+  customCategories: CustomGarmentCategory[] = [],
+): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const label of [
+    ...GARMENT_TYPE_OPTIONS.map((o) => o.label),
+    ...customCategories.map((c) => c.label),
+  ]) {
+    const norm = normalizeGarmentText(label);
+    if (!norm || seen.has(norm)) continue;
+    seen.add(norm);
+    out.push(label);
+  }
+  return out;
+}
+
+export function matchesGarmentType(
+  order: TailorOrder,
+  garmentType: GarmentTypeFilter,
+  customCategories: CustomGarmentCategory[] = [],
+): boolean {
+  if (garmentType === 'all') return true;
+  const opt =
+    GARMENT_TYPE_OPTIONS.find((item) => item.id === garmentType) ??
+    customCategories.find((item) => item.id === garmentType);
+  if (!opt) return true;
+
+  const pieceNames = Array.isArray(order.pieces)
+    ? order.pieces.map((p) => p.name).join(' ')
+    : '';
+  const hay = normalizeGarmentText(`${order.habit} ${pieceNames}`);
+  return opt.keywords.some((kw) => hay.includes(kw));
+}
+
+export function getAvailableGarmentTypes(
+  orders: TailorOrder[],
+  customCategories: CustomGarmentCategory[] = [],
+): {
+  id: Exclude<GarmentTypeFilter, 'all'>;
+  label: string;
+  count: number;
+  isCustom: boolean;
+}[] {
+  const builtIns = GARMENT_TYPE_OPTIONS.map((opt) => ({
+    id: opt.id as Exclude<GarmentTypeFilter, 'all'>,
+    label: opt.label,
+    core: opt.core,
+    count: orders.filter((order) => matchesGarmentType(order, opt.id, customCategories)).length,
+    isCustom: false,
+  }))
+    .filter((entry) => entry.core || entry.count > 0)
+    .map(({ id, label, count, isCustom }) => ({ id, label, count, isCustom }));
+
+  const customs = customCategories.map((cat) => ({
+    id: cat.id as Exclude<GarmentTypeFilter, 'all'>,
+    label: cat.label,
+    count: orders.filter((order) => matchesGarmentType(order, cat.id, customCategories)).length,
+    isCustom: true,
+  }));
+
+  return [...builtIns, ...customs];
+}
+
 export const MEASUREMENT_GROUPS: Record<string, string[]> = {
   'Haut du corps': [
     'Tour de cou',
@@ -435,9 +726,10 @@ const DIC: Record<string, [string, string, string]> = {
   'Encaissé ce mois': ['Collected this month', 'المقبوض هذا الشهر', 'Ceede keɓaaɗe ndu lewru'],
   'Abonnement': ['Subscription', 'الاشتراك', 'Abonman'],
   'Abonnement mensuel': ['Monthly subscription', 'اشتراك شهري', 'Abonman lewru'],
-  '7 jours gratuits': ['7 free days', '7 أيام مجانية', 'Balɗe 7 meere'],
+  '7 jours gratuits': ['1 month free trial', 'شهر مجاني تجريبي', 'Lewru 1 meere'],
+  '1 mois d’essai offert': ['1 month free trial', 'شهر مجاني تجريبي', 'Lewru 1 meere'],
   'Essai gratuit': ['Free trial', 'فترة تجريبية مجانية', 'Ƴeewndo meere'],
-  'Essai gratuit terminé': ['Free trial ended', 'انتهت الفترة المجانية', 'Balɗe 7 meere timmii'],
+  'Essai gratuit terminé': ['Free trial ended', 'انتهت الفترة المجانية', 'Lewru meere timmii'],
   'jour restant': ['day left', 'يوم متبقٍ', 'ñalawma heddii'],
   'jours restants': ['days left', 'أيام متبقية', 'balɗe keddii'],
   'Actif jusqu’au': ['Active until', 'نشط حتى', 'Ina golla haa'],
@@ -459,9 +751,14 @@ const DIC: Record<string, [string, string, string]> = {
   'Payer et activer': ['Pay and activate', 'ادفع وفعّل', 'Yoɓ ɗum golla'],
   'Abonnement activé.': ['Subscription activated.', 'تم تفعيل الاشتراك.', 'Abonman udditaama.'],
   'Votre essai gratuit de 7 jours est terminé.': [
-    'Your 7-day free trial has ended.',
-    'انتهت فترتك التجريبية المجانية (7 أيام).',
-    'Balɗe maa 7 meere timmii.',
+    'Your 1-month free trial has ended.',
+    'انتهت فترتك التجريبية المجانية (شهر واحد).',
+    'Lewru maa meere timmii.',
+  ],
+  'Votre essai gratuit d’un mois est terminé.': [
+    'Your 1-month free trial has ended.',
+    'انتهت فترتك التجريبية المجانية (شهر واحد).',
+    'Lewru maa meere timmii.',
   ],
   'Choisissez une formule pour continuer à ajouter ou modifier des commandes. Vos notes restent visibles et exportables.': [
     'Choose a plan to keep adding or editing orders. Your notes remain readable and exportable.',
@@ -664,6 +961,11 @@ const DIC: Record<string, [string, string, string]> = {
   'Prix total (F)': ['Total price (F)', 'السعر الكامل (F)', 'Coggu fuu (F)'],
   'Avance reçue (F)': ['Deposit received (F)', 'العربون المستلم (F)', 'Ceede arandeere (F)'],
   'Date de livraison': ['Delivery date', 'تاريخ التسليم', 'Nyalannde hokkuki'],
+  'Date de réception': ['Reception date', 'تاريخ الاستلام', 'Nyalannde heɓuki'],
+  'Reçu le': ['Received on', 'استُلم في', 'Heɓaa nyalannde'],
+  'Livraison': ['Delivery', 'التسليم', 'Hokkuki'],
+  'Délai': ['Lead time', 'المدة', 'Wakkati'],
+  'Même jour': ['Same day', 'نفس اليوم', 'Nyalannde wootere'],
   'Autres mesures ou détails': ['Other measurements or details', 'قياسات أو تفاصيل أخرى', 'Ko woni kadi'],
   'Enregistrer la commande': ['Save order', 'حفظ الطلب', 'Resu kuugal'],
   'Chercher un client': ['Search for a customer', 'ابحث عن زبون', 'Ɗaɓɓu soodoowo'],
@@ -713,6 +1015,16 @@ const DIC: Record<string, [string, string, string]> = {
     'Delivery date is required.',
     'تاريخ التسليم مطلوب.',
     'Nyalannde hokkuki ina haani.',
+  ],
+  'La date de réception est invalide.': [
+    'Reception date is invalid.',
+    'تاريخ الاستلام غير صالح.',
+    'Nyalannde heɓuki moƴƴaani.',
+  ],
+  'La date de livraison ne peut pas être antérieure à la date de réception.': [
+    'Delivery date cannot be earlier than reception date.',
+    'لا يمكن أن يكون تاريخ التسليم قبل تاريخ الاستلام.',
+    'Nyalannde hokkuki waawaa wonde ko adii nyalannde heɓuki.',
   ],
   'Commande enregistrée.': ['Order saved.', 'تم حفظ الطلب.', 'Kuugal resaama.'],
   'Erreur de sauvegarde': ['Could not save', 'تعذر الحفظ', 'Resaaki'],
@@ -769,6 +1081,9 @@ const DIC: Record<string, [string, string, string]> = {
   'Sombre': ['Dark', 'داكن', 'Niɓɓere'],
   'Sauvegarde et restauration': ['Backup and restore', 'النسخ الاحتياطي والاسترجاع', 'Resugo e wartirgo'],
   'Enregistrer': ['Save', 'حفظ', 'Resu'],
+  'Fiche atelier': ['Workshop sheet', 'بطاقة المشغل', 'Fise suudu'],
+  'Carnet de coupe': ['Cutting book', 'دفتر القص', 'Deftere taƴgol'],
+  'Téléphone': ['Phone', 'الهاتف', 'Telefoon'],
   'Exemples chargés.': ['Sample orders loaded.', 'تم تحميل الأمثلة.', 'Misaluuji loowaa.'],
   'help': [
     'How it works:\n1. Tap “Add an order”.\n2. Enter the customer, garment, price and date, then save.\n3. When the customer pays, enter the amount and tap “Add payment”.',
@@ -813,6 +1128,121 @@ const DIC: Record<string, [string, string, string]> = {
     'يرجى إدخال رقم هاتف صحيح.',
     'Winndu limgal goongawal.',
   ],
+  'Connexion': ['Sign in', 'تسجيل الدخول', 'Naatugo'],
+  'Accueil': ['Home', 'الرئيسية', 'Jaɓɓorde'],
+  'Tableau de bord': ['Dashboard', 'لوحة القيادة', 'Alluwal'],
+  'Stats': ['Stats', 'إحصاء', 'Limto'],
+  'Plus d’options': ['More options', 'خيارات أخرى', 'Suɓooji goɗɗi'],
+  'j_short': ['d', 'ي', 'ñ'],
+  'clients': ['customers', 'زبائن', 'soodooɓe'],
+  'client': ['customer', 'زبون', 'soodoowo'],
+  'Mes Clients': ['My Clients', 'العملاء', 'Soodooɓe am'],
+  'Mesures & Tailles': ['Measurements & Sizes', 'المقاسات والأحجام', 'Betirɗe'],
+  'Paiements & Finances': ['Payments & Finances', 'المدفوعات والمالية', 'Yoɓugol e ceede'],
+  'Calendrier de Livraison': ['Delivery Schedule', 'مواعيد التسليم', 'Nyalaɗe hokkuki'],
+  'Lots de groupe': ['Group Lots', 'الدفعات الجماعية', 'Lote'],
+  'Mes Commandes': ['My Orders', 'الطلبات', 'Kuuɗe am'],
+  'Prochaines livraisons': ['Upcoming deliveries', 'التسليمات القادمة', 'Hokkuki garoowo'],
+  'Voir tout': ['See all', 'عرض الكل', 'Yiy fuu'],
+  'À venir': ['Upcoming', 'قادم', 'Garooje'],
+  'Aucune livraison en attente pour le moment.': [
+    'No pending deliveries right now.',
+    'لا توجد تسليمات معلقة حالياً.',
+    'Alaa hokkuki paddaaɗo jooni.',
+  ],
+  'Votre atelier, notre priorité !': [
+    'Your workshop, our priority!',
+    'مشغلك هو أولويتنا!',
+    'Babal kuugal maa, ko ardi!',
+  ],
+  'Créez · Gérez · Réussissez': [
+    'Create · Manage · Succeed',
+    'إبداع · تنظيم · نجاح',
+    'Tagu · Reenu · Daɗu',
+  ],
+  'Un atelier bien organisé, c’est un client satisfait !': [
+    'A well-organized workshop means a happy client!',
+    'مشغل منظم يعني عميلاً سعيداً!',
+    'Babal kuugal yuɓɓinaangal ina weltina soodoowo!',
+  ],
+  'Dépôt du tissu': ['Drop-off date', 'تاريخ الإيداع', 'Heɓuki bagi'],
+  'Date promise': ['Promised deadline', 'موعد التسليم', 'Nyalannde fodoore'],
+  'Qté': ['Qty', 'الكمية', 'Keewal'],
+  'Choisir': ['Choose', 'اختيار', 'Suɓo'],
+  'Réinitialiser': ['Reset', 'إعادة تعيين', 'Artir'],
+  'Évolution du Chiffre d’Affaires': [
+    'Revenue Growth',
+    'تطور الإيرادات',
+    'Ɓeydagol ngalu',
+  ],
+  'Total Encaissé': ['Collected', 'المحصّل', 'Ko heɓaa fuu'],
+  'Livraisons': ['Deliveries', 'التسليمات', 'Hokkuki'],
+  'ce mois': ['this month', 'هذا الشهر', 'ndee lewru'],
+  'encaissé': ['collected', 'محصّل', 'heɓaa'],
+  'Télécharger l’application Android (APK)': [
+    'Download Android App (APK)',
+    'تحميل تطبيق أندرويد (APK)',
+    'Aawto APK Android',
+  ],
+  'Installez directement le fichier APK Android sur votre téléphone.': [
+    'Install the Android APK directly on your phone.',
+    'ثبّت ملف APK مباشرة على هاتفك.',
+    'Loow APK Android e telefoŋ maa.',
+  ],
+  'Télécharger l’APK': ['Download APK', 'تحميل APK', 'Aawto APK'],
+  'Installer l’application sur ce téléphone': [
+    'Install the app on this phone',
+    'تثبيت التطبيق على هذا الهاتف',
+    'Loow appli e ndee telefoŋ',
+  ],
+  'Accès rapide directement depuis votre écran d’accueil.': [
+    'Quick access right from your home screen.',
+    'وصول سريع من شاشتك الرئيسية.',
+    'Naatgol yaawngol gila e layar maa.',
+  ],
+  'PAYÉ': ['PAID', 'مدفوع', 'YOƁAA'],
+  'ACOMPTE': ['DEPOSIT', 'دفعة مقدمة', 'DAŊOL'],
+  'Télécharger le reçu': ['Download receipt', 'تحميل الوصل', 'Aawto resi'],
+  'Reçu image téléchargé. Joignez-le dans WhatsApp.': [
+    'Receipt image downloaded. Attach it in WhatsApp.',
+    'تم تحميل صورة الوصل. أرفقها في واتساب.',
+    'Natal resi aawtaama. Jokku ngal e WhatsApp.',
+  ],
+  'Ouvrir WhatsApp': ['Open WhatsApp', 'فتح واتساب', 'Uddit WhatsApp'],
+  'Génération du reçu...': ['Preparing receipt...', 'جاري تجهيز الوصل...', 'Wonndude resi...'],
+  'Impossible de générer le reçu.': [
+    'Could not generate receipt.',
+    'تعذر إنشاء الوصل.',
+    'Horiima wonndude resi.',
+  ],
+  'Studio de relance': ['Reminder studio', 'استوديو التذكير', 'Suudu siftinol'],
+  'Relance douce': ['Gentle reminder', 'تذكير لطيف', 'Siftinol moƴƴol'],
+  'Relance urgente': ['Urgent reminder', 'تذكير عاجل', 'Siftinol jaawngol'],
+  'Tenue prête': ['Garment ready', 'الملابس جاهزة', 'Koltu ina woodi'],
+  'Rappel du jour': ['Today’s reminder', 'تذكير اليوم', 'Siftinol hannde'],
+  'Essayage et retrait': ['Fitting & pickup', 'القياس والاستلام', 'Eɓɓugol e ƴettugol'],
+  'Rendez-vous aujourd’hui': ['Appointment today', 'موعد اليوم', 'Pottital hannde'],
+  'Solde à régler': ['Balance due', 'الرصيد المستحق', 'Ceede keddiiɗe'],
+  'Ton du message': ['Message tone', 'نبرة الرسالة', 'Mbaydi ɓataake'],
+  'Doux': ['Warm', 'لطيف', 'Moƴƴol'],
+  'Professionnel': ['Pro', 'احترافي', 'Karallaagal'],
+  'Ferme': ['Firm', 'حازم', 'Tiiɗngol'],
+  'Partager la carte': ['Share card', 'مشاركة البطاقة', 'Lollinde kartal'],
+  'Envoyer sur WhatsApp': ['Send on WhatsApp', 'إرسال عبر واتساب', 'Neldu e WhatsApp'],
+  'Message personnalisé': ['Custom message', 'رسالة مخصصة', 'Ɓataake suɓaaɗo'],
+  'Réinitialiser le message': ['Reset message', 'إعادة ضبط الرسالة', 'Ruttu ɓataake'],
+  'Génération de la carte...': ['Preparing card...', 'جاري تجهيز البطاقة...', 'Wonndude kartal...'],
+  'Carte de relance téléchargée. Joignez-la dans WhatsApp.': [
+    'Reminder card downloaded. Attach it in WhatsApp.',
+    'تم تحميل بطاقة التذكير. أرفقها في واتساب.',
+    'Kartal siftinol aawtaama. Jokku ngal e WhatsApp.',
+  ],
+  'Impossible de générer la carte.': [
+    'Could not generate card.',
+    'تعذر إنشاء البطاقة.',
+    'Horiima wonndude kartal.',
+  ],
+  'Relancer': ['Follow up', 'تذكير', 'Siftin'],
 };
 
 export function isValidLang(value: unknown): value is Lang {
@@ -828,6 +1258,7 @@ export function isValidLang(value: unknown): value is Lang {
 
 export function t(lang: Lang, key: string): string {
   if (lang === 'fr') {
+    if (key === 'j_short') return 'j';
     if (key === 'help') {
       return 'Comment ça marche :\n1. Touchez « Ajouter une commande ».\n2. Écrivez le client, le vêtement, le prix et la date, puis enregistrez.\n3. Quand le client paie, écrivez le montant et touchez « Ajouter le paiement ».';
     }
@@ -854,9 +1285,7 @@ export function getLangDir(lang: Lang): 'ltr' | 'rtl' {
 }
 
 export function formatMoney(amount: number): string {
-  const safe = Number.isFinite(amount) ? Math.round(amount) : 0;
-  // Normalize narrow no-break spaces to regular spaces for reliable display/tests
-  return `${safe.toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ')} F`;
+  return formatCurrencyValue(amount);
 }
 
 export function formatDateISO(date: Date): string {
@@ -875,6 +1304,74 @@ export function addDaysISO(baseISO: string, days: number): string {
   const [y, m, d] = baseISO.split('-').map(Number);
   const dt = new Date(y, (m || 1) - 1, (d || 1) + days);
   return formatDateISO(dt);
+}
+
+/**
+ * Computes whole-day difference (endISO - startISO) in UTC to avoid DST off-by-one bugs.
+ * Returns null if either date is not a valid YYYY-MM-DD calendar date.
+ */
+export function diffDaysISO(startISO: string, endISO: string): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(startISO) || !/^\d{4}-\d{2}-\d{2}$/.test(endISO)) {
+    return null;
+  }
+  const [sy, sm, sd] = startISO.split('-').map(Number);
+  const [ey, em, ed] = endISO.split('-').map(Number);
+  const sDate = new Date(Date.UTC(sy, sm - 1, sd));
+  const eDate = new Date(Date.UTC(ey, em - 1, ed));
+  if (
+    sDate.getUTCFullYear() !== sy ||
+    sDate.getUTCMonth() !== sm - 1 ||
+    sDate.getUTCDate() !== sd ||
+    eDate.getUTCFullYear() !== ey ||
+    eDate.getUTCMonth() !== em - 1 ||
+    eDate.getUTCDate() !== ed
+  ) {
+    return null;
+  }
+  return Math.round((eDate.getTime() - sDate.getTime()) / 86_400_000);
+}
+
+export function formatLeadTimeLabel(days: number, lang: Lang): string {
+  if (days === 0) return t(lang, 'Même jour');
+  const abs = Math.abs(days);
+  switch (lang) {
+    case 'en':
+      return `${abs} ${abs === 1 ? 'day' : 'days'}`;
+    case 'ar':
+      return abs === 1 ? 'يوم واحد' : abs === 2 ? 'يومان' : `${abs} أيام`;
+    case 'ff':
+      return `${abs} ${abs === 1 ? 'nyalaande' : 'balɗe'}`;
+    case 'wo':
+      return `${abs} ${abs === 1 ? 'bés' : 'fan'}`;
+    case 'bas':
+      return `${abs} ${abs === 1 ? 'kél' : 'bikel'}`;
+    case 'baf':
+      return `${abs} ${abs === 1 ? 'lì’' : 'bìlì’'}`;
+    case 'bul':
+    case 'ewo':
+      return `${abs} ${abs === 1 ? 'mos' : 'melu'}`;
+    case 'pcm':
+      return `${abs} ${abs === 1 ? 'day' : 'days'}`;
+    case 'dua':
+      return `${abs} ${abs === 1 ? 'bunya' : 'minya'}`;
+    case 'bbj':
+      return `${abs} ${abs === 1 ? 'lì’' : 'mìlì’'}`;
+    case 'ha':
+      return `${abs} ${abs === 1 ? 'kwana' : 'kwanaki'}`;
+    case 'sw':
+      return `siku ${abs}`;
+    case 'yo':
+      return `${abs === 1 ? 'ọjọ́ kan' : `ọjọ́ ${abs}`}`;
+    case 'es':
+      return `${abs} ${abs === 1 ? 'día' : 'días'}`;
+    case 'de':
+      return `${abs} ${abs === 1 ? 'Tag' : 'Tage'}`;
+    case 'zh':
+      return `${abs} 天`;
+    case 'fr':
+    default:
+      return `${abs} ${abs === 1 ? 'jour' : 'jours'}`;
+  }
 }
 
 export function getDeadlineStatus(order: Pick<TailorOrder, 'livre' | 'date'>, todayISO: string): DeadlineStatus {
@@ -909,7 +1406,7 @@ export function formatMeasurementsText(
   return lines.join('\n');
 }
 
-function normalizeAtelierProfile(atelier: string | AtelierProfile): AtelierProfile {
+export function normalizeAtelierProfile(atelier: string | AtelierProfile): AtelierProfile {
   if (typeof atelier === 'string') {
     return { name: atelier.trim() };
   }
@@ -1395,14 +1892,23 @@ export function buildReminderMessage(
   return lines.join('\n');
 }
 
+export interface ReceiptAdjustment {
+  discount?: number;
+  savCost?: number;
+}
+
 export function buildReceiptMessage(
   order: TailorOrder,
   atelier: string | AtelierProfile,
   lang: Lang,
   receiptDate = new Date().toLocaleDateString('fr-FR'),
+  adjustment?: ReceiptAdjustment,
 ): string {
   const profile = normalizeAtelierProfile(atelier);
-  const reste = Math.max(0, order.prix - order.paye);
+  const discount = Math.max(0, Math.round(Number(adjustment?.discount) || 0));
+  const savCost = Math.max(0, Math.round(Number(adjustment?.savCost) || 0));
+  const netTotal = Math.max(0, Math.round(order.prix) - discount + savCost);
+  const reste = Math.max(0, netTotal - order.paye);
   const header = profile.name ? `${t(lang, 'Facture / Reçu')} - ${profile.name}` : t(lang, 'Facture / Reçu');
   const contacts = formatAtelierContactLines(profile, lang);
   const hasMultiPieces = Array.isArray(order.pieces) && order.pieces.length > 0;
@@ -1418,11 +1924,19 @@ export function buildReceiptMessage(
   const collectedLine = order.dernier?.par
     ? `${t(lang, 'Encaissé par')} : ${order.dernier.par}`
     : '';
+  const leadDays =
+    order.dateReception && order.date ? diffDaysISO(order.dateReception, order.date) : null;
   return [
     header,
     `${t(lang, 'Date')} : ${receiptDate}`,
     `${order.nom} (${order.habit}${piecesSummary ? ` — ${piecesSummary}` : ''})`,
+    order.dateReception
+      ? `${t(lang, 'Date de réception')} : ${formatDateDisplay(order.dateReception)}`
+      : '',
     `${t(lang, 'Prix')} : ${formatMoney(order.prix)}`,
+    discount > 0 ? `${ta(lang, 'discountLabel')} : -${formatMoney(discount)}` : '',
+    savCost > 0 ? `SAV : +${formatMoney(savCost)}` : '',
+    discount > 0 || savCost > 0 ? `${ta(lang, 'netTotalLabel')} : ${formatMoney(netTotal)}` : '',
     order.dernier
       ? `${t(lang, 'Dernier paiement')} : ${formatMoney(order.dernier.v)} (${order.dernier.j})`
       : '',
@@ -1430,7 +1944,13 @@ export function buildReceiptMessage(
     collectedLine,
     `${t(lang, 'Total versé')} : ${formatMoney(order.paye)}`,
     `${t(lang, 'Reste à payer')} : ${formatMoney(reste)}`,
-    !order.livre && order.date ? `${t(lang, 'À livrer le')} ${formatDateDisplay(order.date)}` : '',
+    !order.livre && order.date
+      ? `${t(lang, 'À livrer le')} ${formatDateDisplay(order.date)}${
+          leadDays !== null && leadDays >= 0
+            ? ` (${t(lang, 'Délai')} : ${formatLeadTimeLabel(leadDays, lang)})`
+            : ''
+        }`
+      : '',
     t(lang, 'Merci'),
     contacts.length > 0 ? `---\n${contacts.join('\n')}` : '',
   ]
@@ -1451,11 +1971,13 @@ export interface OrderInput {
   prix: number;
   paye: number;
   date: string;
+  dateReception?: string;
   m: Record<string, string>;
   quantity?: number;
   pieces?: GarmentPiece[];
   autres: string;
   photo?: string;
+  modelPhoto?: string;
 }
 
 export const MAX_PHOTO_DATA_URL_LENGTH = 380_000;
@@ -1514,6 +2036,7 @@ export function isValidPaymentMethodId(value: unknown): value is PaymentMethodId
 }
 
 export function getSubscriptionPlan(planId: SubscriptionPlanId): SubscriptionPlan {
+  if (planId === '6m') return LEGACY_SIX_MONTH_PLAN;
   return SUBSCRIPTION_PLANS.find((p) => p.id === planId) ?? SUBSCRIPTION_PLANS[0];
 }
 
@@ -1623,6 +2146,16 @@ export function validateOrderInput(input: OrderInput, lang: Lang): string | null
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date)) {
     return t(lang, 'La date de livraison est requise.');
   }
+  if (input.dateReception && input.dateReception.trim() !== '') {
+    const rec = input.dateReception.trim();
+    if (diffDaysISO(rec, rec) === null) {
+      return t(lang, 'La date de réception est invalide.');
+    }
+    const diff = diffDaysISO(rec, input.date);
+    if (diff !== null && diff < 0) {
+      return t(lang, 'La date de livraison ne peut pas être antérieure à la date de réception.');
+    }
+  }
   return null;
 }
 
@@ -1687,6 +2220,8 @@ export function filterOrders(
   query: string,
   filter: OrderFilter,
   todayISO: string,
+  garmentType: GarmentTypeFilter = 'all',
+  customCategories: CustomGarmentCategory[] = [],
 ): TailorOrder[] {
   const q = query.trim().toLowerCase();
   return orders
@@ -1695,6 +2230,7 @@ export function filterOrders(
         const hay = `${c.nom} ${c.habit} ${c.tel}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
+      if (!matchesGarmentType(c, garmentType, customCategories)) return false;
       const reste = Math.max(0, c.prix - c.paye);
       const status = getDeadlineStatus(c, todayISO);
       switch (filter) {
@@ -1797,6 +2333,9 @@ export function parseBackupJson(rawText: string): AtelierData | null {
       prix: Math.max(0, Math.round(c.prix)),
       paye: Math.max(0, Math.min(Math.round(c.paye), Math.round(c.prix))),
       date: c.date,
+      ...(typeof c.dateReception === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c.dateReception)
+        ? { dateReception: c.dateReception }
+        : {}),
       livre: Boolean(c.livre),
       m: c.m && typeof c.m === 'object' ? sanitizeMeasurements(c.m) : {},
       quantity:
@@ -1806,6 +2345,7 @@ export function parseBackupJson(rawText: string): AtelierData | null {
       pieces: sanitizePieces(c.pieces),
       autres: typeof c.autres === 'string' ? c.autres : typeof c.mesures === 'string' && !c.m ? c.mesures : '',
       photo: isSafeImageDataUrl(c.photo) ? c.photo : '',
+      modelPhoto: isSafeImageDataUrl(c.modelPhoto) ? c.modelPhoto : '',
       hist: Array.isArray(c.hist)
         ? c.hist
             .filter(
@@ -2122,6 +2662,7 @@ export function createSeedData(todayISO = formatDateISO(new Date())): AtelierDat
         prix: 25000,
         paye: 10000,
         date: addDaysISO(todayISO, -2),
+        dateReception: addDaysISO(todayISO, -9),
         livre: false,
         m: {
           'Tour de poitrine': '94',
@@ -2142,6 +2683,7 @@ export function createSeedData(todayISO = formatDateISO(new Date())): AtelierDat
         prix: 45000,
         paye: 25000,
         date: todayISO,
+        dateReception: addDaysISO(todayISO, -5),
         livre: false,
         m: {
           'Tour de cou': '41',
@@ -2163,6 +2705,7 @@ export function createSeedData(todayISO = formatDateISO(new Date())): AtelierDat
         prix: 35000,
         paye: 15000,
         date: addDaysISO(todayISO, 4),
+        dateReception: addDaysISO(todayISO, -3),
         livre: false,
         m: {
           'Tour de poitrine': '92',
@@ -2183,6 +2726,7 @@ export function createSeedData(todayISO = formatDateISO(new Date())): AtelierDat
         prix: 15000,
         paye: 15000,
         date: addDaysISO(todayISO, -7),
+        dateReception: addDaysISO(todayISO, -12),
         livre: true,
         m: {
           'Tour de poitrine': '94',

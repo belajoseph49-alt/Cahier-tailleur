@@ -21,6 +21,7 @@ import {
   type MeasurementPresetId,
   type MeasurementUnit,
 } from '../utils/measurements';
+import { ts, tsf, type ScreenKey } from '../utils/i18nScreens';
 
 interface PiecesMeasurementsEditorProps {
   lang: Lang;
@@ -45,7 +46,7 @@ export function PiecesMeasurementsEditor({
   heading,
 }: PiecesMeasurementsEditorProps) {
   const safePieces =
-    pieces.length > 0 ? pieces : [{ id: 'p-1', name: 'Pièce unique', qty: 1, m: {} }];
+    pieces.length > 0 ? pieces : [{ id: 'p-1', name: createDefaultPieceNames(1, lang)[0], qty: 1, m: {} }];
   const [openIds, setOpenIds] = useState<Set<string>>(() =>
     defaultExpanded ? new Set(safePieces.map((p) => p.id)) : new Set(),
   );
@@ -96,12 +97,7 @@ export function PiecesMeasurementsEditor({
       ...safePieces,
       {
         id: newId,
-        name:
-          lang === 'en'
-            ? `Piece ${safePieces.length + 1}`
-            : lang === 'ar'
-              ? `قطعة ${safePieces.length + 1}`
-              : `Pièce ${safePieces.length + 1}`,
+        name: tsf(lang, 'pieceNumber', { n: safePieces.length + 1 }),
         qty: 1,
         m: {},
       },
@@ -198,11 +194,8 @@ export function PiecesMeasurementsEditor({
     }
   };
 
-  const presetLabel = (n: number) => {
-    if (lang === 'en') return n === 1 ? '1 piece' : `${n} pieces`;
-    if (lang === 'ar') return n === 1 ? 'قطعة واحدة' : `${n} قطع`;
-    return n === 1 ? '1 pièce' : `${n} pièces`;
-  };
+  const presetLabel = (n: number) =>
+    n === 1 ? ts(lang, 'onePiece') : tsf(lang, 'nPieces', { n });
 
   const isMultiPiece = safePieces.length > 1;
   const presetKeyMap = useMemo(() => {
@@ -220,32 +213,25 @@ export function PiecesMeasurementsEditor({
 
   return (
     <div className="space-y-4">
-      <div className="space-y-2">
+      <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-sm font-semibold text-[#0f2d42] dark:text-[#e6f4fc] flex items-center gap-1.5">
-            <Ruler className="w-4 h-4 text-[#0b6fa8] dark:text-[#7cc9f2]" />
+          <span className="text-sm font-semibold text-[#101613] dark:text-[#f1f4f2] flex items-center gap-1.5">
+            <Ruler className="w-4 h-4 text-[#8c641c] dark:text-[#d8b268]" />
             <span>
-              {heading ||
-                (lang === 'en'
-                  ? 'Number of pieces & measurements'
-                  : lang === 'ar'
-                    ? 'عدد القطع والقياسات'
-                    : 'Nombre de pièces et mesures')}
+              {heading || ts(lang, 'piecesMeasuresHeading')}
             </span>
           </span>
           <button
             type="button"
             onClick={handleAddPiece}
-            className="min-h-[36px] px-3 py-1 rounded-lg border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230] text-xs font-semibold text-[#0b6fa8] dark:text-[#7cc9f2] hover:bg-[#eef7fd] dark:hover:bg-[#1c394d] flex items-center gap-1 whitespace-nowrap"
+            className="min-h-[36px] px-3 py-1 rounded-lg border border-[#e3d4b5] dark:border-[#4b3e24] bg-[#f7f1e3] dark:bg-[#262116] text-xs font-semibold text-[#8c641c] dark:text-[#d8b268] hover:bg-[#f3ebda] dark:hover:bg-[#362d1b] flex items-center gap-1 whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>
-              {lang === 'en' ? 'Add piece' : lang === 'ar' ? 'إضافة قطعة' : 'Ajouter une pièce'}
-            </span>
+            <span>{ts(lang, 'addPieceBtn')}</span>
           </button>
         </div>
 
-        <div className="grid grid-cols-4 gap-1.5 p-1 rounded-xl bg-[#e7f0f6] dark:bg-[#102433]">
+        <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-[#e8ede9] dark:bg-[#1b241f] border border-[#dfe5e0] dark:border-[#232d28]">
           {[1, 2, 3, 4].map((count) => {
             const active =
               count === 4 ? safePieces.length >= 4 : safePieces.length === count;
@@ -256,8 +242,8 @@ export function PiecesMeasurementsEditor({
                 onClick={() => applyPresetCount(count)}
                 className={`min-h-[40px] px-2 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${
                   active
-                    ? 'bg-white dark:bg-[#1c394d] text-[#0f2d42] dark:text-[#e6f4fc] shadow-xs'
-                    : 'text-[#4b677d] dark:text-[#9dbdd2] hover:text-[#0f2d42] dark:hover:text-[#e6f4fc]'
+                    ? 'bg-white dark:bg-[#131916] text-[#101613] dark:text-[#f1f4f2] shadow-xs'
+                    : 'text-[#5b665f] dark:text-[#a9b5ae] hover:text-[#101613] dark:hover:text-[#f1f4f2]'
                 }`}
               >
                 {presetLabel(count)}
@@ -267,12 +253,8 @@ export function PiecesMeasurementsEditor({
         </div>
 
         {isMultiPiece && (
-          <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2]">
-            {lang === 'en'
-              ? `Each of the ${safePieces.length} pieces keeps its own separate measurements.`
-              : lang === 'ar'
-                ? `لكل قطعة من القطع الـ ${safePieces.length} قياسات منفصلة خاصة بها.`
-                : `Chaque pièce de l’ensemble (${safePieces.length} pièces) a ses propres mesures bien séparées.`}
+          <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae]">
+            {tsf(lang, 'multiPieceInfo', { count: safePieces.length })}
           </p>
         )}
       </div>
@@ -292,13 +274,13 @@ export function PiecesMeasurementsEditor({
               key={piece.id}
               className={`rounded-xl border transition-colors ${
                 isMultiPiece
-                  ? 'border-[#c9dceb] dark:border-[#2c4f67] bg-[#f8fbfd] dark:bg-[#0e2230]'
-                  : 'border-[#dce8f1] dark:border-[#24445a] bg-white dark:bg-[#0e2230]'
+                  ? 'border-[#e3d4b5] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310]'
+                  : 'border-[#dfe5e0] dark:border-[#232d28] bg-[#f4f6f4]/70 dark:bg-[#0d1310]'
               }`}
             >
               <div className="p-3 sm:p-3.5 flex flex-wrap items-center gap-2">
                 {isMultiPiece && (
-                  <span className="w-7 h-7 rounded-lg bg-[#e6f2fa] dark:bg-[#1c3d54] text-[#0b6fa8] dark:text-[#7cc9f2] text-xs font-bold font-mono-num flex items-center justify-center shrink-0">
+                  <span className="w-7 h-7 rounded-lg bg-[#f7f1e3] dark:bg-[#262116] border border-[#e3d4b5] dark:border-[#4b3e24] text-[#8c641c] dark:text-[#d8b268] text-xs font-bold font-mono-num flex items-center justify-center shrink-0">
                     {index + 1}
                   </span>
                 )}
@@ -308,21 +290,21 @@ export function PiecesMeasurementsEditor({
                     type="text"
                     value={piece.name}
                     onChange={(e) => updatePiece(piece.id, { name: e.target.value })}
-                    placeholder={`Pièce ${index + 1}`}
-                    aria-label={`Nom de la pièce ${index + 1}`}
-                    className="flex-1 min-w-[140px] min-h-[40px] px-3 py-1.5 rounded-lg border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#132b3b] text-sm font-semibold text-[#0f2d42] dark:text-[#e6f4fc] focus:outline-none focus:ring-2 focus:ring-[#0b6fa8]"
+                    placeholder={tsf(lang, 'pieceNumber', { n: index + 1 })}
+                    aria-label={tsf(lang, 'pieceNumber', { n: index + 1 })}
+                    className="flex-1 min-w-[140px] min-h-[40px] px-3 py-1.5 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm font-semibold text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#a87e34] dark:focus:ring-[#d8b268]"
                   />
                 ) : (
                   <button
                     type="button"
                     onClick={() => toggleOpen(piece.id)}
-                    className="flex-1 min-w-0 text-start text-sm font-semibold text-[#0b6fa8] dark:text-[#7cc9f2] flex items-center gap-2 min-h-[40px]"
+                    className="flex-1 min-w-0 text-start text-sm font-semibold text-[#8c641c] dark:text-[#d8b268] flex items-center gap-2 min-h-[40px]"
                   >
                     <span>
                       {t(lang, 'Mesures')} ({unit})
                     </span>
                     {filledCount > 0 && (
-                      <span className="text-xs font-mono-num text-[#4b677d] dark:text-[#9dbdd2]">
+                      <span className="text-xs font-mono-num text-[#6c7770] dark:text-[#89988f]">
                         · {filledCount}
                       </span>
                     )}
@@ -330,8 +312,8 @@ export function PiecesMeasurementsEditor({
                 )}
 
                 {isMultiPiece && (
-                  <label className="flex items-center gap-1.5 text-xs text-[#4b677d] dark:text-[#9dbdd2] shrink-0">
-                    <span>{lang === 'en' ? 'Qty' : lang === 'ar' ? 'الكمية' : 'Qté'}</span>
+                  <label className="flex items-center gap-1.5 text-xs text-[#5b665f] dark:text-[#a9b5ae] shrink-0">
+                    <span>{ts(lang, 'qtyShort')}</span>
                     <input
                       type="number"
                       inputMode="numeric"
@@ -345,7 +327,7 @@ export function PiecesMeasurementsEditor({
                         );
                         updatePiece(piece.id, { qty: v });
                       }}
-                      className="w-16 min-h-[40px] px-2 py-1 rounded-lg border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#132b3b] text-sm font-mono-num text-center text-[#0f2d42] dark:text-[#e6f4fc] focus:outline-none focus:ring-2 focus:ring-[#0b6fa8]"
+                      className="w-16 min-h-[40px] px-2 py-1 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm font-mono-num text-center text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#a87e34] dark:focus:ring-[#d8b268]"
                     />
                   </label>
                 )}
@@ -354,10 +336,10 @@ export function PiecesMeasurementsEditor({
                   type="button"
                   onClick={() => toggleOpen(piece.id)}
                   aria-expanded={isOpen}
-                  className="min-h-[40px] px-2.5 rounded-lg border border-[#d9e6f0] dark:border-[#2a4a60] bg-white dark:bg-[#132b3b] text-xs font-semibold text-[#0b6fa8] dark:text-[#7cc9f2] hover:bg-[#eef7fd] dark:hover:bg-[#1c394d] flex items-center gap-1 whitespace-nowrap"
+                  className="min-h-[40px] px-2.5 rounded-lg border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] text-xs font-semibold text-[#8c641c] dark:text-[#d8b268] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] flex items-center gap-1 whitespace-nowrap"
                 >
                   {isMultiPiece && filledCount > 0 && (
-                    <span className="font-mono-num text-[#4b677d] dark:text-[#9dbdd2]">
+                    <span className="font-mono-num text-[#6c7770] dark:text-[#89988f]">
                       {filledCount}
                     </span>
                   )}
@@ -373,8 +355,8 @@ export function PiecesMeasurementsEditor({
                   <button
                     type="button"
                     onClick={() => handleRemovePiece(piece.id)}
-                    aria-label={`Supprimer ${piece.name}`}
-                    className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-[#b42318] dark:text-[#ff9d9d] hover:bg-[#fef3f2] dark:hover:bg-[#3a1a1a]"
+                    aria-label={`${ts(lang, 'delete')} ${piece.name}`}
+                    className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-[#b92b27] dark:text-[#f27c75] hover:bg-[#fdf2f2] dark:hover:bg-[#2d1616]"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -382,9 +364,9 @@ export function PiecesMeasurementsEditor({
               </div>
 
               {isOpen && (
-                <div className="px-3 pb-4 sm:px-4 space-y-4 border-t border-[#e5eff6] dark:border-[#1f3c50] pt-3">
+                <div className="px-3 pb-4 sm:px-4 space-y-4 border-t border-[#e8ede9] dark:border-[#1e2722] pt-3">
                   {/* Professional Tailor Toolbar: Garment filter + cm/po toggle + Copy sheet */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#eaf2f8] dark:border-[#1c384b]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#e8ede9] dark:border-[#1e2722]">
                     <div className="flex flex-wrap items-center gap-1.5">
                       {GARMENT_MEASUREMENT_PRESETS.map((preset) => {
                         const isSelected = activePreset === preset.id;
@@ -400,11 +382,11 @@ export function PiecesMeasurementsEditor({
                             }
                             className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
                               isSelected
-                                ? 'bg-[#0b6fa8] text-white dark:bg-[#7cc9f2] dark:text-[#08202f]'
-                                : 'border border-[#d4e3ee] dark:border-[#2a4a60] text-[#4b677d] dark:text-[#9dbdd2] hover:bg-[#eef5fa] dark:hover:bg-[#19364a]'
+                                ? 'bg-[#0f5c46] text-white dark:bg-[#d8b268] dark:text-[#0b0f0d]'
+                                : 'border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] text-[#4e5953] dark:text-[#a9b5ae] hover:bg-[#ebefec] dark:hover:bg-[#1e2722]'
                             }`}
                           >
-                            {lang === 'en' ? preset.labelEn : preset.labelFr}
+                            {ts(lang, `preset_${preset.id}` as ScreenKey)}
                           </button>
                         );
                       })}
@@ -413,16 +395,16 @@ export function PiecesMeasurementsEditor({
                     <div className="flex items-center gap-1.5">
                       <div
                         role="group"
-                        aria-label="Unité de mesure"
-                        className="inline-flex rounded-lg border border-[#c9dceb] dark:border-[#2e526b] overflow-hidden text-xs font-semibold"
+                        aria-label={ts(lang, 'measureUnitAria')}
+                        className="inline-flex rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] overflow-hidden text-xs font-semibold"
                       >
                         <button
                           type="button"
                           onClick={() => setPieceUnit(piece.id, 'cm')}
                           className={`px-2.5 py-1 transition-colors ${
                             unit === 'cm'
-                              ? 'bg-[#0b6fa8] text-white dark:bg-[#7cc9f2] dark:text-[#08202f]'
-                              : 'bg-white dark:bg-[#132b3b] text-[#4b677d] dark:text-[#9dbdd2]'
+                              ? 'bg-[#0f5c46] text-white dark:bg-[#d8b268] dark:text-[#0b0f0d]'
+                              : 'bg-white dark:bg-[#131916] text-[#5b665f] dark:text-[#a9b5ae]'
                           }`}
                         >
                           cm
@@ -432,8 +414,8 @@ export function PiecesMeasurementsEditor({
                           onClick={() => setPieceUnit(piece.id, 'po')}
                           className={`px-2.5 py-1 transition-colors ${
                             unit === 'po'
-                              ? 'bg-[#0b6fa8] text-white dark:bg-[#7cc9f2] dark:text-[#08202f]'
-                              : 'bg-white dark:bg-[#132b3b] text-[#4b677d] dark:text-[#9dbdd2]'
+                              ? 'bg-[#0f5c46] text-white dark:bg-[#d8b268] dark:text-[#0b0f0d]'
+                              : 'bg-white dark:bg-[#131916] text-[#5b665f] dark:text-[#a9b5ae]'
                           }`}
                         >
                           po
@@ -444,16 +426,16 @@ export function PiecesMeasurementsEditor({
                         <button
                           type="button"
                           onClick={() => void handleCopyPieceMeasurements(piece)}
-                          title="Copier les mesures"
-                          className="min-h-[30px] px-2.5 py-1 rounded-lg border border-[#d4e3ee] dark:border-[#2a4a60] text-xs font-semibold text-[#355269] dark:text-[#b6d0e2] hover:bg-[#eef5fa] dark:hover:bg-[#19364a] flex items-center gap-1"
+                          title={ts(lang, 'copyMeasuresTitle')}
+                          className="min-h-[30px] px-2.5 py-1 rounded-lg border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] flex items-center gap-1"
                         >
                           {copiedPieceId === piece.id ? (
-                            <Check className="w-3.5 h-3.5 text-[#067647] dark:text-[#6ce9a6]" />
+                            <Check className="w-3.5 h-3.5 text-[#0f5c46] dark:text-[#36c18b]" />
                           ) : (
                             <Copy className="w-3.5 h-3.5" />
                           )}
                           <span className="hidden sm:inline">
-                            {copiedPieceId === piece.id ? 'Copié' : 'Copier'}
+                            {copiedPieceId === piece.id ? ts(lang, 'copied') : ts(lang, 'copy')}
                           </span>
                         </button>
                       )}
@@ -461,11 +443,8 @@ export function PiecesMeasurementsEditor({
                   </div>
 
                   {/* Helper hint for commas & compound measurements */}
-                  <p className="text-[11px] text-[#5e7a8f] dark:text-[#8db2c9]">
-                    Virgules acceptées (ex. <span className="font-mono-num font-semibold">42,5</span> ou{' '}
-                    <span className="font-mono-num font-semibold">42.5</span>), demi-mesure rapide{' '}
-                    <span className="font-mono-num font-semibold">,5</span> et mesures doubles (ex.{' '}
-                    <span className="font-mono-num font-semibold">22/18</span>).
+                  <p className="text-[11px] text-[#6c7770] dark:text-[#89988f]">
+                    {ts(lang, 'measureHintText')}
                   </p>
 
                   {Object.entries(MEASUREMENT_GROUPS).map(([groupTitle, keys]) => {
@@ -481,7 +460,7 @@ export function PiecesMeasurementsEditor({
                         key={groupTitle}
                         className="grid grid-cols-2 sm:grid-cols-3 gap-2.5"
                       >
-                        <legend className="text-xs font-bold text-[#355269] dark:text-[#b6d0e2] pb-1.5 w-full">
+                        <legend className="text-xs font-semibold uppercase tracking-[0.06em] text-[#8c641c] dark:text-[#d8b268] pb-1.5 w-full">
                           {t(lang, groupTitle)} ({unit})
                         </legend>
                         {visibleKeys.map((key) => {
@@ -491,7 +470,7 @@ export function PiecesMeasurementsEditor({
                             <div key={key} className="space-y-1">
                               <label
                                 htmlFor={`m-${piece.id}-${key}`}
-                                className="block text-xs text-[#4b677d] dark:text-[#9dbdd2] leading-tight truncate"
+                                className="block text-xs text-[#4e5953] dark:text-[#a9b5ae] leading-tight truncate"
                                 title={t(lang, key)}
                               >
                                 {t(lang, key)}
@@ -502,24 +481,24 @@ export function PiecesMeasurementsEditor({
                                   type="text"
                                   inputMode="decimal"
                                   autoComplete="off"
-                                  placeholder="ex. 42,5"
+                                  placeholder={ts(lang, 'measureExPh')}
                                   value={currentVal}
                                   onChange={(e) =>
                                     updateMeasurement(piece.id, key, e.target.value)
                                   }
                                   onBlur={() => normalizeMeasurementField(piece.id, key)}
-                                  className="w-full min-h-[40px] ps-2.5 pe-9 py-1.5 rounded-lg border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#132b3b] text-sm font-mono-num text-[#0f2d42] dark:text-[#e6f4fc] focus:outline-none focus:ring-2 focus:ring-[#0b6fa8]"
+                                  className="w-full min-h-[40px] ps-2.5 pe-9 py-1.5 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm font-mono-num text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#a87e34] dark:focus:ring-[#d8b268]"
                                 />
                                 <button
                                   type="button"
                                   tabIndex={-1}
                                   onClick={() => handleToggleHalf(piece.id, key)}
-                                  title="Ajouter ou retirer ,5"
-                                  aria-label={`Ajouter virgule 5 à ${t(lang, key)}`}
+                                  title={ts(lang, 'toggleHalfTitle')}
+                                  aria-label={`${ts(lang, 'toggleHalfTitle')} — ${t(lang, key)}`}
                                   className={`absolute end-1 px-1.5 py-1 rounded text-[11px] font-mono-num font-bold transition-colors ${
                                     hasHalf
-                                      ? 'bg-[#0b6fa8] text-white dark:bg-[#7cc9f2] dark:text-[#08202f]'
-                                      : 'text-[#5e7a8f] dark:text-[#8db2c9] hover:bg-[#e8f2f9] dark:hover:bg-[#1d3b4f]'
+                                      ? 'bg-[#a87e34] text-white dark:bg-[#d8b268] dark:text-[#0b0f0d]'
+                                      : 'text-[#6c7770] dark:text-[#89988f] hover:bg-[#ebefec] dark:hover:bg-[#1e2722]'
                                   }`}
                                 >
                                   ,5
@@ -532,10 +511,10 @@ export function PiecesMeasurementsEditor({
                     );
                   })}
 
-                  {/* Custom tailor measurements (e.g. Fente, Décolleté, Col...) */}
-                  <div className="pt-2 border-t border-[#eaf2f8] dark:border-[#1c384b] space-y-2.5">
-                    <p className="text-xs font-bold text-[#355269] dark:text-[#b6d0e2]">
-                      Mesures personnalisées ({unit})
+                  {/* Custom tailor measurements */}
+                  <div className="pt-2.5 border-t border-[#e8ede9] dark:border-[#1e2722] space-y-2.5">
+                    <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#8c641c] dark:text-[#d8b268]">
+                      {tsf(lang, 'customMeasuresTitle', { unit })}
                     </p>
 
                     {customEntries.length > 0 && (
@@ -543,9 +522,9 @@ export function PiecesMeasurementsEditor({
                         {customEntries.map(([cKey, cVal]) => (
                           <div
                             key={cKey}
-                            className="flex items-center gap-1.5 rounded-lg border border-[#d4e3ee] dark:border-[#2a4a60] bg-[#f7fafd] dark:bg-[#0b1b26] px-2.5 py-1.5"
+                            className="flex items-center gap-1.5 rounded-lg border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] px-2.5 py-1.5"
                           >
-                            <span className="text-xs font-semibold text-[#0f2d42] dark:text-[#e6f4fc] truncate flex-1">
+                            <span className="text-xs font-semibold text-[#101613] dark:text-[#f1f4f2] truncate flex-1">
                               {cKey}
                             </span>
                             <input
@@ -556,13 +535,13 @@ export function PiecesMeasurementsEditor({
                                 updateMeasurement(piece.id, cKey, e.target.value)
                               }
                               onBlur={() => normalizeMeasurementField(piece.id, cKey)}
-                              className="w-20 min-h-[32px] px-2 py-1 rounded border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#132b3b] text-xs font-mono-num text-center"
+                              className="w-20 min-h-[32px] px-2 py-1 rounded border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-xs font-mono-num text-center text-[#101613] dark:text-[#f1f4f2]"
                             />
                             <button
                               type="button"
                               onClick={() => handleRemoveCustomMeasurement(piece.id, cKey)}
-                              aria-label={`Supprimer ${cKey}`}
-                              className="w-7 h-7 rounded flex items-center justify-center text-[#b42318] dark:text-[#ffb4ab] hover:bg-[#fef3f2] dark:hover:bg-[#3a1a1a]"
+                              aria-label={`${ts(lang, 'delete')} ${cKey}`}
+                              className="w-7 h-7 rounded flex items-center justify-center text-[#b92b27] dark:text-[#f27c75] hover:bg-[#fdf2f2] dark:hover:bg-[#2d1616]"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -581,8 +560,8 @@ export function PiecesMeasurementsEditor({
                             [piece.id]: { ...customDraft, label: e.target.value },
                           }))
                         }
-                        placeholder="Nom (ex. Fente, Col, Décolleté)"
-                        className="flex-1 min-w-[150px] min-h-[38px] px-3 py-1.5 rounded-lg border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#132b3b] text-xs"
+                        placeholder={ts(lang, 'customMeasureNamePh')}
+                        className="flex-1 min-w-[150px] min-h-[38px] px-3 py-1.5 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#a87e34] dark:focus:ring-[#d8b268]"
                       />
                       <input
                         type="text"
@@ -597,35 +576,31 @@ export function PiecesMeasurementsEditor({
                             },
                           }))
                         }
-                        placeholder={`Valeur (${unit})`}
-                        className="w-28 min-h-[38px] px-2.5 py-1.5 rounded-lg border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#132b3b] text-xs font-mono-num"
+                        placeholder={tsf(lang, 'customMeasureValPh', { unit })}
+                        className="w-28 min-h-[38px] px-2.5 py-1.5 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs font-mono-num text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#a87e34] dark:focus:ring-[#d8b268]"
                       />
                       <button
                         type="button"
                         disabled={!customDraft.label.trim() || !customDraft.value.trim()}
                         onClick={() => handleAddCustomMeasurement(piece.id)}
-                        className="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#0b6fa8] dark:border-[#7cc9f2] text-xs font-semibold text-[#0b6fa8] dark:text-[#7cc9f2] hover:bg-[#eef7fd] dark:hover:bg-[#19364a] disabled:opacity-45 flex items-center gap-1 whitespace-nowrap"
+                        className="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#e3d4b5] dark:border-[#4b3e24] bg-[#f7f1e3] dark:bg-[#262116] text-xs font-semibold text-[#8c641c] dark:text-[#d8b268] hover:bg-[#f3ebda] dark:hover:bg-[#362d1b] disabled:opacity-45 flex items-center gap-1 whitespace-nowrap"
                       >
                         <Plus className="w-3.5 h-3.5" />
-                        <span>Ajouter</span>
+                        <span>{ts(lang, 'add')}</span>
                       </button>
                     </div>
                   </div>
 
                   {isMultiPiece && (
                     <label className="block space-y-1">
-                      <span className="block text-xs font-medium text-[#4b677d] dark:text-[#9dbdd2]">
-                        {lang === 'en'
-                          ? 'Piece note (cut, collar, embroidery…)'
-                          : lang === 'ar'
-                            ? 'ملاحظة القطعة'
-                            : 'Note pour cette pièce (col, coupe, broderie…)'}
+                      <span className="block text-xs font-medium text-[#5b665f] dark:text-[#a9b5ae]">
+                        {ts(lang, 'pieceNoteLabel')}
                       </span>
                       <input
                         type="text"
                         value={piece.note ?? ''}
                         onChange={(e) => updatePiece(piece.id, { note: e.target.value })}
-                        className="w-full min-h-[40px] px-3 py-1.5 rounded-lg border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#132b3b] text-sm text-[#0f2d42] dark:text-[#e6f4fc] focus:outline-none focus:ring-2 focus:ring-[#0b6fa8]"
+                        className="w-full min-h-[40px] px-3 py-1.5 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#a87e34] dark:focus:ring-[#d8b268]"
                       />
                     </label>
                   )}

@@ -8,6 +8,7 @@ import {
   serial,
   text,
   timestamp,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
 
 export interface GarmentPieceRecord {
@@ -112,13 +113,15 @@ export const orders = pgTable('orders', {
   habit: text('habit').notNull(),
   prix: integer('prix').notNull(),
   paye: integer('paye').notNull().default(0),
-  date: text('date').notNull(), // YYYY-MM-DD
+  date: text('date').notNull(), // YYYY-MM-DD (delivery date)
+  dateReception: text('date_reception').notNull().default(''), // YYYY-MM-DD (reception date)
   livre: boolean('livre').notNull().default(false),
   m: jsonb('m').$type<Record<string, string>>().notNull().default({}),
   quantity: integer('quantity').notNull().default(1),
   pieces: jsonb('pieces').$type<GarmentPieceRecord[]>().notNull().default([]),
   autres: text('autres').notNull().default(''),
   photo: text('photo').notNull().default(''),
+  modelPhoto: text('model_photo').notNull().default(''),
   dernierMontant: integer('dernier_montant'),
   dernierDate: text('dernier_date'),
   createdByEmployeeId: integer('created_by_employee_id').references(
@@ -205,11 +208,42 @@ export const subscriptionPayments = pgTable('subscription_payments', {
   durationDays: integer('duration_days').notNull(),
   phone: text('phone').notNull().default(''),
   reference: text('reference').notNull(),
+  providerTxId: text('provider_tx_id').notNull().default(''),
   status: text('status').notNull().default('pending'),
   periodStart: timestamp('period_start').notNull(),
   periodEnd: timestamp('period_end').notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
+
+export const mobileMoneyReceipts = pgTable(
+  'mobile_money_receipts',
+  {
+    id: serial('id').primaryKey(),
+    provider: text('provider').notNull(), // 'mtn_momo' | 'orange_money'
+    transactionId: text('transaction_id').notNull(),
+    amount: integer('amount').notNull(),
+    currency: text('currency').notNull().default('XAF'),
+    senderPhone: text('sender_phone').notNull().default(''),
+    receiverPhone: text('receiver_phone').notNull().default(''),
+    smsSender: text('sms_sender').notNull().default(''),
+    rawMessage: text('raw_message').notNull().default(''),
+    matchedPlan: text('matched_plan'), // '1m' | '6m' | '1y' | null
+    status: text('status').notNull().default('unmatched'), // 'unmatched' | 'matched' | 'ignored'
+    matchedPaymentId: integer('matched_payment_id').references(
+      () => subscriptionPayments.id,
+      { onDelete: 'set null' },
+    ),
+    ingestedByEmail: text('ingested_by_email').notNull().default(''),
+    receivedAt: timestamp('received_at').defaultNow().notNull(),
+    matchedAt: timestamp('matched_at'),
+  },
+  (table) => [
+    uniqueIndex('mm_receipts_provider_tx_uidx').on(
+      table.provider,
+      table.transactionId,
+    ),
+  ],
+);
 
 export const paymentSettings = pgTable('payment_settings', {
   id: serial('id').primaryKey(),
@@ -296,6 +330,24 @@ export const savedClients = pgTable('saved_clients', {
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
 
+export const atelierProState = pgTable('atelier_pro_state', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id')
+    .references(() => users.id, { onDelete: 'cascade' })
+    .notNull()
+    .unique(),
+  currency: text('currency').notNull().default('XAF'),
+  orderMeta: jsonb('order_meta').$type<Record<string, unknown>>().notNull().default({}),
+  expenses: jsonb('expenses').$type<unknown[]>().notNull().default([]),
+  stockItems: jsonb('stock_items').$type<unknown[]>().notNull().default([]),
+  workerAdvances: jsonb('worker_advances').$type<unknown[]>().notNull().default([]),
+  measurementHistory: jsonb('measurement_history')
+    .$type<Record<string, unknown[]>>()
+    .notNull()
+    .default({}),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
 export const fieldAgentsRelations = relations(fieldAgents, ({ many }) => ({
   recruitedUsers: many(users),
   sessions: many(agentSessions),
@@ -359,6 +411,13 @@ export const subscriptionPaymentsRelations = relations(subscriptionPayments, ({ 
   owner: one(users, {
     fields: [subscriptionPayments.userId],
     references: [users.id],
+  }),
+}));
+
+export const mobileMoneyReceiptsRelations = relations(mobileMoneyReceipts, ({ one }) => ({
+  matchedPayment: one(subscriptionPayments, {
+    fields: [mobileMoneyReceipts.matchedPaymentId],
+    references: [subscriptionPayments.id],
   }),
 }));
 

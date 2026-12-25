@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Activity,
   AlertCircle,
   ArrowLeft,
   Check,
@@ -15,14 +14,15 @@ import {
   Megaphone,
   Menu,
   MessageCircle,
+  MessageSquareText,
   Moon,
   Plus,
+  Radio,
   ReceiptText,
   RefreshCw,
   Save,
   Search,
   Settings2,
-  ShieldCheck,
   Sparkles,
   Store,
   Sun,
@@ -32,7 +32,13 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { authFetch, type ManualSessionUser } from '../lib/firebase';
+import { authFetch, getAuthHeaders, type ManualSessionUser } from '../lib/firebase';
+import { subscribeRealtimeStream } from '../lib/realtimeClient';
+import {
+  isNativeAndroidSmsSupported,
+  readRecentNativePaymentSms,
+  startNativeSmsRelayListener,
+} from '../lib/mobileMoneyNative';
 import {
   DEFAULT_PAYMENT_SETTINGS,
   buildWhatsAppUrl,
@@ -82,6 +88,22 @@ interface AdminPayment {
   status: string;
   periodEnd: string;
   createdAt: string;
+}
+
+interface AdminMobileMoneyReceipt {
+  id: string;
+  provider: 'mtn_momo' | 'orange_money';
+  transactionId: string;
+  amount: number;
+  currency: string;
+  senderPhone: string;
+  receiverPhone: string;
+  smsSender: string;
+  matchedPlan: SubscriptionPlanId | null;
+  status: 'unmatched' | 'matched' | 'ignored';
+  matchedPaymentId: string | null;
+  receivedAt: string;
+  matchedAt: string | null;
 }
 
 interface AdminMember {
@@ -198,7 +220,7 @@ function formatDateTime(iso: string | null): string {
 
 function workshopStatusText(w: AdminWorkshop): { text: string; tone: string } {
   if (w.status === 'suspended') {
-    return { text: 'Suspendu', tone: 'text-[#b42318] dark:text-[#ffb4ab]' };
+    return { text: 'Suspendu', tone: 'text-[#b92b27] dark:text-[#f27c75]' };
   }
   if (w.status === 'active') {
     const planLabel = w.subscriptionPlan
@@ -206,16 +228,16 @@ function workshopStatusText(w: AdminWorkshop): { text: string; tone: string } {
       : 'Actif';
     return {
       text: `Actif · ${planLabel} (${w.daysLeft} j)`,
-      tone: 'text-[#067647] dark:text-[#6ce9a6]',
+      tone: 'text-[#0f5c46] dark:text-[#36c18b]',
     };
   }
   if (w.status === 'trial') {
     return {
       text: `Essai (${w.daysLeft} j)`,
-      tone: 'text-[#0b6fa8] dark:text-[#7cc9f2]',
+      tone: 'text-[#8c641c] dark:text-[#d8b268]',
     };
   }
-  return { text: 'Expiré', tone: 'text-[#b54708] dark:text-[#fdb022]' };
+  return { text: 'Expiré', tone: 'text-[#9e6e1d] dark:text-[#dfb55b]' };
 }
 
 export function AdminView({
@@ -240,6 +262,7 @@ export function AdminView({
   const [errorCode, setErrorCode] = useState<number | null>(null);
   const [busyWorkshopId, setBusyWorkshopId] = useState<number | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [agentRefreshSignal, setAgentRefreshSignal] = useState(0);
 
   // Workshop drawer & create modal
   const [selectedWorkshopId, setSelectedWorkshopId] = useState<number | null>(null);
@@ -279,6 +302,16 @@ export function AdminView({
   });
   const [savingDepositSettings, setSavingDepositSettings] = useState(false);
 
+  // Mobile Money SMS auto-relay & receipt ledger
+  const [mmReceipts, setMmReceipts] = useState<AdminMobileMoneyReceipt[]>([]);
+  const [manualSmsText, setManualSmsText] = useState('');
+  const [manualSmsSender, setManualSmsSender] = useState('');
+  const [ingestingSms, setIngestingSms] = useState(false);
+  const [scanningInbox, setScanningInbox] = useState(false);
+  const [relayActive, setRelayActive] = useState(false);
+  const [relayStatusNote, setRelayStatusNote] = useState<string | null>(null);
+  const isAndroidNative = useMemo(() => isNativeAndroidSmsSupported(), []);
+
   // Diagnostics & Maintenance
   const [diagnostics, setDiagnostics] = useState<AdminDiagnostics | null>(null);
   const [loadingDiagnostics, setLoadingDiagnostics] = useState(false);
@@ -287,31 +320,38 @@ export function AdminView({
   const adminUrl =
     typeof window !== 'undefined' ? `${window.location.origin}/admin` : '/admin';
 
-  const loadOverview = useCallback(async () => {
-    if (!account) return;
-    setLoading(true);
-    setErrorCode(null);
-    try {
-      const res = await authFetch('/api/admin/overview');
-      if (!res.ok) {
-        setErrorCode(res.status);
-        setOverview(null);
-        return;
+  const loadOverview = useCallback(
+    async (silent = false) => {
+      if (!account) return;
+      if (!silent) {
+        setLoading(true);
+        setErrorCode(null);
       }
-      const payload = (await res.json()) as AdminOverview;
-      setOverview(payload);
-      if (payload.paymentSettings) {
-        setDepositForm({
-          ...DEFAULT_PAYMENT_SETTINGS,
-          ...payload.paymentSettings,
-        });
+      try {
+        const res = await authFetch('/api/admin/overview');
+        if (!res.ok) {
+          if (!silent) {
+            setErrorCode(res.status);
+            setOverview(null);
+          }
+          return;
+        }
+        const payload = (await res.json()) as AdminOverview;
+        setOverview(payload);
+        if (payload.paymentSettings && !silent) {
+          setDepositForm({
+            ...DEFAULT_PAYMENT_SETTINGS,
+            ...payload.paymentSettings,
+          });
+        }
+      } catch {
+        if (!silent) setErrorCode(500);
+      } finally {
+        if (!silent) setLoading(false);
       }
-    } catch {
-      setErrorCode(500);
-    } finally {
-      setLoading(false);
-    }
-  }, [account]);
+    },
+    [account],
+  );
 
   const loadDiagnostics = useCallback(async () => {
     if (!account) return;
@@ -329,15 +369,160 @@ export function AdminView({
     }
   }, [account]);
 
+  const loadMobileMoneyReceipts = useCallback(async () => {
+    if (!account) return;
+    try {
+      const res = await authFetch('/api/admin/mobile-money/receipts');
+      if (res.ok) {
+        const body = (await res.json()) as { receipts?: AdminMobileMoneyReceipt[] };
+        if (Array.isArray(body.receipts)) setMmReceipts(body.receipts);
+      }
+    } catch {
+      // ignore offline
+    }
+  }, [account]);
+
+  const submitAdminSms = useCallback(
+    async (
+      rawBody: string,
+      smsSender = '',
+      silent = false,
+    ): Promise<'matched' | 'stored' | 'duplicate' | 'ignored' | 'error'> => {
+      try {
+        const res = await authFetch('/api/admin/mobile-money/ingest-sms', {
+          method: 'POST',
+          body: JSON.stringify({ rawBody, smsSender }),
+        });
+        const body = (await res.json().catch(() => ({}))) as {
+          result?: {
+            status: 'stored' | 'duplicate' | 'ignored_not_payment';
+            matched?: boolean;
+            matchedPlan?: SubscriptionPlanId | null;
+            reason?: string;
+            receipt?: AdminMobileMoneyReceipt;
+          };
+          receipts?: AdminMobileMoneyReceipt[];
+          error?: string;
+        };
+        if (!res.ok) {
+          if (!silent) onFeedback(body.error || 'Impossible de traiter ce SMS.', true);
+          return 'error';
+        }
+        if (Array.isArray(body.receipts)) {
+          setMmReceipts(body.receipts);
+        }
+        if (body.result?.status === 'stored' && body.result.matched) {
+          void loadOverview(true);
+          if (!silent) {
+            onFeedback(
+              `Paiement apparié ! Abonnement ${body.result.matchedPlan ?? ''} activé automatiquement.`,
+            );
+          }
+          return 'matched';
+        }
+        if (body.result?.status === 'stored') {
+          if (!silent) {
+            onFeedback('Reçu SMS enregistré. En attente de la demande client correspondante.');
+          }
+          return 'stored';
+        }
+        if (body.result?.status === 'duplicate') {
+          if (!silent) onFeedback('Ce SMS de transaction est déjà enregistré.');
+          return 'duplicate';
+        }
+        if (!silent) {
+          onFeedback(body.result?.reason || 'SMS ignoré (non reconnu comme dépôt reçu).', true);
+        }
+        return 'ignored';
+      } catch {
+        if (!silent) onFeedback('Erreur réseau lors de l’envoi du SMS.', true);
+        return 'error';
+      }
+    },
+    [loadOverview, onFeedback],
+  );
+
   useEffect(() => {
     if (!account) {
       setOverview(null);
       setErrorCode(null);
       setDiagnostics(null);
+      setMmReceipts([]);
+      setRelayActive(false);
       return;
     }
-    void loadOverview();
-  }, [account, loadOverview]);
+    void loadOverview(false);
+    void loadMobileMoneyReceipts();
+  }, [account, loadOverview, loadMobileMoneyReceipts]);
+
+  useEffect(() => {
+    if (!relayActive || !account || !isAndroidNative) return;
+    let disposed = false;
+    let stopFn: (() => Promise<void>) | null = null;
+
+    void (async () => {
+      try {
+        stopFn = await startNativeSmsRelayListener((sms) => {
+          if (disposed) return;
+          void submitAdminSms(sms.body, sms.sender, false);
+        });
+        if (disposed && stopFn) {
+          await stopFn();
+          return;
+        }
+        setRelayStatusNote('Écoute active des SMS MTN MoMo & Orange Money.');
+      } catch (err) {
+        if (!disposed) {
+          setRelayActive(false);
+          setRelayStatusNote(
+            err instanceof Error
+              ? err.message
+              : 'Impossible d’activer l’écoute SMS.',
+          );
+          onFeedback(
+            err instanceof Error ? err.message : 'Autorisation SMS refusée.',
+            true,
+          );
+        }
+      }
+    })();
+
+    return () => {
+      disposed = true;
+      if (stopFn) void stopFn();
+    };
+  }, [relayActive, account, isAndroidNative, submitAdminSms, onFeedback]);
+
+  useEffect(() => {
+    if (!account || errorCode === 403 || errorCode === 401) return;
+    const unsubscribe = subscribeRealtimeStream({
+      url: '/api/realtime/stream',
+      getHeaders: getAuthHeaders,
+      onEvent: (event) => {
+        void loadOverview(true);
+        if (
+          event.type === 'referral:linked' ||
+          event.type === 'workshop:created' ||
+          event.type === 'workshop:updated' ||
+          event.type === 'agent:updated'
+        ) {
+          setAgentRefreshSignal((n) => n + 1);
+        }
+        if (event.type === 'payment:submitted') {
+          onFeedback('Nouvelle demande de paiement reçue en temps réel.');
+        } else if (event.type === 'workshop:created' && event.actor === 'agent') {
+          onFeedback('Nouvel atelier enregistré par un agent terrain.');
+        } else if (event.type === 'referral:linked') {
+          onFeedback('Nouveau rattachement agent enregistré en temps réel.');
+        }
+      },
+      onReconnect: () => {
+        void loadOverview(true);
+        setAgentRefreshSignal((n) => n + 1);
+      },
+    });
+    return unsubscribe;
+  }, [account, errorCode, loadOverview, onFeedback]);
 
   useEffect(() => {
     if (section === 'security' && account && !diagnostics) {
@@ -722,6 +907,53 @@ export function AdminView({
     }
   };
 
+  const handleScanAdminInbox = async () => {
+    setScanningInbox(true);
+    setRelayStatusNote(null);
+    try {
+      const messages = await readRecentNativePaymentSms({
+        limit: 30,
+        sinceMs: Date.now() - 72 * 60 * 60 * 1000,
+      });
+      if (messages.length === 0) {
+        setRelayStatusNote('Aucun SMS MTN/Orange récent trouvé sur ce téléphone.');
+        return;
+      }
+      let matchedCount = 0;
+      let storedCount = 0;
+      for (const msg of messages) {
+        const outcome = await submitAdminSms(msg.body, msg.sender, true);
+        if (outcome === 'matched') matchedCount += 1;
+        else if (outcome === 'stored') storedCount += 1;
+      }
+      const summary = `${messages.length} SMS analysé(s) · ${storedCount} nouveau(x) reçu(s) · ${matchedCount} compte(s) activé(s) auto.`;
+      setRelayStatusNote(summary);
+      onFeedback(summary);
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Impossible de lire la boîte SMS.';
+      setRelayStatusNote(msg);
+      onFeedback(msg, true);
+    } finally {
+      setScanningInbox(false);
+    }
+  };
+
+  const handleManualSmsSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!manualSmsText.trim()) return;
+    setIngestingSms(true);
+    try {
+      const outcome = await submitAdminSms(manualSmsText.trim(), manualSmsSender.trim(), false);
+      if (outcome === 'matched' || outcome === 'stored') {
+        setManualSmsText('');
+        setManualSmsSender('');
+      }
+    } finally {
+      setIngestingSms(false);
+    }
+  };
+
   const handleAddAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
     setAdminFormError(null);
@@ -912,19 +1144,19 @@ export function AdminView({
   // --- Unauthenticated or Forbidden Sign-in Shell ---
   if (!account || errorCode === 401 || errorCode === 403) {
     return (
-      <div className="min-h-[100dvh] bg-[#f4f8fb] dark:bg-[#091822] text-[#0f2d42] dark:text-[#e6f4fc] flex flex-col">
-        <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#0f2433]/95 backdrop-blur-md border-b border-[#d9e6f0] dark:border-[#24445a]">
+      <div className="min-h-[100dvh] bg-[#f4f6f4] dark:bg-[#0b0f0d] text-[#101613] dark:text-[#f1f4f2] flex flex-col">
+        <header className="sticky top-0 z-30 bg-[#f4f6f4]/95 dark:bg-[#0b0f0d]/95 backdrop-blur-md border-b border-[#dfe5e0] dark:border-[#232d28]">
           <div className="w-full px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={onBackToApp}
-                className="min-h-[38px] px-3 py-1.5 rounded-xl border border-[#d4e3ee] dark:border-[#2a4a60] text-xs font-semibold flex items-center gap-1.5 hover:bg-[#eef5fa] dark:hover:bg-[#19364a]"
+                className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs font-semibold text-[#101613] dark:text-[#f1f4f2] flex items-center gap-1.5 hover:bg-[#ebefec] dark:hover:bg-[#1e2722] whitespace-nowrap transition-colors"
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span>Retour au cahier</span>
               </button>
-              <span className="text-base sm:text-lg font-bold tracking-tight">
+              <span className="text-base sm:text-lg font-display font-semibold tracking-tight">
                 Console d’administration
               </span>
             </div>
@@ -932,7 +1164,7 @@ export function AdminView({
               type="button"
               onClick={onToggleDark}
               aria-label="Changer de thème"
-              className="w-9 h-9 rounded-xl border border-[#d4e3ee] dark:border-[#2a4a60] flex items-center justify-center"
+              className="w-9 h-9 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-[#4e5953] dark:text-[#a9b5ae] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] flex items-center justify-center transition-colors"
             >
               {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -942,17 +1174,17 @@ export function AdminView({
         <main className="flex-1 w-full px-4 sm:px-6 py-10 flex items-center justify-center">
           <div className="w-full max-w-lg space-y-4">
             {errorCode === 403 && account && (
-              <div className="rounded-2xl border border-[#f5c2c0] dark:border-[#7a2a2a] bg-[#fef3f2] dark:bg-[#3a1a1a] p-5 space-y-3">
-                <p className="text-sm font-bold text-[#b42318] dark:text-[#ffb4ab]">
+              <div className="rounded-2xl border border-[#f2c4c2] dark:border-[#6e3030] bg-[#fdf2f2] dark:bg-[#2d1616] p-5 space-y-3">
+                <p className="text-sm font-semibold text-[#b92b27] dark:text-[#f27c75]">
                   Accès réservé aux administrateurs
                 </p>
-                <p className="text-xs text-[#7a2a24] dark:text-[#f2c6c2]">
+                <p className="text-xs text-[#7a2c2c] dark:text-[#f2c4c2]">
                   Le compte <strong>{account.email}</strong> n’est pas autorisé à accéder à la console d’administration.
                 </p>
                 <button
                   type="button"
                   onClick={() => void onSignOut()}
-                  className="min-h-[38px] px-4 py-1.5 rounded-xl bg-[#b42318] text-white text-xs font-semibold"
+                  className="min-h-[38px] px-4 py-1.5 rounded-xl bg-[#b92b27] hover:bg-[#991b1b] text-white text-xs font-semibold transition-colors"
                 >
                   Changer de compte
                 </button>
@@ -964,6 +1196,7 @@ export function AdminView({
               title="Connexion Administrateur"
               subtitle="Connectez-vous avec votre compte administrateur pour gérer les ateliers, agents terrain et abonnements."
               defaultMode="google"
+              showWorkshopWhatsApp={false}
               onGoogleSignIn={onSignInGoogle}
               onManualSession={onManualSession}
             />
@@ -974,32 +1207,32 @@ export function AdminView({
   }
 
   return (
-    <div className="min-h-[100dvh] bg-[#f4f8fb] dark:bg-[#091822] text-[#0f2d42] dark:text-[#e6f4fc] flex flex-col">
+    <div className="min-h-[100dvh] bg-[#f4f6f4] dark:bg-[#0b0f0d] text-[#101613] dark:text-[#f1f4f2] flex flex-col">
       {/* Top Bar */}
-      <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#0f2433]/95 backdrop-blur-md border-b border-[#d9e6f0] dark:border-[#24445a]">
+      <header className="sticky top-0 z-30 bg-[#f4f6f4]/95 dark:bg-[#0b0f0d]/95 backdrop-blur-md border-b border-[#dfe5e0] dark:border-[#232d28]">
         <div className="w-full px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
               aria-label="Ouvrir le menu admin"
-              className="lg:hidden w-9 h-9 rounded-xl border border-[#d4e3ee] dark:border-[#2a4a60] flex items-center justify-center"
+              className="lg:hidden w-9 h-9 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] flex items-center justify-center"
             >
               <Menu className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={onBackToApp}
-              className="min-h-[38px] px-3 py-1.5 rounded-xl border border-[#d4e3ee] dark:border-[#2a4a60] text-xs font-semibold text-[#355269] dark:text-[#b6d0e2] hover:bg-[#eef5fa] dark:hover:bg-[#19364a] flex items-center gap-1.5 shrink-0"
+              className="min-h-[38px] px-3 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs font-semibold text-[#101613] dark:text-[#f1f4f2] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] flex items-center gap-1.5 shrink-0 whitespace-nowrap transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
               <span className="hidden sm:inline">Cahier</span>
             </button>
             <div className="min-w-0">
-              <h1 className="text-base sm:text-lg font-bold tracking-tight truncate">
-                Administration · Cahier du tailleur
+              <h1 className="text-base sm:text-lg font-display font-semibold tracking-tight truncate">
+                Administration
               </h1>
-              <p className="text-[11px] text-[#5e7a8f] dark:text-[#8db2c9] truncate hidden sm:block">
+              <p className="text-[11px] text-[#5b665f] dark:text-[#a9b5ae] truncate hidden sm:block">
                 {account.email}
               </p>
             </div>
@@ -1010,7 +1243,7 @@ export function AdminView({
               type="button"
               disabled={loading}
               onClick={() => void loadOverview()}
-              className="min-h-[38px] px-3 py-1.5 rounded-xl border border-[#d4e3ee] dark:border-[#2a4a60] text-xs font-semibold flex items-center gap-1.5 hover:bg-[#eef5fa] dark:hover:bg-[#19364a]"
+              className="min-h-[38px] px-3 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs font-semibold flex items-center gap-1.5 hover:bg-[#ebefec] dark:hover:bg-[#1e2722] whitespace-nowrap transition-colors"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               <span className="hidden sm:inline">Actualiser</span>
@@ -1019,10 +1252,10 @@ export function AdminView({
               type="button"
               onClick={() => void copyAdminLink()}
               aria-label="Copier le lien admin"
-              className="min-h-[38px] px-3 py-1.5 rounded-xl border border-[#d4e3ee] dark:border-[#2a4a60] text-xs font-semibold hidden md:flex items-center gap-1.5 hover:bg-[#eef5fa] dark:hover:bg-[#19364a]"
+              className="min-h-[38px] px-3 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs font-semibold hidden md:flex items-center gap-1.5 hover:bg-[#ebefec] dark:hover:bg-[#1e2722] whitespace-nowrap transition-colors"
             >
               {copiedLink ? (
-                <Check className="w-3.5 h-3.5 text-[#067647]" />
+                <Check className="w-3.5 h-3.5 text-[#0f5c46] dark:text-[#36c18b]" />
               ) : (
                 <Copy className="w-3.5 h-3.5" />
               )}
@@ -1032,7 +1265,7 @@ export function AdminView({
               type="button"
               onClick={onToggleDark}
               aria-label="Changer de thème"
-              className="w-9 h-9 rounded-xl border border-[#d4e3ee] dark:border-[#2a4a60] flex items-center justify-center hover:bg-[#eef5fa] dark:hover:bg-[#19364a]"
+              className="w-9 h-9 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-[#4e5953] dark:text-[#a9b5ae] flex items-center justify-center hover:bg-[#ebefec] dark:hover:bg-[#1e2722] transition-colors"
             >
               {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -1040,7 +1273,7 @@ export function AdminView({
               type="button"
               onClick={() => void onSignOut()}
               aria-label="Déconnexion"
-              className="w-9 h-9 rounded-xl border border-[#d4e3ee] dark:border-[#2a4a60] text-[#b42318] dark:text-[#ffb4ab] hover:bg-[#fef3f2] dark:hover:bg-[#3a1a1a] flex items-center justify-center"
+              className="w-9 h-9 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-[#b92b27] dark:text-[#f27c75] hover:bg-[#fdf2f2] dark:hover:bg-[#2d1616] flex items-center justify-center transition-colors"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -1050,7 +1283,7 @@ export function AdminView({
 
       <div className="flex-1 flex w-full">
         {/* Desktop Sidebar */}
-        <aside className="hidden lg:flex flex-col w-60 shrink-0 border-r border-[#d9e6f0] dark:border-[#1f3d52] bg-white dark:bg-[#0e2230] p-4 space-y-1">
+        <aside className="hidden lg:flex flex-col w-64 shrink-0 border-r border-[#dfe5e0] dark:border-[#232d28] bg-[#f4f6f4] dark:bg-[#0f1512] p-4 space-y-1">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = section === item.id;
@@ -1059,22 +1292,28 @@ export function AdminView({
                 key={item.id}
                 type="button"
                 onClick={() => setSection(item.id)}
-                className={`w-full min-h-[42px] px-3.5 py-2 rounded-xl text-sm font-semibold flex items-center justify-between gap-2 transition-colors ${
+                className={`w-full min-h-[42px] px-3.5 py-2 rounded-xl text-sm font-medium flex items-center justify-between gap-2 transition-colors ${
                   active
-                    ? 'bg-[#eef7fd] dark:bg-[#163448] text-[#0b6fa8] dark:text-[#7cc9f2]'
-                    : 'text-[#355269] dark:text-[#a8c5d9] hover:bg-[#f4f8fb] dark:hover:bg-[#142c3d]'
+                    ? 'bg-white dark:bg-[#1e2722] text-[#101613] dark:text-[#f1f4f2] font-semibold shadow-xs border border-[#dfe5e0] dark:border-[#2a3630]'
+                    : 'text-[#4e5953] dark:text-[#a9b5ae] hover:bg-[#e8ede9] dark:hover:bg-[#18201c] hover:text-[#101613] dark:hover:text-[#f1f4f2]'
                 }`}
               >
                 <span className="flex items-center gap-2.5 truncate">
-                  <Icon className="w-4 h-4 shrink-0" />
+                  <Icon
+                    className={`w-4 h-4 shrink-0 ${
+                      active
+                        ? 'text-[#8c641c] dark:text-[#d8b268]'
+                        : 'text-[#6c7770] dark:text-[#6c7770]'
+                    }`}
+                  />
                   <span className="truncate">{item.label}</span>
                 </span>
                 {typeof item.count === 'number' && (
                   <span
-                    className={`text-xs font-mono-num font-bold ${
+                    className={`text-xs font-mono-num font-semibold ${
                       item.id === 'payments' && item.count > 0
-                        ? 'text-[#b54708] dark:text-[#fdb022]'
-                        : 'text-[#698397] dark:text-[#89aec6]'
+                        ? 'text-[#9e6e1d] dark:text-[#dfb55b]'
+                        : 'text-[#6c7770] dark:text-[#89988f]'
                     }`}
                   >
                     {item.count}
@@ -1088,19 +1327,19 @@ export function AdminView({
         {/* Mobile Drawer Nav */}
         {mobileNavOpen && (
           <div
-            className="lg:hidden fixed inset-0 z-50 flex bg-[#071824]/55"
+            className="lg:hidden fixed inset-0 z-50 flex bg-[#0b0f0d]/55 backdrop-blur-[2px]"
             onClick={(e) => {
               if (e.target === e.currentTarget) setMobileNavOpen(false);
             }}
           >
-            <div className="w-72 max-w-[82vw] h-full bg-white dark:bg-[#0f2433] border-r border-[#d4e3ee] dark:border-[#24445a] p-4 space-y-2">
-              <div className="flex items-center justify-between pb-3 border-b border-[#e2ecf4] dark:border-[#1f3d52]">
-                <span className="text-sm font-bold">Menu administration</span>
+            <div className="w-72 max-w-[82vw] h-full bg-[#f4f6f4] dark:bg-[#0f1512] border-r border-[#dfe5e0] dark:border-[#232d28] p-4 space-y-1.5">
+              <div className="flex items-center justify-between pb-3 mb-2 border-b border-[#dfe5e0] dark:border-[#232d28]">
+                <span className="text-sm font-display font-semibold">Menu administration</span>
                 <button
                   type="button"
                   onClick={() => setMobileNavOpen(false)}
                   aria-label="Fermer le menu"
-                  className="w-8 h-8 rounded-lg border border-[#d4e3ee] dark:border-[#2a4a60] flex items-center justify-center"
+                  className="w-8 h-8 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] flex items-center justify-center"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1116,18 +1355,22 @@ export function AdminView({
                       setSection(item.id);
                       setMobileNavOpen(false);
                     }}
-                    className={`w-full min-h-[42px] px-3.5 py-2 rounded-xl text-sm font-semibold flex items-center justify-between gap-2 ${
+                    className={`w-full min-h-[42px] px-3.5 py-2 rounded-xl text-sm flex items-center justify-between gap-2 ${
                       active
-                        ? 'bg-[#eef7fd] dark:bg-[#163448] text-[#0b6fa8] dark:text-[#7cc9f2]'
-                        : 'text-[#355269] dark:text-[#a8c5d9]'
+                        ? 'bg-white dark:bg-[#1e2722] text-[#101613] dark:text-[#f1f4f2] font-semibold border border-[#dfe5e0] dark:border-[#2a3630]'
+                        : 'text-[#4e5953] dark:text-[#a9b5ae]'
                     }`}
                   >
                     <span className="flex items-center gap-2.5">
-                      <Icon className="w-4 h-4" />
+                      <Icon
+                        className={`w-4 h-4 ${
+                          active ? 'text-[#8c641c] dark:text-[#d8b268]' : ''
+                        }`}
+                      />
                       <span>{item.label}</span>
                     </span>
                     {typeof item.count === 'number' && (
-                      <span className="text-xs font-mono-num font-bold">{item.count}</span>
+                      <span className="text-xs font-mono-num font-semibold">{item.count}</span>
                     )}
                   </button>
                 );
@@ -1143,14 +1386,14 @@ export function AdminView({
             <div className="space-y-6">
               {/* Actionable pending payments alert */}
               {pendingPayments.length > 0 && (
-                <div className="rounded-2xl border border-[#f5c79e] dark:border-[#6e4f1e] bg-[#fffaeb] dark:bg-[#2d210f] px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="rounded-2xl border border-[#e3d4b5] dark:border-[#5f4920] bg-[#fbf6ea] dark:bg-[#241f14] px-5 py-4 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <AlertCircle className="w-5 h-5 text-[#b54708] dark:text-[#fdb022] shrink-0" />
+                    <AlertCircle className="w-5 h-5 text-[#9e6e1d] dark:text-[#dfb55b] shrink-0" />
                     <div>
-                      <p className="text-sm font-bold text-[#93370d] dark:text-[#fdb022]">
+                      <p className="text-sm font-semibold text-[#82550d] dark:text-[#e9cc86]">
                         {pendingPayments.length} demande(s) d’abonnement en attente de validation
                       </p>
-                      <p className="text-xs text-[#7a2e0e] dark:text-[#fde6c4]">
+                      <p className="text-xs text-[#8c641c] dark:text-[#e3d4b5]">
                         Vérifiez les dépôts MTN MoMo / Orange Money et activez les ateliers en un clic.
                       </p>
                     </div>
@@ -1158,77 +1401,51 @@ export function AdminView({
                   <button
                     type="button"
                     onClick={() => setSection('payments')}
-                    className="min-h-[40px] px-4 py-2 rounded-xl bg-[#b54708] hover:bg-[#93370d] text-white text-xs font-bold whitespace-nowrap"
+                    className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs font-semibold whitespace-nowrap transition-colors"
                   >
                     Vérifier maintenant
                   </button>
                 </div>
               )}
 
-              {/* Quick Actions Bar */}
+              {/* Header + single primary action */}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-xl sm:text-2xl font-bold tracking-tight">
+                  <h2 className="text-xl sm:text-2xl font-display font-semibold tracking-tight">
                     Vue d’ensemble
                   </h2>
-                  <p className="text-xs sm:text-sm text-[#4b677d] dark:text-[#9dbdd2]">
-                    Pilotage complet des ateliers, agents terrain, paiements et dépannages.
+                  <p className="text-xs sm:text-sm text-[#5b665f] dark:text-[#a9b5ae]">
+                    Suivi des ateliers, abonnements et paiements.
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setCreateWorkshopOpen(true)}
-                    className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:text-[#08202f] text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>Nouvel atelier</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSection('agents')}
-                    className="min-h-[40px] px-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#112636] text-xs font-semibold flex items-center gap-1.5 hover:bg-[#eef5fa] dark:hover:bg-[#19364a]"
-                  >
-                    <UserPlus className="w-3.5 h-3.5 text-[#0b6fa8] dark:text-[#7cc9f2]" />
-                    <span>Agents terrain</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSection('codes')}
-                    className="min-h-[40px] px-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#112636] text-xs font-semibold flex items-center gap-1.5 hover:bg-[#eef5fa] dark:hover:bg-[#19364a]"
-                  >
-                    <KeyRound className="w-3.5 h-3.5 text-[#0b6fa8] dark:text-[#7cc9f2]" />
-                    <span>Générer code</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSection('security')}
-                    className="min-h-[40px] px-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#112636] text-xs font-semibold flex items-center gap-1.5 hover:bg-[#eef5fa] dark:hover:bg-[#19364a]"
-                  >
-                    <Activity className="w-3.5 h-3.5 text-[#0b6fa8] dark:text-[#7cc9f2]" />
-                    <span>Diagnostic</span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setCreateWorkshopOpen(true)}
+                  className="min-h-[42px] px-4 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs sm:text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Nouvel atelier</span>
+                </button>
               </div>
 
-              {/* 4 Clickable KPI Cards */}
-              <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+              {/* Unified 4-metric couture KPI strip */}
+              <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] grid grid-cols-2 xl:grid-cols-4 divide-y xl:divide-y-0 divide-x divide-[#e8ede9] dark:divide-[#1e2722] overflow-hidden">
                 <button
                   type="button"
                   onClick={() => {
                     setWorkshopStatusFilter('all');
                     setSection('workshops');
                   }}
-                  className="text-left rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#112636] p-5 hover:border-[#0b6fa8] dark:hover:border-[#7cc9f2] transition-colors"
+                  className="text-left p-5 hover:bg-[#f4f6f4] dark:hover:bg-[#19211d] transition-colors"
                 >
-                  <p className="text-xs font-medium text-[#5e7a8f] dark:text-[#8db2c9]">
+                  <p className="text-xs font-medium uppercase tracking-wider text-[#6c7770] dark:text-[#89988f]">
                     Ateliers inscrits
                   </p>
-                  <p className="text-2xl sm:text-3xl font-bold font-mono-num mt-1">
+                  <p className="text-2xl sm:text-3xl font-semibold font-mono-num mt-1.5 text-[#101613] dark:text-[#f1f4f2]">
                     {overview?.stats.totalWorkshops ?? 0}
                   </p>
-                  <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2] mt-1 font-mono-num">
-                    {overview?.stats.totalOrders ?? 0} commandes enregistrées
+                  <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae] mt-1 font-mono-num">
+                    {overview?.stats.totalOrders ?? 0} commandes
                   </p>
                 </button>
 
@@ -1238,16 +1455,16 @@ export function AdminView({
                     setWorkshopStatusFilter('active');
                     setSection('workshops');
                   }}
-                  className="text-left rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#112636] p-5 hover:border-[#067647] transition-colors"
+                  className="text-left p-5 hover:bg-[#f4f6f4] dark:hover:bg-[#19211d] transition-colors"
                 >
-                  <p className="text-xs font-medium text-[#5e7a8f] dark:text-[#8db2c9]">
+                  <p className="text-xs font-medium uppercase tracking-wider text-[#6c7770] dark:text-[#89988f]">
                     Abonnés actifs
                   </p>
-                  <p className="text-2xl sm:text-3xl font-bold font-mono-num mt-1 text-[#067647] dark:text-[#6ce9a6]">
+                  <p className="text-2xl sm:text-3xl font-semibold font-mono-num mt-1.5 text-[#0f5c46] dark:text-[#36c18b]">
                     {overview?.stats.activeCount ?? 0}
                   </p>
-                  <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2] mt-1 font-mono-num">
-                    {overview?.stats.pinEnabledCount ?? 0} avec PIN 4 chiffres
+                  <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae] mt-1 font-mono-num">
+                    {overview?.stats.pinEnabledCount ?? 0} avec PIN
                   </p>
                 </button>
 
@@ -1257,19 +1474,19 @@ export function AdminView({
                     setWorkshopStatusFilter('trial');
                     setSection('workshops');
                   }}
-                  className="text-left rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#112636] p-5 hover:border-[#0b6fa8] transition-colors"
+                  className="text-left p-5 hover:bg-[#f4f6f4] dark:hover:bg-[#19211d] transition-colors"
                 >
-                  <p className="text-xs font-medium text-[#5e7a8f] dark:text-[#8db2c9]">
+                  <p className="text-xs font-medium uppercase tracking-wider text-[#6c7770] dark:text-[#89988f]">
                     Essai / Expirés
                   </p>
-                  <p className="text-2xl sm:text-3xl font-bold font-mono-num mt-1">
+                  <p className="text-2xl sm:text-3xl font-semibold font-mono-num mt-1.5 text-[#101613] dark:text-[#f1f4f2]">
                     {overview?.stats.trialCount ?? 0}
-                    <span className="text-base font-medium text-[#b54708] dark:text-[#fdb022]">
+                    <span className="text-base font-medium text-[#9e6e1d] dark:text-[#dfb55b]">
                       {' '}
                       / {overview?.stats.expiredCount ?? 0}
                     </span>
                   </p>
-                  <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2] mt-1 font-mono-num">
+                  <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae] mt-1 font-mono-num">
                     Suspendus : {overview?.stats.suspendedCount ?? 0}
                   </p>
                 </button>
@@ -1277,67 +1494,73 @@ export function AdminView({
                 <button
                   type="button"
                   onClick={() => setSection('payments')}
-                  className="text-left rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#112636] p-5 hover:border-[#0b6fa8] transition-colors"
+                  className="text-left p-5 hover:bg-[#f4f6f4] dark:hover:bg-[#19211d] transition-colors"
                 >
-                  <p className="text-xs font-medium text-[#5e7a8f] dark:text-[#8db2c9]">
+                  <p className="text-xs font-medium uppercase tracking-wider text-[#6c7770] dark:text-[#89988f]">
                     Revenus abonnements
                   </p>
-                  <p className="text-xl sm:text-2xl font-bold font-mono-num mt-1 text-[#0b6fa8] dark:text-[#7cc9f2]">
+                  <p className="text-xl sm:text-2xl font-semibold font-mono-num mt-1.5 text-[#8c641c] dark:text-[#d8b268]">
                     {formatMoney(overview?.stats.totalSubscriptionRevenue ?? 0)}
                   </p>
-                  <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2] mt-1">
-                    {pendingPayments.length} en attente de validation
+                  <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae] mt-1">
+                    {pendingPayments.length} en attente
                   </p>
                 </button>
               </div>
 
               {/* Recent Workshops Quick Access */}
-              <div className="rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#112636] overflow-hidden">
-                <div className="px-5 py-4 border-b border-[#e2ecf4] dark:border-[#1f3d52] flex items-center justify-between gap-2">
-                  <h3 className="text-sm font-bold">Derniers ateliers inscrits</h3>
+              <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden">
+                <div className="px-5 py-4 border-b border-[#e8ede9] dark:border-[#1e2722] flex items-center justify-between gap-2">
+                  <h3 className="text-sm font-display font-semibold">Derniers ateliers inscrits</h3>
                   <button
                     type="button"
                     onClick={() => setSection('workshops')}
-                    className="text-xs font-semibold text-[#0b6fa8] dark:text-[#7cc9f2] hover:underline"
+                    className="text-xs font-semibold text-[#8c641c] dark:text-[#d8b268] hover:underline"
                   >
                     Voir tous les ateliers →
                   </button>
                 </div>
-                <div className="divide-y divide-[#ebf2f7] dark:divide-[#1c384b]">
-                  {(overview?.workshops ?? []).slice(0, 6).map((w) => {
-                    const st = workshopStatusText(w);
-                    return (
-                      <div
-                        key={w.id}
-                        className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 hover:bg-[#f7fafd] dark:hover:bg-[#0e2230]"
-                      >
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold truncate">
-                            {w.atelierName || 'Atelier sans nom'}
-                          </p>
-                          <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2] truncate">
-                            {w.email}
-                            {w.recruitedByAgentName
-                              ? ` · Agent : ${w.recruitedByAgentName}`
-                              : ''}
-                          </p>
+                {(overview?.workshops ?? []).length === 0 ? (
+                  <p className="p-8 text-center text-xs text-[#6c7770] dark:text-[#89988f]">
+                    Aucun atelier inscrit pour le moment.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-[#e8ede9] dark:divide-[#1e2722]">
+                    {(overview?.workshops ?? []).slice(0, 6).map((w) => {
+                      const st = workshopStatusText(w);
+                      return (
+                        <div
+                          key={w.id}
+                          className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 hover:bg-[#f4f6f4] dark:hover:bg-[#19211d] transition-colors"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold truncate">
+                              {w.atelierName || 'Atelier sans nom'}
+                            </p>
+                            <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae] truncate">
+                              {w.email}
+                              {w.recruitedByAgentName
+                                ? ` · Agent : ${w.recruitedByAgentName}`
+                                : ''}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-3 shrink-0">
+                            <span className={`text-xs font-semibold ${st.tone}`}>
+                              {st.text}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedWorkshopId(w.id)}
+                              className="min-h-[34px] px-3.5 py-1 rounded-lg bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs font-semibold transition-colors"
+                            >
+                              Gérer
+                            </button>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-3 shrink-0">
-                          <span className={`text-xs font-semibold ${st.tone}`}>
-                            {st.text}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setSelectedWorkshopId(w.id)}
-                            className="min-h-[34px] px-3 py-1 rounded-lg bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:text-[#08202f] text-white text-xs font-semibold"
-                          >
-                            Gérer
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -1347,18 +1570,18 @@ export function AdminView({
             <div className="space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-xl font-bold tracking-tight">
+                  <h2 className="text-xl sm:text-2xl font-display font-semibold tracking-tight">
                     Gestion des ateliers ({filteredWorkshops.length})
                   </h2>
-                  <p className="text-xs sm:text-sm text-[#4b677d] dark:text-[#9dbdd2]">
-                    Cliquez sur « Gérer » sur n’importe quel atelier pour modifier l’abonnement, le PIN, les coordonnées ou débloquer l’accès.
+                  <p className="text-xs sm:text-sm text-[#5b665f] dark:text-[#a9b5ae]">
+                    Modifiez l’abonnement, le PIN, les coordonnées ou débloquez l’accès d’un atelier.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={exportWorkshopsCsv}
-                    className="min-h-[40px] px-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#112636] text-xs font-semibold flex items-center gap-1.5"
+                    className="min-h-[40px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>Exporter CSV</span>
@@ -1366,7 +1589,7 @@ export function AdminView({
                   <button
                     type="button"
                     onClick={() => setCreateWorkshopOpen(true)}
-                    className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:text-[#08202f] text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5"
+                    className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs sm:text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Nouvel atelier</span>
@@ -1392,8 +1615,8 @@ export function AdminView({
                       onClick={() => setWorkshopStatusFilter(key)}
                       className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                         workshopStatusFilter === key
-                          ? 'bg-[#0b6fa8] dark:bg-[#7cc9f2] text-white dark:text-[#08202f]'
-                          : 'border border-[#d4e3ee] dark:border-[#24445a] bg-white dark:bg-[#112636] text-[#355269] dark:text-[#b6d0e2]'
+                          ? 'bg-[#0f5c46] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d]'
+                          : 'border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-[#4e5953] dark:text-[#a9b5ae] hover:bg-[#ebefec] dark:hover:bg-[#1e2722]'
                       }`}
                     >
                       {label} ({count})
@@ -1402,36 +1625,36 @@ export function AdminView({
                 </div>
 
                 <div className="relative w-full md:w-80">
-                  <Search className="w-4 h-4 text-[#698397] absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Search className="w-4 h-4 text-[#6c7770] absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="search"
                     value={workshopSearch}
                     onChange={(e) => setWorkshopSearch(e.target.value)}
                     placeholder="Rechercher atelier, e-mail, téléphone ou agent..."
-                    className="w-full min-h-[40px] ps-9 pe-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#112636] text-xs sm:text-sm"
+                    className="w-full min-h-[40px] ps-9 pe-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#a87e34]/30 dark:focus:ring-[#d8b268]/30"
                   />
                 </div>
               </div>
 
               {/* Clean Scannable Table */}
-              <div className="rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#112636] overflow-hidden">
+              <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-[#e2ecf4] dark:border-[#1f3d52] bg-[#f7fafd] dark:bg-[#0c1d29] text-[11px] font-semibold uppercase tracking-wide text-[#5e7a8f] dark:text-[#8db2c9]">
-                        <th className="py-3 px-4">Atelier & contact</th>
-                        <th className="py-3 px-4">Statut & échéance</th>
+                      <tr className="border-b border-[#e8ede9] dark:border-[#1e2722] bg-[#f4f6f4] dark:bg-[#0d1310] text-[11px] font-semibold uppercase tracking-wider text-[#6c7770] dark:text-[#89988f]">
+                        <th className="py-3 px-4">Atelier &amp; contact</th>
+                        <th className="py-3 px-4">Statut &amp; échéance</th>
                         <th className="py-3 px-4">Activité</th>
                         <th className="py-3 px-4">Origine / PIN</th>
                         <th className="py-3 px-4 text-right">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#ebf2f7] dark:divide-[#1c384b] text-sm">
+                    <tbody className="divide-y divide-[#e8ede9] dark:divide-[#1e2722] text-sm">
                       {filteredWorkshops.length === 0 ? (
                         <tr>
                           <td
                             colSpan={5}
-                            className="py-10 text-center text-xs text-[#5e7a8f] dark:text-[#8db2c9]"
+                            className="py-10 text-center text-xs text-[#6c7770] dark:text-[#89988f]"
                           >
                             Aucun atelier ne correspond à ce filtre.
                           </td>
@@ -1448,20 +1671,20 @@ export function AdminView({
                           return (
                             <tr
                               key={w.id}
-                              className="hover:bg-[#f7fafd] dark:hover:bg-[#0e2230] transition-colors"
+                              className="hover:bg-[#f4f6f4] dark:hover:bg-[#19211d] transition-colors"
                             >
                               <td className="py-3.5 px-4">
-                                <p className="font-semibold text-[#0f2d42] dark:text-[#e6f4fc]">
+                                <p className="font-semibold text-[#101613] dark:text-[#f1f4f2]">
                                   {w.atelierName || 'Atelier sans nom'}
                                 </p>
-                                <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2]">
+                                <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae]">
                                   {w.email}
                                   {w.atelierPhone
                                     ? ` · ${formatPhoneDisplay(w.atelierPhone)}`
                                     : ''}
                                 </p>
                                 {(w.atelierNeighborhood || w.atelierCity || w.atelierCountry) && (
-                                  <p className="text-[11px] text-[#5e7a8f] dark:text-[#8db2c9]">
+                                  <p className="text-[11px] text-[#6c7770] dark:text-[#89988f]">
                                     {[w.atelierNeighborhood, w.atelierCity, w.atelierCountry]
                                       .filter(Boolean)
                                       .join(', ')}
@@ -1473,13 +1696,13 @@ export function AdminView({
                                 <p className={`text-xs font-semibold ${st.tone}`}>
                                   {st.text}
                                 </p>
-                                <p className="text-[11px] text-[#5e7a8f] dark:text-[#8db2c9] font-mono-num">
+                                <p className="text-[11px] text-[#6c7770] dark:text-[#89988f] font-mono-num">
                                   {w.subscriptionExpiresAt
                                     ? `Fin : ${formatDate(w.subscriptionExpiresAt)}`
                                     : `Inscrit le ${formatDate(w.createdAt)}`}
                                 </p>
                                 {w.pinLockedUntil && (
-                                  <p className="text-[11px] font-semibold text-[#b42318] dark:text-[#ffb4ab]">
+                                  <p className="text-[11px] font-semibold text-[#b92b27] dark:text-[#f27c75]">
                                     PIN bloqué
                                   </p>
                                 )}
@@ -1487,18 +1710,18 @@ export function AdminView({
 
                               <td className="py-3.5 px-4 text-xs font-mono-num">
                                 <p className="font-semibold">{w.ordersCount} cmd</p>
-                                <p className="text-[#5e7a8f] dark:text-[#8db2c9]">
+                                <p className="text-[#6c7770] dark:text-[#89988f]">
                                   {w.employeesCount ?? 0} employé(s)
                                 </p>
                               </td>
 
                               <td className="py-3.5 px-4 text-xs">
-                                <p className="font-medium text-[#0f2d42] dark:text-[#e6f4fc]">
+                                <p className="font-medium text-[#101613] dark:text-[#f1f4f2]">
                                   {w.recruitedByAgentName
                                     ? `Agent : ${w.recruitedByAgentName}`
                                     : 'Inscription directe'}
                                 </p>
-                                <p className="text-[11px] text-[#5e7a8f] dark:text-[#8db2c9]">
+                                <p className="text-[11px] text-[#6c7770] dark:text-[#89988f]">
                                   {w.hasPin ? 'PIN 4 chiffres actif' : 'Sans PIN'}
                                 </p>
                               </td>
@@ -1511,7 +1734,7 @@ export function AdminView({
                                       target="_blank"
                                       rel="noopener noreferrer"
                                       aria-label={`WhatsApp ${w.atelierName || w.email}`}
-                                      className="w-8 h-8 rounded-lg border border-[#c9dceb] dark:border-[#2e526b] text-[#067647] dark:text-[#6ce9a6] hover:bg-[#ecfdf3] dark:hover:bg-[#133528] flex items-center justify-center"
+                                      className="w-8 h-8 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] text-[#0f5c46] dark:text-[#36c18b] hover:bg-[#ebf4f0] dark:hover:bg-[#10241c] flex items-center justify-center transition-colors"
                                     >
                                       <MessageCircle className="w-4 h-4" />
                                     </a>
@@ -1519,7 +1742,7 @@ export function AdminView({
                                   <button
                                     type="button"
                                     onClick={() => setSelectedWorkshopId(w.id)}
-                                    className="min-h-[34px] px-3.5 py-1 rounded-lg bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:text-[#08202f] text-white text-xs font-semibold"
+                                    className="min-h-[34px] px-3.5 py-1 rounded-lg bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs font-semibold transition-colors"
                                   >
                                     Gérer
                                   </button>
@@ -1555,24 +1778,29 @@ export function AdminView({
           )}
 
           {/* FIELD AGENTS SECTION */}
-          {section === 'agents' && <AdminAgentsSection onFeedback={onFeedback} />}
+          {section === 'agents' && (
+            <AdminAgentsSection
+              onFeedback={onFeedback}
+              refreshSignal={agentRefreshSignal}
+            />
+          )}
 
           {/* PAYMENTS SECTION */}
           {section === 'payments' && (
             <div className="space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-xl font-bold tracking-tight">
-                    Paiements & numéros de dépôt
+                  <h2 className="text-xl sm:text-2xl font-display font-semibold tracking-tight">
+                    Paiements &amp; numéros de dépôt
                   </h2>
-                  <p className="text-xs sm:text-sm text-[#4b677d] dark:text-[#9dbdd2]">
+                  <p className="text-xs sm:text-sm text-[#5b665f] dark:text-[#a9b5ae]">
                     Validez les paiements Mobile Money et mettez à jour vos coordonnées MTN / Orange.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={exportPaymentsCsv}
-                  className="min-h-[40px] px-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#112636] text-xs font-semibold flex items-center gap-1.5"
+                  className="min-h-[40px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Exporter CSV</span>
@@ -1580,19 +1808,19 @@ export function AdminView({
               </div>
 
               {/* Pending Approval Queue */}
-              <div className="rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#112636] overflow-hidden">
-                <div className="px-5 py-3.5 border-b border-[#e2ecf4] dark:border-[#1f3d52] flex items-center justify-between">
-                  <h3 className="text-sm font-bold flex items-center gap-2">
-                    <Clock className="w-4 h-4 text-[#b54708] dark:text-[#fdb022]" />
+              <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden">
+                <div className="px-5 py-3.5 border-b border-[#e8ede9] dark:border-[#1e2722] flex items-center justify-between">
+                  <h3 className="text-sm font-display font-semibold flex items-center gap-2">
+                    <Clock className="w-4 h-4 text-[#9e6e1d] dark:text-[#dfb55b]" />
                     <span>Demandes en attente ({pendingPayments.length})</span>
                   </h3>
                 </div>
                 {pendingPayments.length === 0 ? (
-                  <p className="p-6 text-center text-xs text-[#5e7a8f] dark:text-[#8db2c9]">
+                  <p className="p-6 text-center text-xs text-[#6c7770] dark:text-[#89988f]">
                     Aucune demande d’abonnement en attente.
                   </p>
                 ) : (
-                  <div className="divide-y divide-[#ebf2f7] dark:divide-[#1c384b]">
+                  <div className="divide-y divide-[#e8ede9] dark:divide-[#1e2722]">
                     {pendingPayments.map((p) => {
                       const waHref = p.phone
                         ? buildWhatsAppUrl(
@@ -1608,14 +1836,14 @@ export function AdminView({
                           <div className="space-y-0.5 min-w-0">
                             <div className="flex items-center gap-2">
                               <PaymentMethodBrandIcon id={p.method} className="w-5 h-5" />
-                              <p className="text-sm font-bold">
+                              <p className="text-sm font-semibold">
                                 {p.atelierName || p.userEmail}
                               </p>
-                              <span className="text-xs font-mono-num font-bold text-[#0b6fa8] dark:text-[#7cc9f2]">
+                              <span className="text-xs font-mono-num font-bold text-[#8c641c] dark:text-[#d8b268]">
                                 {formatMoney(p.amount)}
                               </span>
                             </div>
-                            <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2]">
+                            <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae]">
                               {t('fr', getSubscriptionPlan(p.plan).labelKey)} · Réf :{' '}
                               <span className="font-mono-num font-semibold">{p.reference}</span>
                               {p.phone ? ` · Tél : ${formatPhoneDisplay(p.phone)}` : ''} ·{' '}
@@ -1629,7 +1857,7 @@ export function AdminView({
                                 href={waHref}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="min-h-[36px] px-3 py-1.5 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] text-xs font-semibold text-[#067647] dark:text-[#6ce9a6] flex items-center gap-1"
+                                className="min-h-[36px] px-3 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] text-xs font-semibold text-[#0f5c46] dark:text-[#36c18b] hover:bg-[#ebf4f0] dark:hover:bg-[#10241c] flex items-center gap-1 transition-colors"
                               >
                                 <MessageCircle className="w-3.5 h-3.5" />
                                 <span>WhatsApp</span>
@@ -1639,7 +1867,7 @@ export function AdminView({
                               type="button"
                               disabled={busyPaymentId === p.id}
                               onClick={() => void handleApprovePayment(p.id)}
-                              className="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-[#067647] hover:bg-[#05603a] text-white text-xs font-semibold flex items-center gap-1 disabled:opacity-50"
+                              className="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] text-white text-xs font-semibold flex items-center gap-1 disabled:opacity-50 transition-colors"
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               <span>Activer</span>
@@ -1648,7 +1876,7 @@ export function AdminView({
                               type="button"
                               disabled={busyPaymentId === p.id}
                               onClick={() => void handleRejectPayment(p.id)}
-                              className="min-h-[36px] px-3 py-1.5 rounded-xl border border-[#f3c2be] dark:border-[#6b2824] text-xs font-semibold text-[#b42318] dark:text-[#ffb4ab] flex items-center gap-1 disabled:opacity-50"
+                              className="min-h-[36px] px-3 py-1.5 rounded-xl border border-[#f2c4c2] dark:border-[#6e3030] text-xs font-semibold text-[#b92b27] dark:text-[#f27c75] hover:bg-[#fdf2f2] dark:hover:bg-[#2d1616] flex items-center gap-1 disabled:opacity-50 transition-colors"
                             >
                               <XCircle className="w-3.5 h-3.5" />
                               <span>Refuser</span>
@@ -1664,42 +1892,48 @@ export function AdminView({
               {/* Editable MTN & Orange Deposit Numbers */}
               <form
                 onSubmit={(e) => void handleSaveDepositSettings(e)}
-                className="rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#112636] p-5 sm:p-6 space-y-4"
+                className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-4"
               >
                 <div>
-                  <h3 className="text-base font-bold">
-                    Coordonnées de dépôt MTN MoMo & Orange Money
+                  <h3 className="text-base font-display font-semibold">
+                    Coordonnées de dépôt MTN MoMo &amp; Orange Money
                   </h3>
-                  <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2] mt-0.5">
+                  <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae] mt-0.5">
                     Affichées aux tailleurs dans l’onglet Abonnement.
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   <label className="block space-y-1">
-                    <span className="text-xs font-semibold">Numéro MTN MoMo</span>
+                    <span className="text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae]">
+                      Numéro MTN MoMo
+                    </span>
                     <input
                       type="tel"
                       value={depositForm.mtnNumber}
                       onChange={(e) =>
                         setDepositForm((d) => ({ ...d, mtnNumber: e.target.value }))
                       }
-                      className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-[#f8fbfd] dark:bg-[#0c1d29] text-sm font-mono-num"
+                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-mono-num"
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="text-xs font-semibold">Nom bénéficiaire MTN</span>
+                    <span className="text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae]">
+                      Nom bénéficiaire MTN
+                    </span>
                     <input
                       type="text"
                       value={depositForm.mtnName}
                       onChange={(e) =>
                         setDepositForm((d) => ({ ...d, mtnName: e.target.value }))
                       }
-                      className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-[#f8fbfd] dark:bg-[#0c1d29] text-sm"
+                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm"
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="text-xs font-semibold">WhatsApp support</span>
+                    <span className="text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae]">
+                      WhatsApp support
+                    </span>
                     <input
                       type="tel"
                       value={depositForm.whatsappNumber}
@@ -1707,33 +1941,39 @@ export function AdminView({
                         setDepositForm((d) => ({ ...d, whatsappNumber: e.target.value }))
                       }
                       placeholder="+237 6XX XX XX XX"
-                      className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-[#f8fbfd] dark:bg-[#0c1d29] text-sm font-mono-num"
+                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-mono-num"
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="text-xs font-semibold">Numéro Orange Money</span>
+                    <span className="text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae]">
+                      Numéro Orange Money
+                    </span>
                     <input
                       type="tel"
                       value={depositForm.orangeNumber}
                       onChange={(e) =>
                         setDepositForm((d) => ({ ...d, orangeNumber: e.target.value }))
                       }
-                      className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-[#f8fbfd] dark:bg-[#0c1d29] text-sm font-mono-num"
+                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-mono-num"
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="text-xs font-semibold">Nom bénéficiaire Orange</span>
+                    <span className="text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae]">
+                      Nom bénéficiaire Orange
+                    </span>
                     <input
                       type="text"
                       value={depositForm.orangeName}
                       onChange={(e) =>
                         setDepositForm((d) => ({ ...d, orangeName: e.target.value }))
                       }
-                      className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-[#f8fbfd] dark:bg-[#0c1d29] text-sm"
+                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm"
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="text-xs font-semibold">Instruction (optionnel)</span>
+                    <span className="text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae]">
+                      Instruction (optionnel)
+                    </span>
                     <input
                       type="text"
                       value={depositForm.note}
@@ -1741,7 +1981,7 @@ export function AdminView({
                         setDepositForm((d) => ({ ...d, note: e.target.value }))
                       }
                       placeholder="Ex. Activation en 5 minutes"
-                      className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-[#f8fbfd] dark:bg-[#0c1d29] text-sm"
+                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm"
                     />
                   </label>
                 </div>
@@ -1750,7 +1990,7 @@ export function AdminView({
                   <button
                     type="submit"
                     disabled={savingDepositSettings}
-                    className="min-h-[42px] px-5 py-2 rounded-xl bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:text-[#08202f] text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 disabled:opacity-50"
+                    className="min-h-[42px] px-5 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs sm:text-sm font-semibold flex items-center gap-1.5 disabled:opacity-50 transition-colors"
                   >
                     <Save className="w-4 h-4" />
                     <span>
@@ -1760,10 +2000,164 @@ export function AdminView({
                 </div>
               </form>
 
+              {/* Native Android SMS Auto-Relay & Manual Receipt Verification */}
+              <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-base font-display font-semibold flex items-center gap-2">
+                      <Radio className={`w-4 h-4 ${relayActive ? 'text-[#0f5c46] dark:text-[#36c18b] animate-pulse' : 'text-[#6c7770]'}`} />
+                      <span>Relais SMS automatique (MTN MoMo &amp; Orange Money)</span>
+                    </h3>
+                    <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae] mt-0.5">
+                      Sur le téléphone Android contenant vos 2 numéros de dépôt, les SMS de paiement reçus sont relayés au serveur pour activer automatiquement les abonnements selon le montant exact (4 900 F · 27 000 F · 50 000 F).
+                    </p>
+                  </div>
+
+                  {isAndroidNative ? (
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => void handleScanAdminInbox()}
+                        disabled={scanningInbox}
+                        className="min-h-[38px] px-3 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-xs font-semibold hover:bg-[#e8ede9] dark:hover:bg-[#1a241f] disabled:opacity-60"
+                      >
+                        {scanningInbox ? 'Analyse...' : 'Scanner les SMS récents'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRelayStatusNote(null);
+                          setRelayActive((prev) => !prev);
+                        }}
+                        className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors ${
+                          relayActive
+                            ? 'bg-[#0f5c46] text-white dark:bg-[#36c18b] dark:text-[#0b0f0d]'
+                            : 'bg-[#d8b268]/20 text-[#8a651a] dark:text-[#d8b268] border border-[#d8b268]/40'
+                        }`}
+                      >
+                        {relayActive ? 'Relais actif · Arrêter' : 'Activer l’écoute SMS'}
+                      </button>
+                    </div>
+                  ) : (
+                    <span className="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-[#f4f6f4] dark:bg-[#1a241f] text-[#5b665f] dark:text-[#a9b5ae] shrink-0">
+                      Écoute auto disponible dans l’APK Android
+                    </span>
+                  )}
+                </div>
+
+                {relayStatusNote && (
+                  <p className="text-xs font-medium text-[#0f5c46] dark:text-[#36c18b] bg-[#ebf4f0] dark:bg-[#10241c] border border-[#cce3d8] dark:border-[#1f4f3c] rounded-xl px-3.5 py-2">
+                    {relayStatusNote}
+                  </p>
+                )}
+
+                <form
+                  onSubmit={(e) => void handleManualSmsSubmit(e)}
+                  className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end"
+                >
+                  <label className="block space-y-1 md:col-span-7">
+                    <span className="text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae] flex items-center gap-1.5">
+                      <MessageSquareText className="w-3.5 h-3.5" />
+                      <span>Coller un SMS reçu (MTN / Orange) pour validation immédiate</span>
+                    </span>
+                    <textarea
+                      rows={2}
+                      value={manualSmsText}
+                      onChange={(e) => setManualSmsText(e.target.value)}
+                      placeholder="Ex. Vous avez recu 50000 FCFA de 699123456. Ref: MP261224.1234.A56789"
+                      className="w-full px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-xs resize-none"
+                    />
+                  </label>
+                  <label className="block space-y-1 md:col-span-2">
+                    <span className="text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae]">
+                      Expéditeur (opt.)
+                    </span>
+                    <input
+                      type="text"
+                      value={manualSmsSender}
+                      onChange={(e) => setManualSmsSender(e.target.value)}
+                      placeholder="OrangeMoney"
+                      className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-xs"
+                    />
+                  </label>
+                  <div className="md:col-span-3">
+                    <button
+                      type="submit"
+                      disabled={ingestingSms || !manualSmsText.trim()}
+                      className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs font-bold disabled:opacity-50"
+                    >
+                      {ingestingSms ? 'Enregistrement...' : 'Enregistrer & apparier'}
+                    </button>
+                  </div>
+                </form>
+
+                <div className="pt-3 border-t border-[#e8ede9] dark:border-[#1e2722] space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae]">
+                      Derniers reçus SMS ({mmReceipts.length})
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => void loadMobileMoneyReceipts()}
+                      className="text-xs font-semibold text-[#0f5c46] dark:text-[#36c18b] hover:underline"
+                    >
+                      Actualiser
+                    </button>
+                  </div>
+                  {mmReceipts.length === 0 ? (
+                    <p className="text-xs text-[#6c7770] dark:text-[#89988f] py-1">
+                      Aucun SMS Mobile Money reçu pour le moment.
+                    </p>
+                  ) : (
+                    <div className="divide-y divide-[#e8ede9] dark:divide-[#1e2722] max-h-60 overflow-y-auto">
+                      {mmReceipts.slice(0, 15).map((r) => (
+                        <div
+                          key={r.id}
+                          className="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                        >
+                          <div className="min-w-0 space-y-0.5">
+                            <p className="font-semibold text-[#101613] dark:text-[#f1f4f2] font-mono-num ltr-num">
+                              {r.provider === 'orange_money' ? 'Orange' : 'MTN'} · {r.transactionId}
+                            </p>
+                            <p className="text-[11px] text-[#6c7770] dark:text-[#89988f]">
+                              {r.senderPhone ? `De ${r.senderPhone} · ` : ''}
+                              {formatDateTime(r.receivedAt)}
+                              {r.matchedPlan
+                                ? ` · ${t('fr', getSubscriptionPlan(r.matchedPlan).labelKey)}`
+                                : ' · Montant non standard'}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2.5 shrink-0">
+                            <span className="font-mono-num font-bold ltr-num">
+                              {formatMoney(r.amount)}
+                            </span>
+                            <span
+                              className={`text-[11px] font-semibold ${
+                                r.status === 'matched'
+                                  ? 'text-[#0f5c46] dark:text-[#36c18b]'
+                                  : r.status === 'ignored'
+                                    ? 'text-[#6c7770]'
+                                    : 'text-[#9e6e1d] dark:text-[#d8b268]'
+                              }`}
+                            >
+                              {r.status === 'matched'
+                                ? 'Apparié'
+                                : r.status === 'ignored'
+                                  ? 'Ignoré'
+                                  : 'En attente'}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
               {/* Payment History Ledger */}
-              <div className="rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#112636] overflow-hidden">
-                <div className="px-5 py-3.5 border-b border-[#e2ecf4] dark:border-[#1f3d52] flex flex-wrap items-center justify-between gap-3">
-                  <h3 className="text-sm font-bold">
+              <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden">
+                <div className="px-5 py-3.5 border-b border-[#e8ede9] dark:border-[#1e2722] flex flex-wrap items-center justify-between gap-3">
+                  <h3 className="text-sm font-display font-semibold">
                     Historique des paiements ({filteredPayments.length})
                   </h3>
                   <div className="flex flex-wrap items-center gap-2">
@@ -1773,7 +2167,7 @@ export function AdminView({
                         setPaymentPlanFilter(e.target.value as 'all' | SubscriptionPlanId)
                       }
                       aria-label="Filtrer par formule"
-                      className="min-h-[36px] px-3 py-1 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0c1d29] text-xs"
+                      className="min-h-[36px] px-3 py-1 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-xs"
                     >
                       <option value="all">Toutes formules</option>
                       <option value="1m">1 mois</option>
@@ -1785,14 +2179,14 @@ export function AdminView({
                       value={paymentSearch}
                       onChange={(e) => setPaymentSearch(e.target.value)}
                       placeholder="Rechercher référence ou atelier..."
-                      className="min-h-[36px] px-3 py-1 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0c1d29] text-xs"
+                      className="min-h-[36px] px-3 py-1 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-xs"
                     />
                   </div>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-[#e2ecf4] dark:border-[#1f3d52] bg-[#f7fafd] dark:bg-[#0c1d29] text-[11px] font-semibold uppercase tracking-wide text-[#5e7a8f] dark:text-[#8db2c9]">
+                      <tr className="border-b border-[#e8ede9] dark:border-[#1e2722] bg-[#f4f6f4] dark:bg-[#0d1310] text-[11px] font-semibold uppercase tracking-wider text-[#6c7770] dark:text-[#89988f]">
                         <th className="py-2.5 px-4">Date</th>
                         <th className="py-2.5 px-4">Atelier</th>
                         <th className="py-2.5 px-4">Formule</th>
@@ -1801,30 +2195,45 @@ export function AdminView({
                         <th className="py-2.5 px-4">Statut</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#ebf2f7] dark:divide-[#1c384b] text-xs">
-                      {filteredPayments.map((p) => (
-                        <tr key={p.id}>
-                          <td className="py-3 px-4 font-mono-num whitespace-nowrap">
-                            {formatDateTime(p.createdAt)}
-                          </td>
-                          <td className="py-3 px-4">
-                            <p className="font-semibold">{p.atelierName || '—'}</p>
-                            <p className="text-[#5e7a8f] dark:text-[#8db2c9]">{p.userEmail}</p>
-                          </td>
-                          <td className="py-3 px-4">{t('fr', getSubscriptionPlan(p.plan).labelKey)}</td>
-                          <td className="py-3 px-4 font-mono-num font-bold">
-                            {formatMoney(p.amount)}
-                          </td>
-                          <td className="py-3 px-4 font-mono-num">{p.reference}</td>
-                          <td className="py-3 px-4 font-semibold">
-                            {p.status === 'pending'
-                              ? 'En attente'
-                              : p.status === 'rejected'
-                                ? 'Refusé'
-                                : 'Confirmé'}
+                    <tbody className="divide-y divide-[#e8ede9] dark:divide-[#1e2722] text-xs">
+                      {filteredPayments.length === 0 ? (
+                        <tr>
+                          <td
+                            colSpan={6}
+                            className="py-8 text-center text-[#6c7770] dark:text-[#89988f]"
+                          >
+                            Aucun paiement enregistré.
                           </td>
                         </tr>
-                      ))}
+                      ) : (
+                        filteredPayments.map((p) => (
+                          <tr key={p.id}>
+                            <td className="py-3 px-4 font-mono-num whitespace-nowrap">
+                              {formatDateTime(p.createdAt)}
+                            </td>
+                            <td className="py-3 px-4">
+                              <p className="font-semibold">{p.atelierName || '—'}</p>
+                              <p className="text-[#6c7770] dark:text-[#89988f]">{p.userEmail}</p>
+                            </td>
+                            <td className="py-3 px-4">
+                              {t('fr', getSubscriptionPlan(p.plan).labelKey)}
+                            </td>
+                            <td className="py-3 px-4 font-mono-num font-bold">
+                              {formatMoney(p.amount)}
+                            </td>
+                            <td className="py-3 px-4 font-mono-num">{p.reference}</td>
+                            <td className="py-3 px-4 font-semibold">
+                              {p.status === 'pending'
+                                ? 'En attente'
+                                : p.status === 'rejected'
+                                  ? 'Refusé'
+                                  : p.status === 'confirmed_auto'
+                                    ? 'Activé auto'
+                                    : 'Confirmé'}
+                            </td>
+                          </tr>
+                        ))
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -1836,10 +2245,10 @@ export function AdminView({
           {section === 'codes' && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-xl font-bold tracking-tight">
+                <h2 className="text-xl sm:text-2xl font-display font-semibold tracking-tight">
                   Codes d’accès uniques (6 chiffres)
                 </h2>
-                <p className="text-xs sm:text-sm text-[#4b677d] dark:text-[#9dbdd2]">
+                <p className="text-xs sm:text-sm text-[#5b665f] dark:text-[#a9b5ae]">
                   Dépannez immédiatement un tailleur qui a oublié son PIN ou change de téléphone.
                 </p>
               </div>
@@ -1855,33 +2264,37 @@ export function AdminView({
                     }
                     void handleGenerateCodeDirect(codeEmail, codePurpose);
                   }}
-                  className="rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#112636] p-5 sm:p-6 space-y-4"
+                  className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-4"
                 >
-                  <h3 className="text-base font-bold">Générer un code valable 15 minutes</h3>
+                  <h3 className="text-base font-display font-semibold">
+                    Générer un code valable 15 minutes
+                  </h3>
                   {codeFormError && (
-                    <p className="text-xs font-semibold text-[#b42318] dark:text-[#ffb4ab]">
+                    <p className="text-xs font-semibold text-[#b92b27] dark:text-[#f27c75]">
                       {codeFormError}
                     </p>
                   )}
                   <label className="block space-y-1">
-                    <span className="text-xs font-semibold">E-mail de l’atelier</span>
+                    <span className="text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae]">
+                      E-mail de l’atelier
+                    </span>
                     <input
                       type="email"
                       required
                       value={codeEmail}
                       onChange={(e) => setCodeEmail(e.target.value)}
                       placeholder="tailleur@gmail.com"
-                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-[#f8fbfd] dark:bg-[#0c1d29] text-sm"
+                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm"
                     />
                   </label>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => setCodePurpose('login')}
-                      className={`min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold border ${
+                      className={`min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold border transition-colors ${
                         codePurpose === 'login'
-                          ? 'border-[#0b6fa8] bg-[#eef7fd] dark:bg-[#163448] text-[#0b6fa8] dark:text-[#7cc9f2]'
-                          : 'border-[#d4e3ee] dark:border-[#24445a]'
+                          ? 'border-[#8c641c] dark:border-[#d8b268] bg-[#f7f1e3] dark:bg-[#262116] text-[#8c641c] dark:text-[#d8b268]'
+                          : 'border-[#dfe5e0] dark:border-[#2a3630] text-[#4e5953] dark:text-[#a9b5ae]'
                       }`}
                     >
                       Connexion directe
@@ -1889,10 +2302,10 @@ export function AdminView({
                     <button
                       type="button"
                       onClick={() => setCodePurpose('pin_reset')}
-                      className={`min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold border ${
+                      className={`min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold border transition-colors ${
                         codePurpose === 'pin_reset'
-                          ? 'border-[#0b6fa8] bg-[#eef7fd] dark:bg-[#163448] text-[#0b6fa8] dark:text-[#7cc9f2]'
-                          : 'border-[#d4e3ee] dark:border-[#24445a]'
+                          ? 'border-[#8c641c] dark:border-[#d8b268] bg-[#f7f1e3] dark:bg-[#262116] text-[#8c641c] dark:text-[#d8b268]'
+                          : 'border-[#dfe5e0] dark:border-[#2a3630] text-[#4e5953] dark:text-[#a9b5ae]'
                       }`}
                     >
                       Réinitialiser PIN
@@ -1900,17 +2313,17 @@ export function AdminView({
                   </div>
 
                   {overview?.emailDeliveryConfigured ? (
-                    <label className="flex items-center gap-2 text-xs text-[#4b677d] dark:text-[#9dbdd2]">
+                    <label className="flex items-center gap-2 text-xs text-[#5b665f] dark:text-[#a9b5ae]">
                       <input
                         type="checkbox"
                         checked={sendCodeByEmail}
                         onChange={(e) => setSendCodeByEmail(e.target.checked)}
-                        className="w-4 h-4 rounded"
+                        className="w-4 h-4 rounded accent-[#0f5c46] dark:accent-[#d8b268]"
                       />
                       <span>Envoyer aussi par e-mail automatiquement</span>
                     </label>
                   ) : (
-                    <p className="text-xs text-[#5e7a8f] dark:text-[#8db2c9]">
+                    <p className="text-xs text-[#6c7770] dark:text-[#89988f]">
                       Partagez le code généré directement par WhatsApp ou en le copiant.
                     </p>
                   )}
@@ -1918,22 +2331,22 @@ export function AdminView({
                   <button
                     type="submit"
                     disabled={generatingCode}
-                    className="min-h-[42px] px-5 py-2 rounded-xl bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:text-[#08202f] text-white text-sm font-semibold disabled:opacity-50"
+                    className="min-h-[42px] px-5 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold disabled:opacity-50 transition-colors"
                   >
                     {generatingCode ? 'Génération...' : 'Générer le code'}
                   </button>
                 </form>
 
                 {generatedCode && (
-                  <div className="rounded-2xl border border-[#b7e4c7] dark:border-[#1f5e3e] bg-[#ecfdf3] dark:bg-[#102e20] p-6 space-y-4">
+                  <div className="rounded-2xl border border-[#b9decb] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] p-6 space-y-4">
                     <div>
-                      <p className="text-xs font-semibold text-[#067647] dark:text-[#6ce9a6]">
+                      <p className="text-xs font-semibold text-[#0f5c46] dark:text-[#36c18b]">
                         Code généré pour {generatedCode.email}
                       </p>
-                      <p className="text-4xl font-bold font-mono-num tracking-[0.3em] text-[#054f31] dark:text-[#d1fadf] mt-2">
+                      <p className="text-4xl font-bold font-mono-num tracking-[0.3em] text-[#093c2d] dark:text-[#cfe9dc] mt-2">
                         {generatedCode.code}
                       </p>
-                      <p className="text-xs text-[#067647] dark:text-[#a6f4c5] mt-1">
+                      <p className="text-xs text-[#0f5c46] dark:text-[#7ed9b4] mt-1">
                         Valable jusqu’à {formatDateTime(generatedCode.expiresAt)}
                       </p>
                     </div>
@@ -1946,10 +2359,10 @@ export function AdminView({
                           onFeedback('Code copié.');
                           window.setTimeout(() => setCopiedCode(false), 2000);
                         }}
-                        className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white dark:bg-[#132b3b] border border-[#b7e4c7] dark:border-[#1f5e3e] text-xs font-semibold flex items-center gap-1.5"
+                        className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white dark:bg-[#131916] border border-[#b9decb] dark:border-[#1f4f3c] text-xs font-semibold flex items-center gap-1.5"
                       >
                         {copiedCode ? (
-                          <Check className="w-3.5 h-3.5 text-[#067647]" />
+                          <Check className="w-3.5 h-3.5 text-[#0f5c46]" />
                         ) : (
                           <Copy className="w-3.5 h-3.5" />
                         )}
@@ -1961,7 +2374,7 @@ export function AdminView({
                         )}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#067647] text-white text-xs font-semibold flex items-center gap-1.5"
+                        className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
                       >
                         <MessageCircle className="w-3.5 h-3.5" />
                         <span>Envoyer sur WhatsApp</span>
@@ -1972,14 +2385,14 @@ export function AdminView({
               </div>
 
               {/* Recent Auth Codes Audit */}
-              <div className="rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#112636] overflow-hidden">
-                <div className="px-5 py-3.5 border-b border-[#e2ecf4] dark:border-[#1f3d52]">
-                  <h3 className="text-sm font-bold">Derniers codes émis</h3>
+              <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden">
+                <div className="px-5 py-3.5 border-b border-[#e8ede9] dark:border-[#1e2722]">
+                  <h3 className="text-sm font-display font-semibold">Derniers codes émis</h3>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
-                      <tr className="border-b border-[#e2ecf4] dark:border-[#1f3d52] bg-[#f7fafd] dark:bg-[#0c1d29] text-[11px] font-semibold uppercase text-[#5e7a8f] dark:text-[#8db2c9]">
+                      <tr className="border-b border-[#e8ede9] dark:border-[#1e2722] bg-[#f4f6f4] dark:bg-[#0d1310] text-[11px] font-semibold uppercase tracking-wider text-[#6c7770] dark:text-[#89988f]">
                         <th className="py-2.5 px-4">E-mail</th>
                         <th className="py-2.5 px-4">Type</th>
                         <th className="py-2.5 px-4">Statut</th>
@@ -1987,30 +2400,41 @@ export function AdminView({
                         <th className="py-2.5 px-4">Date</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#ebf2f7] dark:divide-[#1c384b]">
-                      {(overview?.authCodes ?? []).map((c) => (
-                        <tr key={c.id}>
-                          <td className="py-2.5 px-4 font-semibold">{c.email}</td>
-                          <td className="py-2.5 px-4">
-                            {c.purpose === 'pin_reset' ? 'Reset PIN' : 'Connexion'}
-                          </td>
-                          <td className="py-2.5 px-4 font-semibold">
-                            {c.status === 'active'
-                              ? 'Actif'
-                              : c.status === 'used'
-                                ? 'Utilisé'
-                                : c.status === 'locked'
-                                  ? 'Bloqué'
-                                  : 'Expiré'}
-                          </td>
-                          <td className="py-2.5 px-4 text-[#5e7a8f] dark:text-[#8db2c9]">
-                            {c.issuedBy}
-                          </td>
-                          <td className="py-2.5 px-4 font-mono-num">
-                            {formatDateTime(c.createdAt)}
+                    <tbody className="divide-y divide-[#e8ede9] dark:divide-[#1e2722]">
+                      {(overview?.authCodes ?? []).length === 0 ? (
+                        <tr>
+                          <td
+                            colSpan={5}
+                            className="py-8 text-center text-[#6c7770] dark:text-[#89988f]"
+                          >
+                            Aucun code émis récemment.
                           </td>
                         </tr>
-                      ))}
+                      ) : (
+                        (overview?.authCodes ?? []).map((c) => (
+                          <tr key={c.id}>
+                            <td className="py-2.5 px-4 font-semibold">{c.email}</td>
+                            <td className="py-2.5 px-4">
+                              {c.purpose === 'pin_reset' ? 'Reset PIN' : 'Connexion'}
+                            </td>
+                            <td className="py-2.5 px-4 font-semibold">
+                              {c.status === 'active'
+                                ? 'Actif'
+                                : c.status === 'used'
+                                  ? 'Utilisé'
+                                  : c.status === 'locked'
+                                    ? 'Bloqué'
+                                    : 'Expiré'}
+                            </td>
+                            <td className="py-2.5 px-4 text-[#6c7770] dark:text-[#89988f]">
+                              {c.issuedBy}
+                            </td>
+                            <td className="py-2.5 px-4 font-mono-num">
+                              {formatDateTime(c.createdAt)}
+                            </td>
+                          </tr>
+                        ))
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -2022,18 +2446,22 @@ export function AdminView({
           {section === 'admins' && (
             <div className="space-y-6 max-w-3xl">
               <div>
-                <h2 className="text-xl font-bold tracking-tight">Administrateurs</h2>
-                <p className="text-xs sm:text-sm text-[#4b677d] dark:text-[#9dbdd2]">
+                <h2 className="text-xl sm:text-2xl font-display font-semibold tracking-tight">
+                  Administrateurs
+                </h2>
+                <p className="text-xs sm:text-sm text-[#5b665f] dark:text-[#a9b5ae]">
                   Autorisez des collaborateurs de confiance à accéder à cette console.
                 </p>
               </div>
 
               <form
                 onSubmit={(e) => void handleAddAdmin(e)}
-                className="rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#112636] p-5 space-y-3"
+                className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 space-y-3"
               >
-                <label className="block space-y-1">
-                  <span className="text-xs font-semibold">Ajouter un administrateur (e-mail)</span>
+                <label className="block space-y-1.5">
+                  <span className="text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae]">
+                    Ajouter un administrateur (e-mail)
+                  </span>
                   <div className="flex flex-wrap gap-2">
                     <input
                       type="email"
@@ -2041,25 +2469,25 @@ export function AdminView({
                       value={newAdminEmail}
                       onChange={(e) => setNewAdminEmail(e.target.value)}
                       placeholder="collaborateur@gmail.com"
-                      className="flex-1 min-w-[220px] min-h-[42px] px-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-[#f8fbfd] dark:bg-[#0c1d29] text-sm"
+                      className="flex-1 min-w-[220px] min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm"
                     />
                     <button
                       type="submit"
                       disabled={addingAdmin}
-                      className="min-h-[42px] px-5 py-2 rounded-xl bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:text-[#08202f] text-white text-sm font-semibold disabled:opacity-50"
+                      className="min-h-[42px] px-5 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold disabled:opacity-50 transition-colors"
                     >
                       {addingAdmin ? 'Ajout...' : 'Ajouter'}
                     </button>
                   </div>
                 </label>
                 {adminFormError && (
-                  <p className="text-xs font-semibold text-[#b42318] dark:text-[#ffb4ab]">
+                  <p className="text-xs font-semibold text-[#b92b27] dark:text-[#f27c75]">
                     {adminFormError}
                   </p>
                 )}
               </form>
 
-              <div className="rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#112636] divide-y divide-[#ebf2f7] dark:divide-[#1c384b]">
+              <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] divide-y divide-[#e8ede9] dark:divide-[#1e2722]">
                 {(overview?.admins ?? []).map((adm) => {
                   const isSelf =
                     normalizeAdminEmail(adm.email) === normalizeAdminEmail(account.email);
@@ -2071,7 +2499,7 @@ export function AdminView({
                     >
                       <div>
                         <p className="text-sm font-semibold">{adm.email}</p>
-                        <p className="text-xs text-[#5e7a8f] dark:text-[#8db2c9]">
+                        <p className="text-xs text-[#6c7770] dark:text-[#89988f]">
                           {adm.source === 'owner'
                             ? 'Administrateur principal'
                             : adm.source === 'env'
@@ -2086,14 +2514,14 @@ export function AdminView({
                               type="button"
                               disabled={removingAdminId === adm.id}
                               onClick={() => void handleRemoveAdmin(adm.id!)}
-                              className="min-h-[34px] px-3 py-1 rounded-lg bg-[#b42318] text-white text-xs font-semibold"
+                              className="min-h-[34px] px-3 py-1 rounded-lg bg-[#b92b27] text-white text-xs font-semibold"
                             >
                               Confirmer
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmRemoveId(null)}
-                              className="min-h-[34px] px-2.5 py-1 rounded-lg border border-[#c9dceb] dark:border-[#2e526b] text-xs"
+                              className="min-h-[34px] px-2.5 py-1 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] text-xs"
                             >
                               Annuler
                             </button>
@@ -2102,7 +2530,7 @@ export function AdminView({
                           <button
                             type="button"
                             onClick={() => setConfirmRemoveId(adm.id)}
-                            className="min-h-[34px] px-3 py-1 rounded-lg border border-[#f3c2be] dark:border-[#6b2824] text-xs font-semibold text-[#b42318] dark:text-[#ffb4ab] flex items-center gap-1"
+                            className="min-h-[34px] px-3 py-1 rounded-lg border border-[#f2c4c2] dark:border-[#6e3030] text-xs font-semibold text-[#b92b27] dark:text-[#f27c75] hover:bg-[#fdf2f2] dark:hover:bg-[#2d1616] flex items-center gap-1 transition-colors"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                             <span>Retirer</span>
@@ -2116,78 +2544,61 @@ export function AdminView({
             </div>
           )}
 
-          {/* SECURITY & DIAGNOSTICS SECTION */}
+          {/* SECURITY & MAINTENANCE SECTION */}
           {section === 'security' && (
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
-              {/* System Diagnostics & Maintenance */}
-              <div className="rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#112636] p-5 sm:p-6 space-y-5">
+              {/* Maintenance & Cleanup (clean, no noisy telemetry) */}
+              <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-5">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h3 className="text-base font-bold flex items-center gap-2">
-                      <Activity className="w-4 h-4 text-[#0b6fa8] dark:text-[#7cc9f2]" />
-                      <span>Diagnostic & entretien du système</span>
+                    <h3 className="text-base font-display font-semibold flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-[#8c641c] dark:text-[#d8b268]" />
+                      <span>Entretien &amp; nettoyage</span>
                     </h3>
-                    <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2] mt-0.5">
-                      Vérifiez l’état de la base de données et nettoyez les sessions expirées en un clic.
+                    <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae] mt-0.5">
+                      Supprimez les anciennes sessions et codes d’accès expirés en un clic.
                     </p>
                   </div>
                   <button
                     type="button"
                     disabled={loadingDiagnostics}
                     onClick={() => void loadDiagnostics()}
-                    className="min-h-[36px] px-3 py-1.5 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] text-xs font-semibold flex items-center gap-1.5"
+                    className="min-h-[36px] px-3 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] text-xs font-semibold flex items-center gap-1.5 transition-colors"
                   >
                     <RefreshCw
                       className={`w-3.5 h-3.5 ${loadingDiagnostics ? 'animate-spin' : ''}`}
                     />
-                    <span>Vérifier</span>
+                    <span>Actualiser</span>
                   </button>
                 </div>
 
                 {diagnostics ? (
                   <>
-                    <div className="rounded-xl border border-[#b7e4c7] dark:border-[#1f5e3e] bg-[#ecfdf3] dark:bg-[#102e20] px-4 py-3 flex items-center justify-between gap-2 text-xs">
-                      <span className="font-bold text-[#054f31] dark:text-[#d1fadf] flex items-center gap-1.5">
-                        <ShieldCheck className="w-4 h-4" />
-                        <span>Base de données opérationnelle</span>
-                      </span>
-                      <span className="font-mono-num text-[#067647] dark:text-[#a6f4c5]">
-                        {diagnostics.latencyMs} ms
-                      </span>
+                    <div className="rounded-xl border border-[#e8ede9] dark:border-[#1e2722] bg-[#f4f6f4] dark:bg-[#0d1310] grid grid-cols-2 divide-x divide-[#e8ede9] dark:divide-[#1e2722]">
+                      <div className="p-4">
+                        <p className="text-[11px] uppercase tracking-wider font-medium text-[#6c7770] dark:text-[#89988f]">
+                          Sessions expirées
+                        </p>
+                        <p className="text-xl font-semibold font-mono-num mt-1">
+                          {diagnostics.counts.expiredSessions}
+                        </p>
+                      </div>
+                      <div className="p-4">
+                        <p className="text-[11px] uppercase tracking-wider font-medium text-[#6c7770] dark:text-[#89988f]">
+                          Codes expirés
+                        </p>
+                        <p className="text-xl font-semibold font-mono-num mt-1">
+                          {diagnostics.counts.cleanupableCodes}
+                        </p>
+                      </div>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                      {[
-                        ['Ateliers', diagnostics.counts.workshops],
-                        ['Commandes', diagnostics.counts.orders],
-                        ['Lots', diagnostics.counts.lots],
-                        ['Employés', diagnostics.counts.employees],
-                        ['Sessions actives', diagnostics.counts.activeSessions],
-                        ['Paiements en attente', diagnostics.counts.pendingPayments],
-                        ['Sessions expirées', diagnostics.counts.expiredSessions],
-                        ['Codes expirés', diagnostics.counts.cleanupableCodes],
-                      ].map(([label, val]) => (
-                        <div
-                          key={String(label)}
-                          className="rounded-xl border border-[#e2ecf4] dark:border-[#1f3d52] bg-[#f7fafd] dark:bg-[#0c1d29] p-3"
-                        >
-                          <p className="text-[11px] text-[#5e7a8f] dark:text-[#8db2c9]">
-                            {label}
-                          </p>
-                          <p className="text-lg font-bold font-mono-num mt-0.5">{val}</p>
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="pt-1 flex flex-wrap items-center justify-between gap-3">
-                      <span className="text-[11px] text-[#5e7a8f] dark:text-[#8db2c9]">
-                        Dernière vérification : {formatDateTime(diagnostics.checkedAt)}
-                      </span>
+                    <div className="flex justify-end">
                       <button
                         type="button"
                         disabled={cleaningUp}
                         onClick={() => void handleRunCleanup()}
-                        className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:text-[#08202f] text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
+                        className="min-h-[42px] px-4 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs sm:text-sm font-semibold flex items-center gap-1.5 disabled:opacity-50 transition-colors"
                       >
                         <Sparkles className="w-3.5 h-3.5" />
                         <span>
@@ -2199,14 +2610,14 @@ export function AdminView({
                     </div>
                   </>
                 ) : (
-                  <p className="text-xs text-[#5e7a8f] dark:text-[#8db2c9]">
-                    Chargement du diagnostic...
+                  <p className="text-xs text-[#6c7770] dark:text-[#89988f]">
+                    Chargement...
                   </p>
                 )}
               </div>
 
               {/* Admin Personal 4-Digit PIN */}
-              <div className="rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#112636] p-5 sm:p-6">
+              <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6">
                 <PinSettingsSection
                   hasPin={hasPin}
                   pinUpdatedAt={pinUpdatedAt}

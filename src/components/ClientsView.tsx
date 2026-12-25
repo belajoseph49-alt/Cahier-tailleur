@@ -34,6 +34,7 @@ import {
   mergePermanentClients,
   type ClientCampaignTemplateId,
 } from '../utils/clientCampaigns';
+import { ts, tsf, type ScreenKey } from '../utils/i18nScreens';
 
 interface ClientsViewProps {
   clients: ClientGroup[];
@@ -187,10 +188,10 @@ export function ClientsView({
     try {
       await navigator.clipboard.writeText(previewMessage);
       setCopiedMsg(true);
-      onFeedback('Message copié pour WhatsApp.');
+      onFeedback(ts(lang, 'campaignCopiedToast'));
       window.setTimeout(() => setCopiedMsg(false), 2000);
     } catch {
-      onFeedback('Impossible de copier le message.', true);
+      onFeedback(ts(lang, 'copyFailed'), true);
     }
   };
 
@@ -203,58 +204,64 @@ export function ClientsView({
   };
 
   return (
-    <section className="space-y-5">
+    <section className="space-y-6">
       {/* Header row */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-bold tracking-tight text-[#0f2d42] dark:text-[#e6f4fc]">
-            {t(lang, 'Clients')}{' '}
-            <span className="text-base font-medium font-mono-num text-[#4b677d] dark:text-[#9dbdd2]">
-              ({visible.length})
-            </span>
-          </h2>
-          <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2] mt-0.5">
-            Vos clients restent enregistrés à vie dans votre base (avec leurs mesures), sauf suppression manuelle.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative flex-1 sm:flex-initial sm:w-64">
-            <Search
-              className="w-4 h-4 text-[#698397] dark:text-[#86a8be] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
-              placeholder={t(lang, 'Chercher un client')}
-              aria-label={t(lang, 'Chercher un client')}
-              className="w-full min-h-[42px] ps-10 pe-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#132b3b] text-sm text-[#0f2d42] dark:text-[#e6f4fc] focus:outline-none focus:ring-2 focus:ring-[#0b6fa8]"
-            />
+      <div className="space-y-4 pb-5 border-b border-[#dfe5e0] dark:border-[#232d28]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="lg:hidden text-xl sm:text-2xl font-display font-semibold tracking-tight text-[#101613] dark:text-[#f1f4f2]">
+              {t(lang, 'Clients')}{' '}
+              <span className="text-base font-medium font-mono-num text-[#6c7770] dark:text-[#89988f]">
+                ({visible.length})
+              </span>
+            </h2>
+            <p className="text-xs sm:text-sm text-[#5b665f] dark:text-[#a9b5ae] mt-1 lg:mt-0">
+              <span className="hidden lg:inline font-mono-num font-semibold text-[#101613] dark:text-[#f1f4f2]">
+                {visible.length} {visible.length > 1 ? t(lang, 'clients') : ts(lang, 'clientSingular')} ·{' '}
+              </span>
+              {ts(lang, 'clientsSafeSub')}
+            </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowCampaignStudio((v) => !v)}
-            className={`min-h-[42px] px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition-colors whitespace-nowrap ${
-              showCampaignStudio
-                ? 'bg-[#067647] text-white'
-                : 'border border-[#b7e4c7] dark:border-[#245940] bg-[#f2fbf5] dark:bg-[#132f23] text-[#067647] dark:text-[#6ce9a6] hover:bg-[#e5f6eb] dark:hover:bg-[#194030]'
-            }`}
-          >
-            <Megaphone className="w-4 h-4 shrink-0" />
-            <span>Relances &amp; modèles WhatsApp</span>
-          </button>
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowCampaignStudio((v) => !v)}
+              className={`flex-1 sm:flex-initial min-h-[42px] px-4 py-2 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-colors whitespace-nowrap ${
+                showCampaignStudio
+                  ? 'bg-[#0f5c46] text-white shadow-xs'
+                  : 'border border-[#b9decb] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] text-[#0f5c46] dark:text-[#36c18b] hover:bg-[#dceee5] dark:hover:bg-[#163126]'
+              }`}
+            >
+              <Megaphone className="w-4 h-4 shrink-0" />
+              <span className="sm:hidden">{ts(lang, 'waRelancesShort')}</span>
+              <span className="hidden sm:inline">{ts(lang, 'waRelancesFull')}</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setShowAddClient((v) => !v)}
-            className="min-h-[42px] px-4 py-2 rounded-xl bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:hover:bg-[#5eb9ec] text-white dark:text-[#08202f] text-sm font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap"
-          >
-            <UserPlus className="w-4 h-4 shrink-0" />
-            <span>Ajouter un client</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setShowAddClient((v) => !v)}
+              className="flex-1 sm:flex-initial min-h-[42px] px-4 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shadow-xs"
+            >
+              <UserPlus className="w-4 h-4 shrink-0" />
+              <span>{ts(lang, 'addClientBtn')}</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="relative w-full sm:max-w-sm">
+          <Search
+            className="w-4 h-4 text-[#6c7770] dark:text-[#89988f] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder={t(lang, 'Chercher un client')}
+            aria-label={t(lang, 'Chercher un client')}
+            className="w-full min-h-[44px] ps-10 pe-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm text-[#101613] dark:text-[#f1f4f2] placeholder:text-[#7b8780] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
+          />
         </div>
       </div>
 
@@ -262,18 +269,18 @@ export function ClientsView({
       {showAddClient && (
         <form
           onSubmit={(e) => void handleSaveNewClient(e)}
-          className="rounded-2xl border border-[#b9d9ea] dark:border-[#2f5b77] bg-white dark:bg-[#132b3b] p-4 sm:p-5 space-y-3"
+          className="rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-4 shadow-xs"
         >
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-[#0f2d42] dark:text-[#e6f4fc] flex items-center gap-2">
-              <UserPlus className="w-4 h-4 text-[#0b6fa8] dark:text-[#7cc9f2]" />
-              <span>Enregistrer un client dans votre base</span>
+            <h3 className="text-base font-display font-semibold text-[#101613] dark:text-[#f1f4f2] flex items-center gap-2">
+              <UserPlus className="w-4 h-4 text-[#a87e34] dark:text-[#d8b268]" />
+              <span>{ts(lang, 'addClientFormTitle')}</span>
             </h3>
             <button
               type="button"
               onClick={() => setShowAddClient(false)}
-              aria-label="Fermer"
-              className="p-1.5 rounded-lg text-[#4b677d] hover:bg-[#eef5fa] dark:hover:bg-[#1b3a4e]"
+              aria-label={ts(lang, 'close')}
+              className="p-1.5 rounded-lg text-[#5b665f] dark:text-[#a9b5ae] hover:bg-[#ebefec] dark:hover:bg-[#1e2722]"
             >
               <X className="w-4 h-4" />
             </button>
@@ -284,39 +291,39 @@ export function ClientsView({
               required
               value={newClientName}
               onChange={(e) => setNewClientName(e.target.value)}
-              placeholder="Nom complet du client *"
-              className="min-h-[42px] px-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-[#f8fbfd] dark:bg-[#0e2230] text-sm text-[#0f2d42] dark:text-[#e6f4fc]"
+              placeholder={ts(lang, 'clientFullNamePh')}
+              className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2] placeholder:text-[#7b8780] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
             />
             <input
               type="tel"
               inputMode="tel"
               value={newClientPhone}
               onChange={(e) => setNewClientPhone(e.target.value)}
-              placeholder="Numéro WhatsApp (ex. 677 XX XX XX)"
-              className="min-h-[42px] px-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-[#f8fbfd] dark:bg-[#0e2230] text-sm font-mono-num text-[#0f2d42] dark:text-[#e6f4fc]"
+              placeholder={ts(lang, 'clientWhatsappPh')}
+              className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-mono-num text-[#101613] dark:text-[#f1f4f2] placeholder:text-[#7b8780] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
             />
             <input
               type="text"
               value={newClientNote}
               onChange={(e) => setNewClientNote(e.target.value)}
-              placeholder="Préférences / note (optionnel)"
-              className="min-h-[42px] px-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-[#f8fbfd] dark:bg-[#0e2230] text-sm text-[#0f2d42] dark:text-[#e6f4fc]"
+              placeholder={ts(lang, 'clientNotePh')}
+              className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2] placeholder:text-[#7b8780] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
             />
           </div>
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setShowAddClient(false)}
-              className="min-h-[40px] px-4 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] text-xs font-semibold text-[#4b677d] dark:text-[#9dbdd2]"
+              className="min-h-[40px] px-4 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae] hover:bg-[#ebefec] dark:hover:bg-[#1e2722]"
             >
-              Annuler
+              {ts(lang, 'cancel')}
             </button>
             <button
               type="submit"
               disabled={savingClient || !newClientName.trim()}
-              className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:text-[#08202f] text-white text-xs font-semibold disabled:opacity-50"
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs font-semibold disabled:opacity-50"
             >
-              {savingClient ? 'Enregistrement...' : 'Enregistrer le client'}
+              {savingClient ? ts(lang, 'saving') : ts(lang, 'saveClientBtn')}
             </button>
           </div>
         </form>
@@ -324,26 +331,26 @@ export function ClientsView({
 
       {/* WhatsApp Campaigns & Relances Studio */}
       {showCampaignStudio && (
-        <div className="rounded-2xl border border-[#b7e4c7] dark:border-[#245940] bg-white dark:bg-[#132b3b] p-5 sm:p-6 space-y-4">
+        <div className="rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-5 shadow-xs">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#ecfdf3] dark:bg-[#132f23] border border-[#b7e4c7] dark:border-[#245940] flex items-center justify-center text-[#067647] dark:text-[#6ce9a6] shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[#f7f1e3] dark:bg-[#262116] border border-[#e3d4b5] dark:border-[#4b3e24] flex items-center justify-center text-[#a87e34] dark:text-[#d8b268] shrink-0">
                 <Sparkles className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-[#0f2d42] dark:text-[#e6f4fc]">
-                  Relances clients &amp; Nouveaux modèles sur WhatsApp
+                <h3 className="text-base sm:text-lg font-display font-semibold text-[#101613] dark:text-[#f1f4f2]">
+                  {ts(lang, 'campaignStudioTitle')}
                 </h3>
-                <p className="text-xs sm:text-sm text-[#4b677d] dark:text-[#9dbdd2] mt-0.5">
-                  Souhaitez Joyeux Noël, proposez vos nouveaux modèles ou relancez tous vos clients en un clic ({whatsappClients.length} client{whatsappClients.length > 1 ? 's' : ''} avec WhatsApp).
+                <p className="text-xs sm:text-sm text-[#5b665f] dark:text-[#a9b5ae] mt-0.5">
+                  {tsf(lang, 'campaignStudioSub', { count: whatsappClients.length })}
                 </p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => setShowCampaignStudio(false)}
-              aria-label="Fermer le panneau de campagne"
-              className="p-1.5 rounded-lg text-[#4b677d] hover:bg-[#eef5fa] dark:hover:bg-[#1b3a4e]"
+              aria-label={ts(lang, 'close')}
+              className="p-1.5 rounded-lg text-[#5b665f] dark:text-[#a9b5ae] hover:bg-[#ebefec] dark:hover:bg-[#1e2722]"
             >
               <X className="w-4 h-4" />
             </button>
@@ -363,11 +370,11 @@ export function ClientsView({
                   }}
                   className={`min-h-[42px] px-3 py-2 rounded-xl border text-xs font-semibold text-start transition-colors ${
                     active
-                      ? 'border-[#067647] bg-[#067647] text-white'
-                      : 'border-[#d9e6f0] dark:border-[#2a4a60] bg-[#f8fbfd] dark:bg-[#0e2230] text-[#0f2d42] dark:text-[#e6f4fc] hover:bg-[#eef5fa] dark:hover:bg-[#1b3a4e]'
+                      ? 'border-[#0f1512] bg-[#0f1512] text-white dark:border-[#d8b268] dark:bg-[#d8b268] dark:text-[#0b0f0d]'
+                      : 'border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-[#101613] dark:text-[#f1f4f2] hover:bg-[#e7ece8] dark:hover:bg-[#1b241f]'
                   }`}
                 >
-                  {tpl.label}
+                  {ts(lang, `camp_${tpl.id}` as ScreenKey)}
                 </button>
               );
             })}
@@ -376,27 +383,27 @@ export function ClientsView({
           {template === 'nouveaux_modeles' && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="block space-y-1">
-                <span className="text-xs font-semibold text-[#355269] dark:text-[#b6d0e2]">
-                  Nom du nouveau modèle / collection
+                <span className="text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae]">
+                  {ts(lang, 'campaignModelLabel')}
                 </span>
                 <input
                   type="text"
                   value={modelTitle}
                   onChange={(e) => setModelTitle(e.target.value)}
-                  placeholder="Ex. Collection Bazin brodé & robes de soirée"
-                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-[#f8fbfd] dark:bg-[#0e2230] text-sm text-[#0f2d42] dark:text-[#e6f4fc]"
+                  placeholder={ts(lang, 'campaignModelPh')}
+                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs font-semibold text-[#355269] dark:text-[#b6d0e2]">
-                  Tarif indicatif (optionnel)
+                <span className="text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae]">
+                  {ts(lang, 'campaignPriceLabel')}
                 </span>
                 <input
                   type="text"
                   value={modelPrice}
                   onChange={(e) => setModelPrice(e.target.value)}
-                  placeholder="Ex. 15 000 FCFA"
-                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-[#f8fbfd] dark:bg-[#0e2230] text-sm font-mono-num text-[#0f2d42] dark:text-[#e6f4fc]"
+                  placeholder="15 000 FCFA"
+                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-mono-num text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
                 />
               </label>
             </div>
@@ -404,25 +411,25 @@ export function ClientsView({
 
           {template === 'perso' && (
             <label className="block space-y-1">
-              <span className="text-xs font-semibold text-[#355269] dark:text-[#b6d0e2]">
-                Votre message personnalisé
+              <span className="text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae]">
+                {ts(lang, 'campaignCustomLabel')}
               </span>
               <textarea
                 rows={3}
                 value={customText}
                 onChange={(e) => setCustomText(e.target.value)}
-                placeholder="Écrivez votre annonce, promotion ou message de relance..."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-[#f8fbfd] dark:bg-[#0e2230] text-sm text-[#0f2d42] dark:text-[#e6f4fc]"
+                placeholder={ts(lang, 'campaignCustomPh')}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
               />
             </label>
           )}
 
           {/* Message Preview */}
-          <div className="rounded-xl border border-[#dce8f1] dark:border-[#24445a] bg-[#f7fafd] dark:bg-[#0c1d29] p-3.5 space-y-1.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#4b677d] dark:text-[#9dbdd2]">
-              Aperçu du message ({previewClientName})
+          <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-[#f4f6f4] dark:bg-[#0d1310] p-4 space-y-1.5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#a87e34] dark:text-[#d8b268]">
+              {tsf(lang, 'campaignPreviewLabel', { name: previewClientName })}
             </p>
-            <pre className="text-xs sm:text-sm text-[#0f2d42] dark:text-[#e6f4fc] whitespace-pre-wrap font-sans leading-relaxed">
+            <pre className="text-xs sm:text-sm text-[#101613] dark:text-[#f1f4f2] whitespace-pre-wrap font-sans leading-relaxed">
               {previewMessage}
             </pre>
           </div>
@@ -445,35 +452,39 @@ export function ClientsView({
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => markSent(nextUnsentClient.clientKey)}
-                  className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#067647] hover:bg-[#05603a] text-white text-sm font-bold flex items-center gap-2 transition-colors whitespace-nowrap"
+                  className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] text-white text-sm font-semibold flex items-center gap-2 transition-colors whitespace-nowrap"
                 >
                   <Send className="w-4 h-4 shrink-0" />
                   <span>
-                    Envoyer à {nextUnsentClient.nom} ({sentKeys.size + 1}/{whatsappClients.length})
+                    {tsf(lang, 'campaignSendTo', {
+                      name: nextUnsentClient.nom,
+                      done: sentKeys.size + 1,
+                      total: whatsappClients.length,
+                    })}
                   </span>
                 </a>
               ) : whatsappClients.length > 0 ? (
-                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#067647] dark:text-[#6ce9a6]">
+                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0f5c46] dark:text-[#36c18b]">
                   <Check className="w-4 h-4" />
-                  <span>Tous vos {whatsappClients.length} clients ont été contactés !</span>
+                  <span>{tsf(lang, 'campaignAllSent', { count: whatsappClients.length })}</span>
                 </span>
               ) : (
-                <span className="text-xs text-[#4b677d] dark:text-[#9dbdd2]">
-                  Ajoutez le numéro WhatsApp de vos clients pour lancer l’envoi.
+                <span className="text-xs text-[#5b665f] dark:text-[#a9b5ae]">
+                  {ts(lang, 'campaignNeedWhatsapp')}
                 </span>
               )}
 
               <button
                 type="button"
                 onClick={() => void handleCopyCampaign()}
-                className="min-h-[44px] px-4 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230] text-xs sm:text-sm font-semibold text-[#0f2d42] dark:text-[#e6f4fc] hover:bg-[#eef5fa] dark:hover:bg-[#1c394d] flex items-center gap-1.5 whitespace-nowrap"
+                className="min-h-[44px] px-4 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#19211d] text-xs sm:text-sm font-semibold text-[#101613] dark:text-[#f1f4f2] hover:bg-[#eff3f0] dark:hover:bg-[#222d27] flex items-center gap-1.5 whitespace-nowrap"
               >
                 {copiedMsg ? (
-                  <Check className="w-4 h-4 text-[#067647]" />
+                  <Check className="w-4 h-4 text-[#0f5c46] dark:text-[#36c18b]" />
                 ) : (
                   <Copy className="w-4 h-4" />
                 )}
-                <span>{copiedMsg ? 'Copié' : 'Copier pour liste de diffusion'}</span>
+                <span>{copiedMsg ? ts(lang, 'copied') : ts(lang, 'campaignCopyBroadcast')}</span>
               </button>
             </div>
 
@@ -481,10 +492,10 @@ export function ClientsView({
               <button
                 type="button"
                 onClick={() => setSentKeys(new Set())}
-                className="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#d9e6f0] dark:border-[#2a4a60] text-xs font-semibold text-[#4b677d] dark:text-[#9dbdd2] hover:bg-[#eef5fa] dark:hover:bg-[#1b3a4e] flex items-center gap-1.5"
+                className="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] text-xs font-semibold text-[#5b665f] dark:text-[#a9b5ae] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] flex items-center gap-1.5"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Réinitialiser ({sentKeys.size}/{whatsappClients.length})</span>
+                <span>{tsf(lang, 'campaignReset', { done: sentKeys.size, total: whatsappClients.length })}</span>
               </button>
             )}
           </div>
@@ -493,11 +504,11 @@ export function ClientsView({
 
       {/* Client Cards */}
       {visible.length === 0 ? (
-        <div className="rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#132b3b] p-8 text-center text-sm text-[#4b677d] dark:text-[#9dbdd2]">
-          Aucun client enregistré pour le moment. Chaque commande ou ajout enregistre automatiquement votre client à vie.
+        <div className="rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-10 text-center text-sm text-[#5b665f] dark:text-[#a9b5ae]">
+          {ts(lang, 'clientsEmpty')}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
           {visible.map((client) => {
             const group = clientGroupByKey.get(client.clientKey);
             const fallbackGroup: ClientGroup = group ?? {
@@ -538,25 +549,25 @@ export function ClientsView({
             return (
               <div
                 key={client.clientKey}
-                className="rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#132b3b] p-4 sm:p-5 flex flex-col gap-3.5"
+                className="h-full rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 flex flex-col gap-4 transition-all hover:border-[#c2cdc5] dark:hover:border-[#324039]"
               >
                 <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-center gap-3.5 min-w-0">
                     <span
                       aria-hidden="true"
-                      className={`w-11 h-11 rounded-full shrink-0 flex items-center justify-center text-base font-bold uppercase ${
+                      className={`w-12 h-12 rounded-2xl shrink-0 flex items-center justify-center font-display text-lg font-semibold uppercase border ${
                         fallbackGroup.hasLate
-                          ? 'bg-[#fee4e2] dark:bg-[#4a2020] text-[#b42318] dark:text-[#ffb4ab]'
-                          : 'bg-[#e6f2fa] dark:bg-[#1c3d54] text-[#0b6fa8] dark:text-[#7cc9f2]'
+                          ? 'bg-[#fdf2f2] dark:bg-[#2d1616] border-[#f2c4c2] dark:border-[#6e3030] text-[#b92b27] dark:text-[#f27c75]'
+                          : 'bg-[#ebf4f0] dark:bg-[#10241c] border-[#cce3d8] dark:border-[#1f4f3c] text-[#0f5c46] dark:text-[#36c18b]'
                       }`}
                     >
                       {client.nom.trim().charAt(0) || '?'}
                     </span>
                     <div className="min-w-0">
-                      <h3 className="text-base sm:text-lg font-bold text-[#0f2d42] dark:text-[#e6f4fc] truncate">
+                      <h3 className="text-base sm:text-lg font-display font-semibold text-[#101613] dark:text-[#f1f4f2] truncate">
                         {client.nom}
                       </h3>
-                      <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2] mt-0.5 flex flex-wrap items-center gap-x-1.5">
+                      <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae] mt-0.5 flex flex-wrap items-center gap-x-1.5">
                         {client.tel && (
                           <span className="font-mono-num ltr-num">{client.tel}</span>
                         )}
@@ -566,8 +577,8 @@ export function ClientsView({
                           {client.ordersCount > 1 ? t(lang, 'commandes') : t(lang, 'commande')}
                         </span>
                         {isSent && (
-                          <span className="text-[#067647] dark:text-[#6ce9a6] font-semibold">
-                            · Message envoyé
+                          <span className="text-[#0f5c46] dark:text-[#36c18b] font-semibold">
+                            · {ts(lang, 'messageSentBadge')}
                           </span>
                         )}
                       </p>
@@ -579,8 +590,8 @@ export function ClientsView({
                       <p
                         className={`text-sm sm:text-base font-bold font-mono-num whitespace-nowrap ${
                           client.totalBalance > 0
-                            ? 'text-[#0f2d42] dark:text-[#e6f4fc]'
-                            : 'text-[#067647] dark:text-[#6ce9a6]'
+                            ? 'text-[#101613] dark:text-[#f1f4f2]'
+                            : 'text-[#0f5c46] dark:text-[#36c18b]'
                         }`}
                       >
                         {client.totalBalance > 0 ? (
@@ -590,7 +601,7 @@ export function ClientsView({
                         )}
                       </p>
                       {client.totalBalance > 0 && (
-                        <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2]">
+                        <p className="text-xs text-[#6c7770] dark:text-[#89988f]">
                           {t(lang, 'Reste')}
                         </p>
                       )}
@@ -599,12 +610,12 @@ export function ClientsView({
                 </div>
 
                 {measurements && (
-                  <div className="border-t border-[#e5eff6] dark:border-[#1f3c50] pt-2">
+                  <div className="border-t border-[#e8ede9] dark:border-[#1e2722] pt-2.5">
                     <button
                       type="button"
                       onClick={() => toggleMeasures(client.clientKey)}
                       aria-expanded={isMeasuresOpen}
-                      className="w-full min-h-[38px] flex items-center justify-between text-xs font-semibold text-[#0b6fa8] dark:text-[#7cc9f2]"
+                      className="w-full min-h-[38px] flex items-center justify-between text-xs font-semibold text-[#a87e34] dark:text-[#d8b268]"
                     >
                       <span className="inline-flex items-center gap-1.5">
                         <Ruler className="w-3.5 h-3.5" />
@@ -617,7 +628,7 @@ export function ClientsView({
                       )}
                     </button>
                     {isMeasuresOpen && (
-                      <p className="mt-1.5 text-sm text-[#355269] dark:text-[#b6d0e2] whitespace-pre-line font-mono-num leading-relaxed">
+                      <p className="mt-1.5 text-sm text-[#4e5953] dark:text-[#b2beb7] whitespace-pre-line font-mono-num leading-relaxed bg-[#f4f6f4] dark:bg-[#0d1310] rounded-xl px-3.5 py-2.5 border border-[#dfe5e0] dark:border-[#232d28]">
                         {measurements}
                       </p>
                     )}
@@ -625,34 +636,34 @@ export function ClientsView({
                 )}
 
                 {isConfirmingDel ? (
-                  <div className="rounded-xl border border-[#f5c2c0] dark:border-[#7a2a2a] bg-[#fef3f2] dark:bg-[#3a1a1a] p-3 flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#b42318] dark:text-[#ffb4ab]">
-                      Retirer {client.nom} de votre base clients ?
+                  <div className="mt-auto rounded-xl border border-[#f2c4c2] dark:border-[#6e3030] bg-[#fdf2f2] dark:bg-[#2d1616] p-3 flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[#b92b27] dark:text-[#f27c75]">
+                      {tsf(lang, 'removeClientConfirm', { name: client.nom })}
                     </span>
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
                         disabled={deletingKey === client.clientKey}
                         onClick={() => void handleConfirmDelete(client.clientKey)}
-                        className="min-h-[34px] px-3 py-1 rounded-lg bg-[#b42318] text-white text-xs font-semibold disabled:opacity-50"
+                        className="min-h-[34px] px-3 py-1 rounded-lg bg-[#b92b27] text-white text-xs font-semibold disabled:opacity-50"
                       >
-                        Supprimer
+                        {ts(lang, 'delete')}
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteKey(null)}
-                        className="min-h-[34px] px-2.5 py-1 rounded-lg border border-[#d9e6f0] dark:border-[#2e526b] bg-white dark:bg-[#132b3b] text-xs font-medium text-[#4b677d] dark:text-[#9dbdd2]"
+                        className="min-h-[34px] px-2.5 py-1 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#19211d] text-xs font-medium text-[#4e5953] dark:text-[#a9b5ae]"
                       >
-                        Annuler
+                        {ts(lang, 'cancel')}
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#e5eff6] dark:border-[#1f3c50]">
+                  <div className="mt-auto flex flex-wrap items-center gap-2 pt-3 border-t border-[#e8ede9] dark:border-[#1e2722]">
                     <button
                       type="button"
                       onClick={() => onNewOrderForClient(fallbackGroup)}
-                      className="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:hover:bg-[#5eb9ec] text-white dark:text-[#08202f] text-sm font-bold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+                      className="flex-1 min-w-[116px] min-h-[44px] px-3.5 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
                     >
                       <Plus className="w-4 h-4" />
                       <span>{t(lang, 'Nouveau')}</span>
@@ -661,7 +672,7 @@ export function ClientsView({
                       <button
                         type="button"
                         onClick={() => onOpenClientOrders(client.nom)}
-                        className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#d9e6f0] dark:border-[#2a4a60] text-sm font-semibold text-[#0f2d42] dark:text-[#e6f4fc] hover:bg-[#eef5fa] dark:hover:bg-[#1b3a4e] flex items-center justify-center transition-colors whitespace-nowrap"
+                        className="flex-1 sm:flex-initial min-w-[108px] min-h-[44px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] text-sm font-semibold text-[#101613] dark:text-[#f1f4f2] hover:bg-[#eff3f0] dark:hover:bg-[#1e2722] flex items-center justify-center transition-colors whitespace-nowrap"
                       >
                         {t(lang, 'Commandes')}
                       </button>
@@ -675,18 +686,18 @@ export function ClientsView({
                           if (showCampaignStudio) markSent(client.clientKey);
                         }}
                         aria-label={`WhatsApp — ${client.nom}`}
-                        className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#b7e4c7] dark:border-[#245940] bg-[#f2fbf5] dark:bg-[#132f23] text-sm font-semibold text-[#067647] dark:text-[#6ce9a6] hover:bg-[#e5f6eb] dark:hover:bg-[#194030] flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+                        className="flex-1 sm:flex-initial min-w-[116px] min-h-[44px] px-3.5 py-2 rounded-xl border border-[#b9decb] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] text-sm font-semibold text-[#0f5c46] dark:text-[#36c18b] hover:bg-[#dceee5] dark:hover:bg-[#163126] flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
                       >
                         <MessageCircle className="w-4 h-4" />
-                        <span>{showCampaignStudio ? 'Envoyer' : 'WhatsApp'}</span>
+                        <span>{showCampaignStudio ? ts(lang, 'send') : 'WhatsApp'}</span>
                       </a>
                     )}
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteKey(client.clientKey)}
-                      aria-label={`Supprimer ${client.nom}`}
-                      title="Supprimer ce client de la base"
-                      className="min-h-[44px] w-11 rounded-xl border border-[#e5eff6] dark:border-[#2a4a60] text-[#698397] hover:text-[#b42318] hover:border-[#f5c2c0] hover:bg-[#fef3f2] dark:hover:bg-[#3a1a1a] flex items-center justify-center transition-colors shrink-0"
+                      aria-label={`${ts(lang, 'delete')} ${client.nom}`}
+                      title={ts(lang, 'deleteClientTitle')}
+                      className="min-h-[44px] w-11 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] text-[#6c7770] dark:text-[#89988f] hover:text-[#b92b27] hover:border-[#f2c4c2] hover:bg-[#fdf2f2] dark:hover:bg-[#2d1616] flex items-center justify-center transition-colors shrink-0"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>

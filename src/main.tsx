@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 import { startAutoAppUpdater } from './utils/appUpdater.ts';
+import { installGlobalUiFeedback } from './utils/soundFx.ts';
 
 // Google Maps Platform demo key quota defense
 declare global {
@@ -29,5 +30,6 @@ console.error = (...args: unknown[]) => {
 };
 
 startAutoAppUpdater();
+installGlobalUiFeedback();
 
 createRoot(document.getElementById('root')!).render(<App />);

@@ -6,8 +6,10 @@ import {
   Copy,
   Lock,
   MessageCircle,
+  MessageSquareText,
   ShieldCheck,
   Smartphone,
+  Sparkles,
   Wifi,
   XCircle,
 } from 'lucide-react';
@@ -15,9 +17,11 @@ import {
   DEFAULT_PAYMENT_SETTINGS,
   FREE_TRIAL_DAYS,
   PAYMENT_METHODS,
+  REGISTRATION_FEE,
   SUBSCRIPTION_PLANS,
   buildWhatsAppUrl,
   calculateSubscriptionExpiry,
+  computeAnnualSavings,
   formatMoney,
   formatPhoneDisplay,
   getPaymentMethodLabel,
@@ -32,6 +36,22 @@ import {
   type SubscriptionPlanId,
 } from '../utils/tailor';
 import { PaymentMethodBrandIcon } from './PaymentMethodIcons';
+import {
+  isNativeAndroidSmsSupported,
+  readRecentNativePaymentSms,
+} from '../lib/mobileMoneyNative';
+import {
+  matchPlanByAmount,
+  parseMobileMoneySms,
+  sanitizeTransactionCode,
+} from '../utils/mobileMoneySms';
+import { ts, tsf } from '../utils/i18nScreens';
+
+export interface VerifySmsOutcome {
+  status: 'confirmed_auto' | 'pending' | 'error';
+  message: string;
+  detectedPlan?: SubscriptionPlanId | null;
+}
 
 interface SubscriptionViewProps {
   lang: Lang;
@@ -44,6 +64,13 @@ interface SubscriptionViewProps {
     methodId: PaymentMethodId,
     phone: string,
   ) => Promise<string | null>;
+  onVerifySms?: (payload: {
+    planId: SubscriptionPlanId;
+    methodId: PaymentMethodId;
+    phone: string;
+    transactionCode: string;
+    smsText: string;
+  }) => Promise<VerifySmsOutcome>;
 }
 
 const DATE_LOCALES: Record<Lang, string> = {
@@ -120,20 +147,19 @@ function getMethodAccent(id: PaymentMethodId) {
     default:
       return {
         selectedCard:
-          'border-[#0b6fa8] dark:border-[#7cc9f2] bg-[#eef7fd] dark:bg-[#173549] ring-2 ring-[#0b6fa8]/20 shadow-sm',
-        checkBg: 'bg-[#0b6fa8] dark:bg-[#7cc9f2] text-white dark:text-[#08202f]',
+          'border-[#0f5c46] dark:border-[#36c18b] bg-[#ebf4f0] dark:bg-[#10241c] ring-2 ring-[#0f5c46]/20 shadow-sm',
+        checkBg: 'bg-[#0f5c46] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d]',
         ctaBtn:
-          'bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:hover:bg-[#5eb9ec] text-white dark:text-[#08202f] shadow-md shadow-[#0b6fa8]/20',
-        focusRing: 'focus:border-[#0b6fa8] focus:ring-[#0b6fa8]/25',
+          'bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] shadow-md',
+        focusRing: 'focus:border-[#0f5c46] focus:ring-[#0f5c46]/25',
         panelTint:
-          'bg-[#f3f9fd] dark:bg-[#102535] border-[#c4dced] dark:border-[#244a63]',
-        operatorColor: 'text-[#0b6fa8] dark:text-[#7cc9f2]',
+          'bg-[#ebf4f0] dark:bg-[#10241c] border-[#cce3d8] dark:border-[#1f4f3c]',
+        operatorColor: 'text-[#0f5c46] dark:text-[#36c18b]',
       };
   }
 }
 
 function getOrderedPaymentMethods() {
-  // Prioritize the most familiar West/Central African mobile wallets first
   const order: PaymentMethodId[] = ['orange_money', 'mtn_momo', 'card', 'tap_pay'];
   return order
     .map((id) => PAYMENT_METHODS.find((m) => m.id === id))
@@ -147,12 +173,126 @@ export function SubscriptionView({
   paying,
   paymentSettings = DEFAULT_PAYMENT_SETTINGS,
   onPay,
+  onVerifySms,
 }: SubscriptionViewProps) {
-  const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlanId>('6m');
+  const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlanId>('1y');
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethodId>('orange_money');
   const [phone, setPhone] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<'mtn' | 'orange' | null>(null);
+
+  // Native / manual SMS automatic verification state
+  const [smsText, setSmsText] = useState('');
+  const [txCode, setTxCode] = useState('');
+  const [detectingSms, setDetectingSms] = useState(false);
+  const [verifyingSms, setVerifyingSms] = useState(false);
+  const [smsFeedback, setSmsFeedback] = useState<VerifySmsOutcome | null>(null);
+  const isAndroidNative = useMemo(() => isNativeAndroidSmsSupported(), []);
+
+  const parsedSms = useMemo(
+    () => (smsText.trim() ? parseMobileMoneySms(smsText) : null),
+    [smsText],
+  );
+  const detectedPlan = useMemo(
+    () => (parsedSms?.amount ? matchPlanByAmount(parsedSms.amount) : null),
+    [parsedSms],
+  );
+  const savings = useMemo(() => computeAnnualSavings(), []);
+
+  const handleDetectNativeSms = async () => {
+    setSmsFeedback(null);
+    setDetectingSms(true);
+    try {
+      const messages = await readRecentNativePaymentSms({
+        limit: 20,
+        sinceMs: Date.now() - 48 * 60 * 60 * 1000,
+      });
+      const candidate = messages
+        .map((m) => ({ msg: m, parsed: parseMobileMoneySms(m.body, m.sender) }))
+        .find((entry) => entry.parsed.provider !== 'unknown' && entry.parsed.transactionId);
+
+      if (!candidate) {
+        setSmsFeedback({
+          status: 'error',
+          message: ts(lang, 'subSmsNotFoundErr'),
+        });
+        return;
+      }
+
+      setSmsText(candidate.msg.body);
+      if (candidate.parsed.transactionId) {
+        setTxCode(candidate.parsed.transactionId);
+      }
+      if (
+        candidate.parsed.provider === 'mtn_momo' ||
+        candidate.parsed.provider === 'orange_money'
+      ) {
+        setSelectedMethod(candidate.parsed.provider);
+      }
+      const planMatch = candidate.parsed.amount
+        ? matchPlanByAmount(candidate.parsed.amount)
+        : null;
+      if (planMatch === '1m' || planMatch === '1y') {
+        setSelectedPlan(planMatch);
+      }
+      setSmsFeedback({
+        status: 'pending',
+        message: ts(lang, 'subSmsDetectedMsg'),
+        detectedPlan: planMatch,
+      });
+    } catch (err) {
+      setSmsFeedback({
+        status: 'error',
+        message:
+          err instanceof Error
+            ? err.message
+            : ts(lang, 'subSmsPermissionErr'),
+      });
+    } finally {
+      setDetectingSms(false);
+    }
+  };
+
+  const handleVerifySms = async () => {
+    if (!onVerifySms) return;
+    setSmsFeedback(null);
+    const effectiveCode = sanitizeTransactionCode(
+      parsedSms?.transactionId || txCode,
+    );
+    if (effectiveCode.length < 5 || !/\d/.test(effectiveCode)) {
+      setSmsFeedback({
+        status: 'error',
+        message: ts(lang, 'subSmsNeedCodeErr'),
+      });
+      return;
+    }
+
+    const effectiveMethod: PaymentMethodId =
+      parsedSms?.provider === 'mtn_momo' || parsedSms?.provider === 'orange_money'
+        ? parsedSms.provider
+        : selectedMethod === 'mtn_momo' || selectedMethod === 'orange_money'
+          ? selectedMethod
+          : 'orange_money';
+
+    setVerifyingSms(true);
+    try {
+      const outcome = await onVerifySms({
+        planId: detectedPlan ?? selectedPlan,
+        methodId: effectiveMethod,
+        phone: phone.trim(),
+        transactionCode: effectiveCode,
+        smsText: smsText.trim(),
+      });
+      setSmsFeedback(outcome);
+      if (outcome.status === 'confirmed_auto') {
+        setSmsText('');
+        setTxCode('');
+        setPhone('');
+      }
+    } finally {
+      setVerifyingSms(false);
+    }
+  };
 
   const handleCopyNumber = async (which: 'mtn' | 'orange', value: string) => {
     const clean = value.replace(/\s+/g, '');
@@ -212,40 +352,58 @@ export function SubscriptionView({
     t(lang, 'Commandes et clients illimités'),
     t(lang, 'Ensembles multi-pièces, lots et employés'),
     t(lang, 'Factures avec logo & rappels WhatsApp'),
-    'Sauvegarde automatique de vos données',
+    ts(lang, 'subIncludedBackup'),
   ];
+
+  const isAnnualSelected = selectedPlan === '1y';
 
   return (
     <section className="w-full space-y-6">
-      {/* Status Hero Banner */}
+      {/* Status & Transparent Pricing Hero Banner */}
       <div
-        className={`relative overflow-hidden rounded-3xl border p-6 sm:p-7 ${
+        className={`relative overflow-hidden rounded-3xl border p-6 sm:p-8 shadow-sm ${
           status.status === 'expired'
-            ? 'border-[#f1c4c1] dark:border-[#6e3030] bg-gradient-to-br from-[#fff5f5] via-[#fef3f2] to-[#fde8e7] dark:from-[#2d1a1a] dark:via-[#261616] dark:to-[#1e1212]'
+            ? 'border-[#5a2220] bg-gradient-to-br from-[#231010] via-[#1a0d0c] to-[#0f1512] text-white'
             : status.status === 'active'
-              ? 'border-[#b7e4c7] dark:border-[#245940] bg-gradient-to-br from-[#f4fcf7] via-[#edf9f1] to-[#e4f5ea] dark:from-[#122e22] dark:via-[#0f261c] dark:to-[#0c1f17]'
-              : 'border-[#c4dced] dark:border-[#274b63] bg-gradient-to-br from-[#ffffff] via-[#f2f8fc] to-[#e5f2fa] dark:from-[#132b3b] dark:via-[#102534] dark:to-[#0d1f2d]'
+              ? 'border-[#1d4536] bg-gradient-to-br from-[#0b2a20] via-[#0f1f19] to-[#0b120f] text-white'
+              : 'border-[#1d2b24] bg-gradient-to-br from-[#0f1814] via-[#0c1411] to-[#17150e] text-white'
         }`}
       >
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -end-20 w-72 h-72 rounded-full bg-[#d8b268]/12 blur-3xl"
+        />
+        <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
-            <p className="text-xs font-semibold tracking-wide text-[#4b677d] dark:text-[#9dbdd2]">
+            <p
+              className={`text-xs font-semibold uppercase tracking-[0.1em] ${
+                status.status === 'expired'
+                  ? 'text-[#f27c75]'
+                  : status.status === 'active'
+                    ? 'text-[#36c18b]'
+                    : 'text-[#d8b268]'
+              }`}
+            >
               {status.status === 'expired'
-                ? t(lang, 'Votre essai gratuit de 7 jours est terminé.')
+                ? t(lang, 'Votre essai gratuit d’un mois est terminé.')
                 : status.status === 'active'
                   ? t(lang, 'Abonnement')
-                  : t(lang, '7 jours gratuits')}
+                  : tsf(lang, 'subHeroRegTrial', { fee: formatMoney(REGISTRATION_FEE) })}
             </p>
-            <h2 className="text-2xl sm:text-3xl font-bold font-display tracking-tight text-[#0f2d42] dark:text-[#e6f4fc] [text-wrap:balance]">
+            <h2 className="text-2xl sm:text-3xl font-semibold font-display tracking-tight text-white [text-wrap:balance]">
               {status.status === 'expired'
                 ? t(lang, 'Essai gratuit terminé')
                 : status.status === 'active'
                   ? `${t(lang, 'Actif jusqu’au')} ${formatISODate(status.activeUntil, lang)}`
-                  : `${status.daysLeft} ${
-                      status.daysLeft > 1 ? t(lang, 'jours restants') : t(lang, 'jour restant')
-                    }`}
+                  : tsf(lang, 'subHeroTrialDays', {
+                      days: status.daysLeft,
+                      label:
+                        status.daysLeft > 1
+                          ? t(lang, 'jours restants')
+                          : t(lang, 'jour restant'),
+                    })}
             </h2>
-            <p className="text-sm text-[#355269] dark:text-[#b6d0e2] leading-relaxed">
+            <p className="text-sm text-[#b2c2b9] leading-relaxed">
               {status.status === 'expired'
                 ? t(
                     lang,
@@ -253,29 +411,54 @@ export function SubscriptionView({
                   )
                 : status.status === 'active'
                   ? `${status.plan ? t(lang, getSubscriptionPlan(status.plan).labelKey) : ''} · ${t(lang, 'Sans engagement · Annulation libre')}`
-                  : `${t(lang, 'Essai gratuit')} · ${formatISODate(status.trialEndsAt, lang)} · ${t(lang, 'Sans engagement · Annulation libre')}`}
+                  : tsf(lang, 'subHeroRegDesc', {
+                      fee: formatMoney(REGISTRATION_FEE),
+                      days: FREE_TRIAL_DAYS,
+                      date: formatISODate(status.trialEndsAt, lang),
+                    })}
             </p>
           </div>
 
-          <div className="shrink-0 md:text-end">
-            <div className="text-3xl sm:text-4xl font-bold font-display tracking-tight text-[#0f2d42] dark:text-[#e6f4fc] font-mono-num">
-              <span className="ltr-num">1 000 F</span>
+          <div className="shrink-0 md:text-end space-y-0.5">
+            <div className="text-xs font-semibold text-[#36c18b]">
+              {tsf(lang, 'subAnnualBadge', { pct: savings.discountPercent })}
             </div>
-            <div className="text-xs sm:text-sm text-[#4b677d] dark:text-[#9dbdd2] mt-0.5">
-              {t(lang, 'par mois')} · {t(lang, '7 jours gratuits')}
+            <div className="flex items-baseline md:justify-end gap-2.5">
+              <span className="text-sm font-mono-num line-through text-[#8ca095] ltr-num">
+                {formatMoney(savings.annualFullPrice)}
+              </span>
+              <span className="text-3xl sm:text-4xl font-semibold font-display tracking-tight text-white font-mono-num ltr-num">
+                {formatMoney(savings.annualPrice)}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-baseline md:justify-end gap-x-1.5 gap-y-0.5 text-xs sm:text-sm text-[#b2c2b9]">
+              <span>
+                {ts(lang, 'subEquivPrefix')}{' '}
+                <strong className="font-mono-num text-white ltr-num ms-0.5">
+                  {formatMoney(savings.effectiveMonthlyPrice)}
+                </strong>{' '}
+                {ts(lang, 'perMonth')}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                {ts(lang, 'subSavePrefix')}{' '}
+                <strong className="font-mono-num text-[#d8b268] ltr-num ms-0.5">
+                  {formatMoney(savings.savingsAmount)}
+                </strong>
+              </span>
             </div>
           </div>
         </div>
 
         {/* Clean visual progress track */}
-        <div className="mt-5 h-1.5 w-full rounded-full bg-black/8 dark:bg-white/10 overflow-hidden">
+        <div className="relative mt-6 h-1.5 w-full rounded-full bg-white/12 overflow-hidden">
           <div
             className={`h-full rounded-full transition-all duration-300 ${
               status.status === 'expired'
-                ? 'bg-[#d92d20] dark:bg-[#f97066]'
+                ? 'bg-[#f27c75]'
                 : status.status === 'active'
-                  ? 'bg-[#067647] dark:bg-[#6ce9a6]'
-                  : 'bg-[#0b6fa8] dark:bg-[#7cc9f2]'
+                  ? 'bg-[#36c18b]'
+                  : 'bg-gradient-to-r from-[#2fae7c] to-[#d8b268]'
             }`}
             style={{ width: `${Math.max(8, progressRatio)}%` }}
           />
@@ -289,26 +472,24 @@ export function SubscriptionView({
       >
         {/* Left: Plans + Payment Methods + Dynamic Input */}
         <div className="lg:col-span-7 xl:col-span-8 space-y-8">
-          {/* Step 1: Plan Selector */}
+          {/* Step 1: Plan Selector — 2 Clear Plans with Discount Math */}
           <div className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 sm:gap-3">
-              <h3 className="text-lg sm:text-xl font-bold font-display tracking-tight text-[#0f2d42] dark:text-[#e6f4fc]">
+              <h3 className="text-lg sm:text-xl font-semibold font-display tracking-tight text-[#101613] dark:text-[#f1f4f2]">
                 1. {t(lang, 'Choisissez votre formule')}
               </h3>
-              <span className="text-xs text-[#4b677d] dark:text-[#9dbdd2] whitespace-nowrap">
-                {t(lang, 'Sans engagement · Annulation libre')}
+              <span className="text-xs text-[#5b665f] dark:text-[#a9b5ae] whitespace-nowrap">
+                {tsf(lang, 'subRegShort', {
+                  fee: formatMoney(REGISTRATION_FEE),
+                  days: FREE_TRIAL_DAYS,
+                })}
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-stretch">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
               {SUBSCRIPTION_PLANS.map((plan) => {
                 const selected = plan.id === selectedPlan;
-                const kicker =
-                  plan.id === '6m'
-                    ? t(lang, 'Populaire')
-                    : plan.id === '1y'
-                      ? t(lang, 'Meilleur choix')
-                      : null;
+                const isAnnual = plan.id === '1y';
 
                 return (
                   <button
@@ -319,54 +500,97 @@ export function SubscriptionView({
                       setSelectedPlan(plan.id);
                       setError(null);
                     }}
-                    className={`group relative text-start rounded-2xl border p-5 transition-all duration-150 flex flex-col justify-between gap-5 cursor-pointer hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b6fa8] ${
+                    className={`group relative text-start rounded-3xl border p-5 sm:p-6 transition-all duration-150 flex flex-col justify-between gap-5 cursor-pointer hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5c46] dark:focus-visible:ring-[#d8b268] ${
                       selected
-                        ? 'border-[#0b6fa8] dark:border-[#7cc9f2] bg-white dark:bg-[#163449] ring-2 ring-[#0b6fa8]/20 shadow-md shadow-[#0b6fa8]/10'
-                        : 'border-[#d6e4ee] dark:border-[#24445a] bg-white/90 dark:bg-[#132b3b] hover:border-[#0b6fa8]/55 dark:hover:border-[#7cc9f2]/55'
+                        ? isAnnual
+                          ? 'border-[#0f5c46] dark:border-[#d8b268] bg-gradient-to-br from-white via-[#f7fbf9] to-[#ebf4f0] dark:from-[#17241e] dark:via-[#131916] dark:to-[#1d1a12] ring-2 ring-[#0f5c46]/20 dark:ring-[#d8b268]/25 shadow-sm'
+                          : 'border-[#0f5c46] dark:border-[#d8b268] bg-white dark:bg-[#17201b] ring-2 ring-[#0f5c46]/18 dark:ring-[#d8b268]/20 shadow-sm'
+                        : 'border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] hover:border-[#bcc7bf] dark:hover:border-[#324039]'
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-2 w-full">
-                      <div className="space-y-1">
-                        {kicker ? (
+                    <div className="space-y-3 w-full">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="space-y-1">
                           <span
-                            className={`block text-[11px] font-semibold tracking-wide ${
-                              plan.id === '1y'
-                                ? 'text-[#067647] dark:text-[#6ce9a6]'
-                                : 'text-[#0b6fa8] dark:text-[#7cc9f2]'
+                            className={`block text-[11px] font-semibold uppercase tracking-[0.07em] ${
+                              isAnnual
+                                ? 'text-[#0f5c46] dark:text-[#36c18b]'
+                                : 'text-[#a87e34] dark:text-[#d8b268]'
                             }`}
                           >
-                            {kicker}
+                            {isAnnual
+                              ? tsf(lang, 'subAnnualTag', { pct: savings.discountPercent })
+                              : ts(lang, 'subMonthlyTag')}
                           </span>
-                        ) : (
-                          <span className="block text-[11px] font-medium text-transparent select-none" aria-hidden="true">
-                            ·
+                          <span className="block text-xl font-semibold font-display text-[#101613] dark:text-[#f1f4f2]">
+                            {isAnnual ? ts(lang, 'subAnnualTitle') : ts(lang, 'subMonthlyTitle')}
                           </span>
-                        )}
-                        <span className="block text-lg font-bold font-display text-[#0f2d42] dark:text-[#e6f4fc]">
-                          {t(lang, plan.labelKey)}
+                        </div>
+
+                        <span
+                          className={`mt-1 w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                            selected
+                              ? 'bg-[#0f5c46] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d]'
+                              : 'border-2 border-[#c9d2cb] dark:border-[#324039] group-hover:border-[#0f5c46] dark:group-hover:border-[#d8b268]'
+                          }`}
+                          aria-hidden="true"
+                        >
+                          {selected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
                         </span>
                       </div>
 
-                      <span
-                        className={`mt-1 w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors ${
-                          selected
-                            ? 'bg-[#0b6fa8] dark:bg-[#7cc9f2] text-white dark:text-[#08202f]'
-                            : 'border-2 border-[#c2d4e2] dark:border-[#345973] group-hover:border-[#0b6fa8]/60'
-                        }`}
-                        aria-hidden="true"
-                      >
-                        {selected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-                      </span>
+                      <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae] leading-relaxed">
+                        {isAnnual
+                          ? ts(lang, 'subAnnualDesc')
+                          : ts(lang, 'subMonthlyDesc')}
+                      </p>
                     </div>
 
-                    <div className="space-y-1.5 pt-2 border-t border-[#e8f1f7] dark:border-[#1f3d52]">
-                      <span className="block text-2xl sm:text-3xl font-bold font-mono-num text-[#0f2d42] dark:text-[#e6f4fc] leading-none">
-                        <span className="ltr-num">{formatMoney(plan.price)}</span>
-                      </span>
-                      <span className="block text-xs text-[#4b677d] dark:text-[#9dbdd2] font-mono-num">
-                        <span className="ltr-num">1 000 F</span> {t(lang, 'par mois')} ·{' '}
-                        <span className="ltr-num">{plan.durationDays} j</span>
-                      </span>
+                    <div className="space-y-2 pt-4 border-t border-[#e8ede9] dark:border-[#1e2722] w-full">
+                      {isAnnual ? (
+                        <>
+                          <div className="flex items-baseline gap-2.5 flex-wrap">
+                            <span className="text-3xl font-bold font-mono-num text-[#101613] dark:text-[#f1f4f2] leading-none ltr-num">
+                              {formatMoney(plan.price)}
+                            </span>
+                            <span className="text-sm font-mono-num line-through text-[#6c7770] dark:text-[#89988f] ltr-num">
+                              {formatMoney(savings.annualFullPrice)}
+                            </span>
+                            <span className="text-xs font-semibold text-[#0f5c46] dark:text-[#36c18b]">
+                              -{savings.discountPercent}%
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span className="font-semibold text-[#0f5c46] dark:text-[#36c18b] font-mono-num ltr-num">
+                              {ts(lang, 'subSavePrefix')} {formatMoney(savings.savingsAmount)}
+                            </span>
+                            <span className="text-[#5b665f] dark:text-[#a9b5ae] font-mono-num ltr-num">
+                              {formatMoney(savings.effectiveMonthlyPrice)} {ts(lang, 'perMonth')}
+                            </span>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="flex items-baseline gap-2">
+                            <span className="text-3xl font-bold font-mono-num text-[#101613] dark:text-[#f1f4f2] leading-none ltr-num">
+                              {formatMoney(plan.price)}
+                            </span>
+                            <span className="text-xs text-[#5b665f] dark:text-[#a9b5ae]">
+                              {ts(lang, 'perMonth')}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2 text-xs text-[#5b665f] dark:text-[#a9b5ae] font-mono-num">
+                            <span>
+                              {tsf(lang, 'subAnnualFullEquiv', {
+                                amount: formatMoney(savings.annualFullPrice),
+                              })}
+                            </span>
+                            <span className="ltr-num">
+                              {plan.durationDays} {ts(lang, 'daysShort')}
+                            </span>
+                          </div>
+                        </>
+                      )}
                     </div>
                   </button>
                 );
@@ -376,7 +600,7 @@ export function SubscriptionView({
 
           {/* Step 2: Payment Method Selector with Authentic Brand Icons */}
           <div className="space-y-4">
-            <h3 className="text-lg sm:text-xl font-bold font-display tracking-tight text-[#0f2d42] dark:text-[#e6f4fc]">
+            <h3 className="text-lg sm:text-xl font-semibold font-display tracking-tight text-[#101613] dark:text-[#f1f4f2]">
               2. {t(lang, 'Moyen de paiement')}
             </h3>
 
@@ -394,10 +618,10 @@ export function SubscriptionView({
                       setSelectedMethod(method.id);
                       setError(null);
                     }}
-                    className={`group text-start rounded-2xl border p-4 transition-all duration-150 flex items-center gap-4 cursor-pointer hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b6fa8] ${
+                    className={`group text-start rounded-2xl border p-4 transition-all duration-150 flex items-center gap-4 cursor-pointer hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5c46] dark:focus-visible:ring-[#d8b268] ${
                       selected
                         ? mAccent.selectedCard
-                        : 'border-[#d6e4ee] dark:border-[#24445a] bg-white dark:bg-[#132b3b] hover:border-[#0b6fa8]/45 dark:hover:border-[#7cc9f2]/45'
+                        : 'border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] hover:border-[#bcc7bf] dark:hover:border-[#324039]'
                     }`}
                   >
                     <PaymentMethodBrandIcon
@@ -405,10 +629,10 @@ export function SubscriptionView({
                       className="w-14 h-14 shrink-0 rounded-[14px] shadow-sm transition-transform duration-150 group-hover:scale-105"
                     />
                     <div className="min-w-0 flex-1">
-                      <span className="block text-sm sm:text-base font-bold text-[#0f2d42] dark:text-[#e6f4fc] truncate">
+                      <span className="block text-sm sm:text-base font-bold text-[#101613] dark:text-[#f1f4f2] truncate">
                         {t(lang, method.labelKey)}
                       </span>
-                      <span className="block text-xs text-[#4b677d] dark:text-[#9dbdd2] mt-0.5 truncate">
+                      <span className="block text-xs text-[#5b665f] dark:text-[#a9b5ae] mt-0.5 truncate">
                         {t(lang, method.hintKey)}
                       </span>
                     </div>
@@ -416,7 +640,7 @@ export function SubscriptionView({
                       className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors ${
                         selected
                           ? mAccent.checkBg
-                          : 'border-2 border-[#c2d4e2] dark:border-[#345973]'
+                          : 'border-2 border-[#c9d2cb] dark:border-[#324039]'
                       }`}
                       aria-hidden="true"
                     >
@@ -429,7 +653,7 @@ export function SubscriptionView({
 
             {/* Dynamic Payment Details Panel */}
             <div
-              className={`rounded-2xl border p-5 transition-colors duration-200 ${accent.panelTint}`}
+              className={`rounded-3xl border p-5 transition-colors duration-200 ${accent.panelTint}`}
             >
               {activeMethodObj.requiresPhone ? (
                 <div className="space-y-3">
@@ -441,7 +665,7 @@ export function SubscriptionView({
                       </span>
                     </div>
                     {isPhoneValid && (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#067647] dark:text-[#6ce9a6] shrink-0">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0f5c46] dark:text-[#36c18b] shrink-0">
                         <Check className="w-3.5 h-3.5 stroke-[2.5]" />
                         <span>OK</span>
                       </span>
@@ -449,11 +673,11 @@ export function SubscriptionView({
                   </div>
 
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-medium text-[#355269] dark:text-[#b6d0e2]">
+                    <span className="text-xs font-medium text-[#4e5953] dark:text-[#a9b5ae]">
                       {t(lang, 'Numéro pour le paiement')} *
                     </span>
-                    <div className="flex items-stretch rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230] overflow-hidden focus-within:ring-2 focus-within:ring-[#0b6fa8]/30">
-                      <span className="inline-flex items-center px-3.5 text-sm font-mono-num font-semibold text-[#4b677d] dark:text-[#9dbdd2] bg-[#f4f8fb] dark:bg-[#163042] border-e border-[#d9e6f0] dark:border-[#24445a] select-none ltr-num">
+                    <div className="flex items-stretch rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#0d1310] overflow-hidden focus-within:ring-2 focus-within:ring-[#0f5c46]/30">
+                      <span className="inline-flex items-center px-3.5 text-sm font-mono-num font-semibold text-[#5b665f] dark:text-[#a9b5ae] bg-[#ebefec] dark:bg-[#19221d] border-e border-[#dfe5e0] dark:border-[#2a3630] select-none ltr-num">
                         +237
                       </span>
                       <input
@@ -465,17 +689,16 @@ export function SubscriptionView({
                           if (error) setError(null);
                         }}
                         placeholder="6XX XX XX XX"
-                        className="w-full min-h-[48px] px-3.5 py-2.5 bg-transparent text-[#0f2d42] dark:text-[#e6f4fc] font-mono-num text-base tracking-wide focus:outline-none"
+                        className="w-full min-h-[48px] px-3.5 py-2.5 bg-transparent text-[#101613] dark:text-[#f1f4f2] font-mono-num text-base tracking-wide focus:outline-none"
                       />
                     </div>
                   </label>
-                  <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2]">
+                  <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae]">
                     {t(lang, 'Vous recevrez une demande de confirmation sur ce numéro.')}
                   </p>
                 </div>
               ) : selectedMethod === 'card' ? (
                 <div className="flex flex-col sm:flex-row sm:items-center gap-5">
-                  {/* Sleek Visa Card Preview */}
                   <div className="w-full sm:w-64 shrink-0 rounded-2xl p-4 text-white bg-gradient-to-br from-[#1434CB] via-[#10299E] to-[#0B1B6B] shadow-md aspect-[1.65/1] flex flex-col justify-between">
                     <div className="flex items-center justify-between">
                       <div className="w-9 h-6 rounded-md bg-gradient-to-br from-[#F7D774] to-[#C99B2E]" />
@@ -491,8 +714,8 @@ export function SubscriptionView({
                       <span className="font-mono-num ltr-num">12/28</span>
                     </div>
                   </div>
-                  <div className="space-y-1.5 text-sm text-[#355269] dark:text-[#b6d0e2]">
-                    <p className="font-bold text-[#0f2d42] dark:text-[#e6f4fc]">
+                  <div className="space-y-1.5 text-sm text-[#4e5953] dark:text-[#a9b5ae]">
+                    <p className="font-bold text-[#101613] dark:text-[#f1f4f2]">
                       {t(lang, 'Carte bancaire')} · {t(lang, 'Visa ou Mastercard')}
                     </p>
                     <p className="text-xs leading-relaxed">
@@ -505,14 +728,14 @@ export function SubscriptionView({
                 </div>
               ) : (
                 <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-[#0b6fa8]/12 dark:bg-[#7cc9f2]/15 text-[#0b6fa8] dark:text-[#7cc9f2] flex items-center justify-center shrink-0">
+                  <div className="w-12 h-12 rounded-2xl bg-white dark:bg-[#19221d] border border-[#cce3d8] dark:border-[#1f4f3c] text-[#0f5c46] dark:text-[#36c18b] flex items-center justify-center shrink-0">
                     <Wifi className="w-6 h-6 rotate-90" />
                   </div>
                   <div className="space-y-0.5">
-                    <p className="text-sm font-bold text-[#0f2d42] dark:text-[#e6f4fc]">
-                      Tap & Pay
+                    <p className="text-sm font-bold text-[#101613] dark:text-[#f1f4f2]">
+                      Tap &amp; Pay
                     </p>
-                    <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2]">
+                    <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae]">
                       {t(lang, 'Approchez votre carte ou téléphone pour confirmer')}
                     </p>
                   </div>
@@ -523,19 +746,19 @@ export function SubscriptionView({
             {error && (
               <div
                 role="alert"
-                className="rounded-xl border border-[#f5c2c0] dark:border-[#7a2a2a] bg-[#fef3f2] dark:bg-[#3a1a1a] px-4 py-3 text-sm font-medium text-[#b42318] dark:text-[#ffb4ab]"
+                className="rounded-xl border border-[#f2c4c2] dark:border-[#6e3030] bg-[#fdf2f2] dark:bg-[#2d1616] px-4 py-3 text-sm font-medium text-[#b92b27] dark:text-[#f27c75]"
               >
                 {error}
               </div>
             )}
 
-            {/* Direct Deposit Fallback Numbers (Admin-editable) */}
-            <div className="rounded-2xl border border-[#d6e4ee] dark:border-[#24445a] bg-white dark:bg-[#132b3b] p-5 space-y-4">
+            {/* Direct Deposit Fallback Numbers */}
+            <div className="rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-4 shadow-xs">
               <div className="space-y-1">
-                <h4 className="text-sm sm:text-base font-bold font-display text-[#0f2d42] dark:text-[#e6f4fc]">
+                <h4 className="text-sm sm:text-base font-semibold font-display text-[#101613] dark:text-[#f1f4f2]">
                   {t(lang, 'Dépôt direct (validation par l’administrateur)')}
                 </h4>
-                <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2] leading-relaxed">
+                <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae] leading-relaxed">
                   {t(
                     lang,
                     'En cas d’échec du paiement automatique, envoyez le montant sur l’un des numéros ci-dessous puis soumettez votre demande.',
@@ -543,22 +766,22 @@ export function SubscriptionView({
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 2xl:grid-cols-2 gap-3">
                 {/* MTN Mobile Money Deposit Card */}
-                <div className="rounded-2xl border border-[#f0d878] dark:border-[#635312] bg-[#fffdf0] dark:bg-[#201c0b] p-3.5 sm:p-4 flex items-center justify-between gap-2.5 sm:gap-3">
-                  <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                <div className="rounded-2xl border border-[#f0d878] dark:border-[#635312] bg-[#fffdf0] dark:bg-[#201c0b] p-3.5 sm:p-4 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
                     <PaymentMethodBrandIcon
                       id="mtn_momo"
                       className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-xl shadow-xs"
                     />
-                    <div className="min-w-0">
+                    <div>
                       <p className="text-[11px] font-semibold uppercase tracking-wide text-[#8c6b00] dark:text-[#ffd84d]">
                         MTN MoMo
                       </p>
-                      <p className="text-sm sm:text-base font-bold font-mono-num text-[#0f2d42] dark:text-[#e6f4fc] ltr-num whitespace-nowrap">
+                      <p className="text-sm sm:text-base font-bold font-mono-num text-[#101613] dark:text-[#f1f4f2] ltr-num whitespace-nowrap">
                         {formatPhoneDisplay(paymentSettings.mtnNumber)}
                       </p>
-                      <p className="text-xs font-medium text-[#4b677d] dark:text-[#b6d0e2] truncate">
+                      <p className="text-xs font-medium text-[#5b665f] dark:text-[#a9b5ae]">
                         {paymentSettings.mtnName}
                       </p>
                     </div>
@@ -566,7 +789,7 @@ export function SubscriptionView({
                   <button
                     type="button"
                     onClick={() => void handleCopyNumber('mtn', paymentSettings.mtnNumber)}
-                    className="min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#FFCC00] hover:bg-[#e6b800] text-[#0A192F] text-xs font-bold inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
+                    className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#FFCC00] hover:bg-[#e6b800] text-[#0A192F] text-xs font-bold inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
                   >
                     {copiedKey === 'mtn' ? (
                       <>
@@ -583,20 +806,20 @@ export function SubscriptionView({
                 </div>
 
                 {/* Orange Money Deposit Card */}
-                <div className="rounded-2xl border border-[#ffd0a6] dark:border-[#633c18] bg-[#fff8f1] dark:bg-[#1f1610] p-3.5 sm:p-4 flex items-center justify-between gap-2.5 sm:gap-3">
-                  <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                <div className="rounded-2xl border border-[#ffd0a6] dark:border-[#633c18] bg-[#fff8f1] dark:bg-[#1f1610] p-3.5 sm:p-4 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
                     <PaymentMethodBrandIcon
                       id="orange_money"
                       className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-xl shadow-xs"
                     />
-                    <div className="min-w-0">
+                    <div>
                       <p className="text-[11px] font-semibold uppercase tracking-wide text-[#c45500] dark:text-[#ffaa5c]">
                         Orange Money
                       </p>
-                      <p className="text-sm sm:text-base font-bold font-mono-num text-[#0f2d42] dark:text-[#e6f4fc] ltr-num whitespace-nowrap">
+                      <p className="text-sm sm:text-base font-bold font-mono-num text-[#101613] dark:text-[#f1f4f2] ltr-num whitespace-nowrap">
                         {formatPhoneDisplay(paymentSettings.orangeNumber)}
                       </p>
-                      <p className="text-xs font-medium text-[#4b677d] dark:text-[#b6d0e2] truncate">
+                      <p className="text-xs font-medium text-[#5b665f] dark:text-[#a9b5ae]">
                         {paymentSettings.orangeName}
                       </p>
                     </div>
@@ -604,7 +827,7 @@ export function SubscriptionView({
                   <button
                     type="button"
                     onClick={() => void handleCopyNumber('orange', paymentSettings.orangeNumber)}
-                    className="min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#E86C00] hover:bg-[#cf5f00] text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
+                    className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#E86C00] hover:bg-[#cf5f00] text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
                   >
                     {copiedKey === 'orange' ? (
                       <>
@@ -622,7 +845,7 @@ export function SubscriptionView({
               </div>
 
               {(paymentSettings.note || paymentSettings.whatsappNumber) && (
-                <div className="pt-2 border-t border-[#e8f1f7] dark:border-[#1f3d52] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#4b677d] dark:text-[#9dbdd2]">
+                <div className="pt-2.5 border-t border-[#e8ede9] dark:border-[#1e2722] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#5b665f] dark:text-[#a9b5ae]">
                   {paymentSettings.note && <p>{paymentSettings.note}</p>}
                   {paymentSettings.whatsappNumber && (() => {
                     const waUrl = buildWhatsAppUrl(
@@ -634,7 +857,7 @@ export function SubscriptionView({
                         href={waUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 font-semibold text-[#067647] dark:text-[#6ce9a6] hover:underline shrink-0"
+                        className="inline-flex items-center gap-1.5 font-semibold text-[#0f5c46] dark:text-[#36c18b] hover:underline shrink-0"
                       >
                         <MessageCircle className="w-4 h-4" />
                         <span>WhatsApp · {formatPhoneDisplay(paymentSettings.whatsappNumber)}</span>
@@ -643,66 +866,224 @@ export function SubscriptionView({
                   })()}
                 </div>
               )}
+
+              {onVerifySms && (
+                <div className="pt-4 mt-2 border-t border-[#e8ede9] dark:border-[#1e2722] space-y-3.5">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="space-y-0.5">
+                      <h5 className="text-sm font-semibold font-display text-[#101613] dark:text-[#f1f4f2] flex items-start gap-2">
+                        <MessageSquareText className="w-4 h-4 mt-0.5 shrink-0 text-[#0f5c46] dark:text-[#36c18b]" />
+                        <span>{ts(lang, 'subSmsAutoTitle')}</span>
+                      </h5>
+                      <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae]">
+                        {ts(lang, 'subSmsAutoDesc')}
+                      </p>
+                    </div>
+                    {isAndroidNative && (
+                      <button
+                        type="button"
+                        onClick={() => void handleDetectNativeSms()}
+                        disabled={detectingSms || verifyingSms}
+                        className="min-h-[38px] px-3 py-1.5 rounded-xl border border-[#0f5c46]/30 dark:border-[#36c18b]/40 bg-[#ebf4f0] dark:bg-[#10241c] text-[#0f5c46] dark:text-[#36c18b] text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#dcece4] dark:hover:bg-[#163126] disabled:opacity-60 cursor-pointer shrink-0"
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>
+                          {detectingSms ? ts(lang, 'subReading') : ts(lang, 'subDetectSmsBtn')}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label className="block space-y-1 sm:col-span-2">
+                      <span className="text-xs font-medium text-[#4e5953] dark:text-[#a9b5ae]">
+                        {ts(lang, 'subSmsMsgLabel')}
+                      </span>
+                      <textarea
+                        rows={3}
+                        value={smsText}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setSmsText(val);
+                          setSmsFeedback(null);
+                          const p = parseMobileMoneySms(val);
+                          if (p.transactionId) setTxCode(p.transactionId);
+                          if (p.provider === 'mtn_momo' || p.provider === 'orange_money') {
+                            setSelectedMethod(p.provider);
+                          }
+                          const matched = p.amount ? matchPlanByAmount(p.amount) : null;
+                          if (matched === '1m' || matched === '1y') {
+                            setSelectedPlan(matched);
+                          }
+                        }}
+                        placeholder="MTN / Orange SMS — ID: MP261224.1234.A56789"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-xs sm:text-sm text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46]/30 resize-none"
+                      />
+                    </label>
+
+                    <label className="block space-y-1">
+                      <span className="text-xs font-medium text-[#4e5953] dark:text-[#a9b5ae]">
+                        {ts(lang, 'subTxCodeLabel')}
+                      </span>
+                      <input
+                        type="text"
+                        value={txCode}
+                        onChange={(e) => {
+                          setTxCode(e.target.value);
+                          setSmsFeedback(null);
+                        }}
+                        placeholder="MP261224.1234.A56789"
+                        className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] font-mono-num text-xs sm:text-sm text-[#101613] dark:text-[#f1f4f2] uppercase tracking-wide focus:outline-none focus:ring-2 focus:ring-[#0f5c46]/30"
+                      />
+                    </label>
+
+                    <div className="flex items-end">
+                      <button
+                        type="button"
+                        onClick={() => void handleVerifySms()}
+                        disabled={verifyingSms || detectingSms}
+                        className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#36c18b] dark:hover:bg-[#2da878] text-white dark:text-[#0b0f0d] text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer transition-colors"
+                      >
+                        <Check className="w-4 h-4 stroke-[2.5]" />
+                        <span>
+                          {verifyingSms ? ts(lang, 'verifying') : ts(lang, 'subVerifyActivateBtn')}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {parsedSms && (parsedSms.provider !== 'unknown' || parsedSms.amount || parsedSms.transactionId) && (
+                    <div className="rounded-xl border border-[#cce3d8] dark:border-[#1f4f3c] bg-[#f2f8f5] dark:bg-[#10241c] px-3.5 py-2.5 text-xs flex flex-wrap items-center gap-x-3 gap-y-1 text-[#17362a] dark:text-[#c7e6d8]">
+                      <span>
+                        {ts(lang, 'subOperator')}{' '}
+                        <strong>
+                          {parsedSms.provider === 'orange_money'
+                            ? 'Orange Money'
+                            : parsedSms.provider === 'mtn_momo'
+                              ? 'MTN MoMo'
+                              : '—'}
+                        </strong>
+                      </span>
+                      {parsedSms.amount !== null && (
+                        <span className="font-mono-num ltr-num">
+                          {ts(lang, 'subSmsAmountLabel')} <strong>{formatMoney(parsedSms.amount)}</strong>
+                        </span>
+                      )}
+                      {parsedSms.transactionId && (
+                        <span className="font-mono-num ltr-num">
+                          {ts(lang, 'subSmsCodeLabel')} <strong>{parsedSms.transactionId}</strong>
+                        </span>
+                      )}
+                      {detectedPlan && (
+                        <span className="font-semibold text-[#0f5c46] dark:text-[#36c18b]">
+                          {ts(lang, 'subSmsPlanLabel')} {t(lang, getSubscriptionPlan(detectedPlan).labelKey)}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {smsFeedback && (
+                    <div
+                      role="status"
+                      className={`rounded-xl border px-3.5 py-2.5 text-xs font-medium ${
+                        smsFeedback.status === 'confirmed_auto'
+                          ? 'border-[#b9e2ce] dark:border-[#1f4f3c] bg-[#ebf7f1] dark:bg-[#10241c] text-[#0f5c46] dark:text-[#36c18b]'
+                          : smsFeedback.status === 'pending'
+                            ? 'border-[#edd7a3] dark:border-[#5f4a19] bg-[#fff9ec] dark:bg-[#241d0e] text-[#8d6312] dark:text-[#f0c76e]'
+                            : 'border-[#f2c4c2] dark:border-[#6e3030] bg-[#fdf2f2] dark:bg-[#2d1616] text-[#b92b27] dark:text-[#f27c75]'
+                      }`}
+                    >
+                      {smsFeedback.message}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>
 
         {/* Right: Live Summary & Primary Action */}
         <aside className="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-24 space-y-4">
-          <div className="rounded-3xl border border-[#d6e4ee] dark:border-[#24445a] bg-white dark:bg-[#132b3b] p-6 space-y-5 shadow-sm">
-            <h3 className="text-base font-bold font-display text-[#0f2d42] dark:text-[#e6f4fc]">
+          <div className="rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-6 space-y-5 shadow-xs">
+            <h3 className="text-base font-semibold font-display text-[#101613] dark:text-[#f1f4f2]">
               {t(lang, 'Résumé de la commande')}
             </h3>
 
-            {/* Selected plan + payment method preview */}
-            <div className="flex items-center gap-3 pb-4 border-b border-[#e8f1f7] dark:border-[#1f3d52]">
+            <div className="flex items-center gap-3 pb-4 border-b border-[#e8ede9] dark:border-[#1e2722]">
               <PaymentMethodBrandIcon
                 id={selectedMethod}
                 className="w-11 h-11 shrink-0 rounded-xl shadow-sm"
               />
               <div className="min-w-0">
-                <p className="text-sm font-bold text-[#0f2d42] dark:text-[#e6f4fc] truncate">
-                  {t(lang, activePlanObj.labelKey)}
+                <p className="text-sm font-bold text-[#101613] dark:text-[#f1f4f2] truncate">
+                  {isAnnualSelected ? ts(lang, 'subSummaryAnnual') : ts(lang, 'subSummaryMonthly')}
                 </p>
-                <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2] truncate">
+                <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae] truncate">
                   {t(lang, activeMethodObj.labelKey)}
                 </p>
               </div>
             </div>
 
-            {/* Key numbers */}
             <dl className="space-y-3 text-sm">
+              {isAnnualSelected && (
+                <>
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="text-[#5b665f] dark:text-[#a9b5ae]">
+                      {ts(lang, 'subNormalRate')}
+                    </dt>
+                    <dd className="font-mono-num line-through text-[#6c7770] dark:text-[#89988f] ltr-num">
+                      {formatMoney(savings.annualFullPrice)}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="font-medium text-[#0f5c46] dark:text-[#36c18b]">
+                      {tsf(lang, 'subAnnualDiscount', { pct: savings.discountPercent })}
+                    </dt>
+                    <dd className="font-mono-num font-semibold text-[#0f5c46] dark:text-[#36c18b] ltr-num">
+                      -{formatMoney(savings.savingsAmount)}
+                    </dd>
+                  </div>
+                </>
+              )}
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-[#4b677d] dark:text-[#9dbdd2]">
+                <dt className="text-[#5b665f] dark:text-[#a9b5ae]">
                   {t(lang, 'Durée ajoutée')}
                 </dt>
-                <dd className="font-mono-num font-semibold text-[#0f2d42] dark:text-[#e6f4fc] ltr-num">
-                  +{activePlanObj.durationDays} j
+                <dd className="font-mono-num font-semibold text-[#101613] dark:text-[#f1f4f2] ltr-num">
+                  +{activePlanObj.durationDays} {ts(lang, 'daysShort')}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-[#4b677d] dark:text-[#9dbdd2] inline-flex items-center gap-1.5">
+                <dt className="text-[#5b665f] dark:text-[#a9b5ae] inline-flex items-center gap-1.5">
                   <CalendarCheck2 className="w-3.5 h-3.5 shrink-0" />
                   <span>{t(lang, 'Nouvelle échéance')}</span>
                 </dt>
-                <dd className="font-mono-num font-semibold text-[#0f2d42] dark:text-[#e6f4fc] text-end">
+                <dd className="font-mono-num font-semibold text-[#101613] dark:text-[#f1f4f2] text-end">
                   {formatISODate(projectedExpiry.periodEnd, lang)}
                 </dd>
               </div>
-              <div className="pt-3 border-t border-[#e8f1f7] dark:border-[#1f3d52] flex items-baseline justify-between gap-2">
-                <dt className="font-semibold text-[#0f2d42] dark:text-[#e6f4fc]">
+              <div className="pt-3 border-t border-[#e8ede9] dark:border-[#1e2722] flex items-baseline justify-between gap-2">
+                <dt className="font-semibold text-[#101613] dark:text-[#f1f4f2]">
                   {t(lang, 'Total à payer')}
                 </dt>
-                <dd className="text-2xl font-bold font-mono-num text-[#0f2d42] dark:text-[#e6f4fc] ltr-num">
+                <dd className="text-2xl font-bold font-mono-num text-[#101613] dark:text-[#f1f4f2] ltr-num">
                   {formatMoney(activePlanObj.price)}
                 </dd>
               </div>
+              {isAnnualSelected && (
+                <p className="text-xs font-medium text-[#0f5c46] dark:text-[#36c18b]">
+                  {tsf(lang, 'subAnnualNote', {
+                    eff: formatMoney(savings.effectiveMonthlyPrice),
+                    reg: formatMoney(savings.monthlyPrice),
+                  })}
+                </p>
+              )}
             </dl>
 
             <button
               type="submit"
               disabled={paying}
-              className={`w-full min-h-[52px] px-3.5 py-3 rounded-2xl text-[13px] sm:text-sm font-bold leading-snug transition-all duration-150 disabled:opacity-60 cursor-pointer flex items-center justify-center flex-wrap gap-x-2 gap-y-0.5 text-center ${accent.ctaBtn}`}
+              className={`w-full min-h-[52px] px-3.5 py-3 rounded-xl text-[13px] sm:text-sm font-bold leading-snug transition-all duration-150 disabled:opacity-60 cursor-pointer flex items-center justify-center flex-wrap gap-x-2 gap-y-0.5 text-center ${accent.ctaBtn}`}
             >
               <Lock className="w-4 h-4 shrink-0" />
               <span>{t(lang, 'Demander l’activation')}</span>
@@ -712,23 +1093,24 @@ export function SubscriptionView({
               </span>
             </button>
 
-            <div className="pt-3 border-t border-[#e8f1f7] dark:border-[#1f3d52] space-y-2.5">
-              <p className="text-xs font-semibold text-[#355269] dark:text-[#b6d0e2]">
+            <div className="pt-3 border-t border-[#e8ede9] dark:border-[#1e2722] space-y-2.5">
+              <p className="text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae]">
                 {t(lang, 'Inclus dans toutes les formules')}
               </p>
-              <ul className="space-y-2 text-xs text-[#4b677d] dark:text-[#9dbdd2]">
+              <ul className="space-y-2 text-xs text-[#5b665f] dark:text-[#a9b5ae]">
                 {includedFeatures.map((feat) => (
                   <li key={feat} className="flex items-start gap-2">
-                    <Check className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#067647] dark:text-[#6ce9a6] stroke-[2.5]" />
+                    <Check className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#0f5c46] dark:text-[#36c18b] stroke-[2.5]" />
                     <span>{feat}</span>
                   </li>
                 ))}
               </ul>
             </div>
 
-            <p className="pt-2 text-[11px] leading-relaxed text-[#5c768b] dark:text-[#89abc2] flex items-start gap-2">
-              <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-[#0b6fa8] dark:text-[#7cc9f2]" />
+            <p className="pt-2 text-[11px] leading-relaxed text-[#6c7770] dark:text-[#89988f] flex items-start gap-2">
+              <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-[#a87e34] dark:text-[#d8b268]" />
               <span>
+                {tsf(lang, 'subFooterReg', { fee: formatMoney(REGISTRATION_FEE) })}{' '}
                 {t(
                   lang,
                   'Validation manuelle par l’administrateur après vérification du dépôt.',
@@ -740,22 +1122,22 @@ export function SubscriptionView({
       </form>
 
       {/* Payment History Ledger */}
-      <div className="rounded-3xl border border-[#d6e4ee] dark:border-[#24445a] bg-white dark:bg-[#132b3b] p-5 sm:p-6 space-y-4">
+      <div className="rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-4 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-base sm:text-lg font-bold font-display text-[#0f2d42] dark:text-[#e6f4fc]">
+          <h3 className="text-base sm:text-lg font-semibold font-display text-[#101613] dark:text-[#f1f4f2]">
             {t(lang, 'Historique des paiements')}
           </h3>
-          <span className="text-xs text-[#4b677d] dark:text-[#9dbdd2] font-mono-num">
-            {FREE_TRIAL_DAYS} j · {t(lang, 'Essai gratuit')}
+          <span className="text-xs text-[#5b665f] dark:text-[#a9b5ae] font-mono-num">
+            {FREE_TRIAL_DAYS} {ts(lang, 'daysShort')} · {t(lang, 'Essai gratuit')}
           </span>
         </div>
 
         {history.length === 0 ? (
-          <p className="text-sm text-[#4b677d] dark:text-[#9dbdd2] py-2">
+          <p className="text-sm text-[#5b665f] dark:text-[#a9b5ae] py-2">
             {t(lang, 'Aucun paiement enregistré.')}
           </p>
         ) : (
-          <div className="divide-y divide-[#e8f1f7] dark:divide-[#1f3d52]">
+          <div className="divide-y divide-[#e8ede9] dark:divide-[#1e2722]">
             {history.map((item) => {
               const isPending = item.status === 'pending';
               const isRejected = item.status === 'rejected';
@@ -770,18 +1152,18 @@ export function SubscriptionView({
                       className="w-10 h-10 shrink-0 rounded-xl"
                     />
                     <div className="min-w-0">
-                      <p className="font-semibold text-[#0f2d42] dark:text-[#e6f4fc] truncate">
+                      <p className="font-semibold text-[#101613] dark:text-[#f1f4f2] truncate">
                         {t(lang, getSubscriptionPlan(item.plan).labelKey)} ·{' '}
                         {getPaymentMethodLabel(lang, item.method)}
                       </p>
-                      <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2] mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                      <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae] mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                         <span
                           className={`inline-flex items-center gap-1 font-semibold ${
                             isPending
-                              ? 'text-[#b54708] dark:text-[#fec84b]'
+                              ? 'text-[#9e6e1d] dark:text-[#d8b268]'
                               : isRejected
-                                ? 'text-[#b42318] dark:text-[#f97066]'
-                                : 'text-[#067647] dark:text-[#6ce9a6]'
+                                ? 'text-[#b92b27] dark:text-[#f27c75]'
+                                : 'text-[#0f5c46] dark:text-[#36c18b]'
                           }`}
                         >
                           {isPending ? (
@@ -796,11 +1178,19 @@ export function SubscriptionView({
                               ? t(lang, 'En attente de validation')
                               : isRejected
                                 ? t(lang, 'Refusé')
-                                : t(lang, 'Activé')}
+                                : item.status === 'confirmed_auto'
+                                  ? ts(lang, 'subAutoActivated')
+                                  : t(lang, 'Activé')}
                           </span>
                         </span>
                         <span aria-hidden="true">·</span>
                         <span className="font-mono-num ltr-num">{item.reference}</span>
+                        {item.providerTxId && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="font-mono-num ltr-num">{item.providerTxId}</span>
+                          </>
+                        )}
                         {item.phone && (
                           <>
                             <span aria-hidden="true">·</span>
@@ -813,10 +1203,10 @@ export function SubscriptionView({
                   <span
                     className={`font-mono-num font-bold ltr-num shrink-0 ${
                       isPending
-                        ? 'text-[#b54708] dark:text-[#fec84b]'
+                        ? 'text-[#9e6e1d] dark:text-[#d8b268]'
                         : isRejected
-                          ? 'text-[#698397] line-through'
-                          : 'text-[#067647] dark:text-[#6ce9a6]'
+                          ? 'text-[#6c7770] line-through'
+                          : 'text-[#0f5c46] dark:text-[#36c18b]'
                     }`}
                   >
                     {formatMoney(item.amount)}

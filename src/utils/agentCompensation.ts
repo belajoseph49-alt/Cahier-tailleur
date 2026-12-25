@@ -122,5 +122,128 @@ export function buildAgentReferralShareMessage(
 ): string {
   const url = buildAgentReferralUrl(origin, agentCode);
   const by = agentName ? ` (conseiller : ${agentName})` : '';
-  return `Bonjour ! Installez Cahier du tailleur sur votre téléphone pour gérer vos mesures, commandes et paiements${by} :\n${url}`;
+  return `Bonjour ! Installez Cahier du tailleur sur votre téléphone pour gérer vos mesures, commandes et encaissements — 1 mois d’essai offert après inscription${by} :\n${url}\nCode de parrainage : ${normalizeAgentCode(agentCode)}`;
+}
+
+export interface RecruitedAccountEntry {
+  id: number;
+  atelierName: string;
+  email: string;
+  atelierPhone: string;
+  status: 'trial' | 'active' | 'expired' | 'suspended';
+  createdAt: string;
+}
+
+export interface DateGroupedAccounts {
+  dateKey: string; // YYYY-MM-DD
+  dateLabel: string;
+  count: number;
+  dailyTarget: number;
+  dailyTargetReached: boolean;
+  accounts: RecruitedAccountEntry[];
+}
+
+export interface AgentMonthlyJournalSummary {
+  monthKey: string;
+  days: DateGroupedAccounts[];
+  activeDaysCount: number;
+  daysTargetReachedCount: number;
+  monthCount: number;
+  monthlyTarget: number;
+  monthlyTargetReached: boolean;
+  remainingForMonthlyTarget: number;
+  todayKey: string;
+  todayCount: number;
+  dailyTarget: number;
+  todayTargetReached: boolean;
+  remainingForDailyTarget: number;
+}
+
+function toLocalDateKey(isoOrDate: string | Date): string {
+  const dt = typeof isoOrDate === 'string' ? new Date(isoOrDate) : isoOrDate;
+  if (Number.isNaN(dt.getTime())) return '0000-00-00';
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, '0');
+  const d = String(dt.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function formatJournalDateLabel(dateKey: string): string {
+  const [y, m, d] = dateKey.split('-').map((n) => Number.parseInt(n, 10));
+  if (!y || !m || !d) return dateKey;
+  const dt = new Date(y, m - 1, d);
+  if (Number.isNaN(dt.getTime())) return dateKey;
+  const label = dt.toLocaleDateString('fr-FR', {
+    weekday: 'short',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+export function groupRecruitedAccountsByDate(
+  accounts: RecruitedAccountEntry[],
+  dailyTarget = DEFAULT_AGENT_DAILY_TARGET,
+): DateGroupedAccounts[] {
+  const safeTarget = Math.max(1, Math.floor(Number(dailyTarget) || DEFAULT_AGENT_DAILY_TARGET));
+  const byDate = new Map<string, RecruitedAccountEntry[]>();
+
+  const sorted = [...accounts].sort(
+    (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt),
+  );
+
+  for (const acc of sorted) {
+    const key = toLocalDateKey(acc.createdAt);
+    const list = byDate.get(key) ?? [];
+    list.push(acc);
+    byDate.set(key, list);
+  }
+
+  return Array.from(byDate.entries())
+    .sort(([a], [b]) => b.localeCompare(a))
+    .map(([dateKey, items]) => ({
+      dateKey,
+      dateLabel: formatJournalDateLabel(dateKey),
+      count: items.length,
+      dailyTarget: safeTarget,
+      dailyTargetReached: items.length >= safeTarget,
+      accounts: items,
+    }));
+}
+
+export function computeAgentMonthlyJournal(
+  accounts: RecruitedAccountEntry[],
+  monthKey: string,
+  dailyTarget = DEFAULT_AGENT_DAILY_TARGET,
+  monthlyTarget = DEFAULT_AGENT_MONTHLY_TARGET,
+  now: Date = new Date(),
+): AgentMonthlyJournalSummary {
+  const safeDaily = Math.max(1, Math.floor(Number(dailyTarget) || DEFAULT_AGENT_DAILY_TARGET));
+  const safeMonthly = Math.max(
+    1,
+    Math.floor(Number(monthlyTarget) || DEFAULT_AGENT_MONTHLY_TARGET),
+  );
+  const days = groupRecruitedAccountsByDate(accounts, safeDaily);
+  const daysTargetReachedCount = days.filter((d) => d.dailyTargetReached).length;
+  const todayKey = toLocalDateKey(now);
+  const todayEntry = days.find((d) => d.dateKey === todayKey);
+  const todayCount = todayEntry?.count ?? 0;
+  const monthCount = accounts.length;
+
+  return {
+    monthKey,
+    days,
+    activeDaysCount: days.length,
+    daysTargetReachedCount,
+    monthCount,
+    monthlyTarget: safeMonthly,
+    monthlyTargetReached: monthCount >= safeMonthly,
+    remainingForMonthlyTarget: Math.max(0, safeMonthly - monthCount),
+    todayKey,
+    todayCount,
+    dailyTarget: safeDaily,
+    todayTargetReached: todayCount >= safeDaily,
+    remainingForDailyTarget: Math.max(0, safeDaily - todayCount),
+  };
 }

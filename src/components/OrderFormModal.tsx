@@ -1,9 +1,32 @@
-import React, { useEffect, useState } from 'react';
-import { X, ImagePlus, Trash2 } from 'lucide-react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import {
+  ArrowLeft,
+  ArrowRight,
+  CalendarClock,
+  CalendarPlus,
+  Camera,
+  Clock,
+  Coins,
+  Download,
+  FileText,
+  ImagePlus,
+  MessageCircle,
+  RotateCcw,
+  Save,
+  Share2,
+  Shirt,
+  Sparkles,
+  Trash2,
+  User,
+  Wallet,
+} from 'lucide-react';
+import {
+  addDaysISO,
   ALL_MEASUREMENTS,
   createDefaultPieceNames,
+  diffDaysISO,
   formatDateISO,
+  formatLeadTimeLabel,
   formatMoney,
   isSafeImageDataUrl,
   t,
@@ -14,6 +37,39 @@ import {
   type TailorOrder,
 } from '../utils/tailor';
 import { PiecesMeasurementsEditor } from './PiecesMeasurementsEditor';
+import { GarmentDirectoryPicker } from './GarmentDirectoryPicker';
+import { getCurrencySymbol } from '../utils/atelierPro';
+const ModelCatalogModal = lazy(() =>
+  import('./ModelCatalogModal').then((m) => ({ default: m.ModelCatalogModal })),
+);
+import {
+  addGarmentToDirectoryList,
+  readSavedGarmentDirectory,
+  removeGarmentFromDirectoryList,
+  writeSavedGarmentDirectory,
+  type GarmentCatalogEntry,
+} from '../utils/garmentCatalog';
+import {
+  compressImageFileToDataUrl,
+  deleteModelFromBank,
+  inferModelCategoryFromHabit,
+  listSavedModels,
+  saveModelToBank,
+  shareModelImage,
+  type ModelCategoryId,
+  type SavedModelItem,
+} from '../utils/modelBank';
+import { tf } from '../utils/i18nFeatures';
+import { pushMeasurementSnapshot } from '../utils/atelierPro';
+
+function getFormDateLocale(lang: Lang): string {
+  if (lang === 'en' || lang === 'pcm') return 'en-US';
+  if (lang === 'ar') return 'ar';
+  if (lang === 'es') return 'es-ES';
+  if (lang === 'de') return 'de-DE';
+  if (lang === 'zh') return 'zh-CN';
+  return 'fr-FR';
+}
 
 interface OrderFormModalProps {
   open: boolean;
@@ -27,6 +83,7 @@ interface OrderFormModalProps {
     autres: string;
   } | null;
   saving: boolean;
+  garmentSuggestions?: string[];
   onClose: () => void;
   onSave: (input: OrderInput, existingId: string | null) => Promise<string | null>;
 }
@@ -44,6 +101,7 @@ export function OrderFormModal({
   editingOrder,
   prefillClient,
   saving,
+  garmentSuggestions = [],
   onClose,
   onSave,
 }: OrderFormModalProps) {
@@ -53,18 +111,54 @@ export function OrderFormModal({
   const [quantity, setQuantity] = useState('1');
   const [prix, setPrix] = useState('');
   const [paye, setPaye] = useState('0');
-  const [date, setDate] = useState(() => formatDateISO(new Date()));
+  const [dateReception, setDateReception] = useState(() => formatDateISO(new Date()));
+  const [date, setDate] = useState(() => addDaysISO(formatDateISO(new Date()), 3));
   const [pieces, setPieces] = useState<GarmentPiece[]>(() => [
-    { id: 'p-1', name: 'Pièce unique', qty: 1, m: emptyMeasurements() },
+    { id: 'p-1', name: createDefaultPieceNames(1, lang)[0], qty: 1, m: emptyMeasurements() },
   ]);
   const [autres, setAutres] = useState('');
   const [photo, setPhoto] = useState('');
+  const [modelPhoto, setModelPhoto] = useState('');
+  const [modelBankOpen, setModelBankOpen] = useState(false);
+  const [shareMenuOpen, setShareMenuOpen] = useState(false);
+  const [savedModels, setSavedModels] = useState<SavedModelItem[]>([]);
+  const [garmentDirectory, setGarmentDirectory] = useState<GarmentCatalogEntry[]>(() =>
+    readSavedGarmentDirectory(),
+  );
+  const [modelBankNote, setModelBankNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [hint, setHint] = useState<string | null>(null);
 
   const clientNames = Array.from(
     new Set(orders.map((o) => o.nom.trim()).filter(Boolean)),
   ).sort((a, b) => a.localeCompare(b, 'fr'));
+
+  const resetToBlank = () => {
+    setNom('');
+    setTel('');
+    setHabit('');
+    setQuantity('1');
+    setPrix('');
+    const today = formatDateISO(new Date());
+    setPaye('0');
+    setDateReception(today);
+    setDate(addDaysISO(today, 3));
+    setPieces([
+      {
+        id: 'p-1',
+        name: createDefaultPieceNames(1, lang)[0],
+        qty: 1,
+        m: emptyMeasurements(),
+      },
+    ]);
+    setAutres('');
+    setPhoto('');
+    setModelPhoto('');
+    setShareMenuOpen(false);
+    setModelBankNote(null);
+    setError(null);
+    setHint(null);
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -77,6 +171,7 @@ export function OrderFormModal({
       setQuantity(String(Math.max(1, editingOrder.quantity ?? 1)));
       setPrix(String(editingOrder.prix));
       setPaye(String(editingOrder.paye));
+      setDateReception(editingOrder.dateReception ?? '');
       setDate(editingOrder.date);
       if (Array.isArray(editingOrder.pieces) && editingOrder.pieces.length > 0) {
         setPieces(
@@ -98,14 +193,17 @@ export function OrderFormModal({
       }
       setAutres(editingOrder.autres ?? '');
       setPhoto(isSafeImageDataUrl(editingOrder.photo) ? editingOrder.photo : '');
+      setModelPhoto(isSafeImageDataUrl(editingOrder.modelPhoto) ? editingOrder.modelPhoto : '');
     } else if (prefillClient) {
       setNom(prefillClient.nom);
       setTel(prefillClient.tel);
       setHabit('');
       setQuantity('1');
+      const today = formatDateISO(new Date());
       setPrix('');
       setPaye('0');
-      setDate(formatDateISO(new Date()));
+      setDateReception(today);
+      setDate(addDaysISO(today, 3));
       setPieces([
         {
           id: 'p-1',
@@ -116,25 +214,15 @@ export function OrderFormModal({
       ]);
       setAutres(prefillClient.autres ?? '');
       setPhoto('');
+      setModelPhoto('');
     } else {
-      setNom('');
-      setTel('');
-      setHabit('');
-      setQuantity('1');
-      setPrix('');
-      setPaye('0');
-      setDate(formatDateISO(new Date()));
-      setPieces([
-        {
-          id: 'p-1',
-          name: createDefaultPieceNames(1, lang)[0],
-          qty: 1,
-          m: emptyMeasurements(),
-        },
-      ]);
-      setAutres('');
-      setPhoto('');
+      resetToBlank();
     }
+    setShareMenuOpen(false);
+    setModelBankNote(null);
+    setGarmentDirectory(readSavedGarmentDirectory());
+    void listSavedModels().then(setSavedModels);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, editingOrder, prefillClient, lang]);
 
   useEffect(() => {
@@ -197,7 +285,7 @@ export function OrderFormModal({
           }
           return {
             id: p.id || `p-${idx + 1}`,
-            name: p.name.trim() || `Pièce ${idx + 1}`,
+            name: p.name.trim() || tf(lang, 'pieceN', { n: idx + 1 }),
             qty: Math.max(1, Math.min(10000, Math.round(p.qty || 1))),
             m: cleanM,
             ...(p.note?.trim() ? { note: p.note.trim() } : {}),
@@ -217,6 +305,7 @@ export function OrderFormModal({
       prix: Number(prix),
       paye: paye === '' ? 0 : Number(paye),
       date,
+      dateReception: dateReception.trim(),
       quantity: isMulti
         ? cleanedPieces.reduce((sum, p) => sum + p.qty, 0)
         : cleanedQty,
@@ -224,46 +313,109 @@ export function OrderFormModal({
       m: firstM,
       autres: autres.trim(),
       photo,
+      modelPhoto,
     };
     const validationError = validateOrderInput(payload, lang);
     if (validationError) {
       setError(validationError);
       return;
     }
+    // Automatically add any newly typed garment into the personal directory
+    if (payload.habit.length >= 2) {
+      const { entries, added } = addGarmentToDirectoryList(payload.habit, garmentDirectory);
+      if (added) {
+        setGarmentDirectory(entries);
+        writeSavedGarmentDirectory(entries);
+      }
+    }
     const serverError = await onSave(payload, editingOrder ? editingOrder.id : null);
     if (serverError) {
       setError(serverError);
+    } else if (Object.keys(payload.m).length > 0) {
+      pushMeasurementSnapshot(
+        `${payload.nom}|${payload.tel}`,
+        payload.m,
+        formatDateISO(new Date()),
+        payload.habit,
+      );
+      window.dispatchEvent(new CustomEvent('ct:atelier-pro-dirty'));
     }
+  };
+
+  const handleAddDirectoryEntry = (label: string) => {
+    const { entries, added } = addGarmentToDirectoryList(label, garmentDirectory);
+    if (added) {
+      setGarmentDirectory(entries);
+      writeSavedGarmentDirectory(entries);
+    }
+  };
+
+  const handleRemoveDirectoryEntry = (id: string) => {
+    const next = removeGarmentFromDirectoryList(id, garmentDirectory);
+    setGarmentDirectory(next);
+    writeSavedGarmentDirectory(next);
+  };
+
+  const handleSaveCapturedModel = async (item: {
+    label: string;
+    categoryId: Exclude<ModelCategoryId, 'all'>;
+    imageDataUrl: string;
+  }) => {
+    const saved = await saveModelToBank(item);
+    setSavedModels((prev) => [saved, ...prev.filter((m) => m.id !== saved.id)]);
+    return saved;
+  };
+
+  const handleDeleteSavedModel = async (id: string) => {
+    await deleteModelFromBank(id);
+    setSavedModels((prev) => prev.filter((m) => m.id !== id));
   };
 
   const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
-    try {
-      const bitmap = await createImageBitmap(file);
-      const scale = Math.min(1, 480 / Math.max(bitmap.width, bitmap.height));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
-        if (isSafeImageDataUrl(dataUrl)) {
-          setPhoto(dataUrl);
-        }
-      }
-      bitmap.close?.();
-    } catch {
-      // ignore invalid image
-    } finally {
-      e.target.value = '';
+    const dataUrl = await compressImageFileToDataUrl(file, 480, 0.72);
+    if (dataUrl && isSafeImageDataUrl(dataUrl)) {
+      setPhoto(dataUrl);
     }
   };
 
+  const handleModelPhotoChange = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    source: 'camera' | 'gallery',
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const dataUrl = await compressImageFileToDataUrl(file, 560, 0.72);
+    if (!dataUrl || !isSafeImageDataUrl(dataUrl)) return;
+    setModelPhoto(dataUrl);
+    // Automatically save filmed/uploaded model photo directly into the tailor's Model Bank
+    const modelLabel =
+      habit.trim() ||
+      `${tf(lang, 'modelDefaultLabel')} ${new Date().toLocaleDateString(getFormDateLocale(lang))}`;
+    const cat = inferModelCategoryFromHabit(habit);
+    await handleSaveCapturedModel({
+      label: modelLabel,
+      categoryId: cat,
+      imageDataUrl: dataUrl,
+    });
+    setModelBankNote(
+      source === 'camera'
+        ? tf(lang, 'autoSavedBank')
+        : tf(lang, 'addedToBank'),
+    );
+    window.setTimeout(() => setModelBankNote(null), 3200);
+  };
+
+  const remaining = Math.max(0, Number(prix) - (paye === '' ? 0 : Number(paye)));
+  const leadTimeDays =
+    dateReception && date ? diffDaysISO(dateReception, date) : null;
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0c1d29]/55 backdrop-blur-xs p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#061710]/70 backdrop-blur-[3px] p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="order-modal-title"
@@ -271,18 +423,33 @@ export function OrderFormModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-2xl max-h-[92dvh] flex flex-col bg-white dark:bg-[#132b3b] text-[#0f2d42] dark:text-[#e6f4fc] rounded-t-2xl sm:rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-[#d9e6f0] dark:border-[#24445a]">
-          <h2 id="order-modal-title" className="text-lg font-bold tracking-tight">
-            {editingOrder ? t(lang, 'Modifier la commande') : t(lang, 'Nouvelle commande')}
-          </h2>
+      <div className="w-full max-w-2xl max-h-[94dvh] flex flex-col bg-white dark:bg-[#121916] text-[#101613] dark:text-[#f1f4f2] rounded-t-3xl sm:rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] shadow-2xl overflow-hidden">
+        {/* Deep Forest-Emerald Header Bar (inspired by Screen 2) */}
+        <div className="flex items-center justify-between gap-3 px-4 sm:px-6 h-16 bg-gradient-to-r from-[#093826] via-[#0d4a33] to-[#093826] text-white shrink-0">
           <button
             type="button"
             onClick={onClose}
             aria-label={t(lang, 'Fermer')}
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#4b677d] dark:text-[#9dbdd2] hover:bg-[#eef5fa] dark:hover:bg-[#1c394d] transition-colors"
+            className="min-h-[42px] min-w-[42px] flex items-center justify-center rounded-xl text-white/90 hover:bg-white/12 transition-colors cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+
+          <h2
+            id="order-modal-title"
+            className="text-lg sm:text-xl font-bold font-display tracking-tight text-white truncate"
+          >
+            {editingOrder ? t(lang, 'Modifier la commande') : t(lang, 'Nouvelle commande')}
+          </h2>
+
+          <button
+            type="submit"
+            form="order-form"
+            disabled={saving}
+            aria-label={t(lang, 'Enregistrer')}
+            className="min-h-[42px] min-w-[42px] flex items-center justify-center rounded-xl bg-white/12 hover:bg-white/20 text-[#f3cf65] transition-colors disabled:opacity-50 cursor-pointer"
+          >
+            <Save className="w-5 h-5" />
           </button>
         </div>
 
@@ -290,187 +457,529 @@ export function OrderFormModal({
           id="order-form"
           onSubmit={handleSubmit}
           noValidate
-          className="flex-1 overflow-y-auto px-5 py-5 space-y-5"
+          className="flex-1 overflow-y-auto px-5 sm:px-6 py-5 space-y-4"
         >
           {error && (
             <div
               role="alert"
-              className="rounded-xl border border-[#f5c2c0] dark:border-[#7a2a2a] bg-[#fef3f2] dark:bg-[#3a1a1a] px-4 py-3 text-sm font-medium text-[#b42318] dark:text-[#ffb4ab]"
+              className="rounded-2xl border border-[#f2c4c2] dark:border-[#6e3030] bg-[#fdf2f2] dark:bg-[#2d1616] px-4 py-3 text-sm font-medium text-[#b92b27] dark:text-[#f27c75]"
             >
               {error}
             </div>
           )}
 
           {hint && !error && (
-            <div className="rounded-xl border border-[#cde4f2] dark:border-[#2a5470] bg-[#eef7fd] dark:bg-[#173548] px-4 py-2.5 text-sm text-[#0b6fa8] dark:text-[#7cc9f2]">
+            <div className="rounded-2xl border border-[#e3d4b5] dark:border-[#4b3e24] bg-[#fbf6ea] dark:bg-[#262116] px-4 py-2.5 text-sm text-[#8c641c] dark:text-[#d8b268] font-medium">
               {hint}
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <label className="block space-y-1.5">
-              <span className="text-sm font-medium text-[#0f2d42] dark:text-[#e6f4fc]">
-                {t(lang, 'Client')} *
+          {/* Icon-Led Form Rows (inspired by Screen 2) */}
+          <div className="space-y-4">
+            {/* Client */}
+            <div className="flex items-start gap-3.5">
+              <span
+                aria-hidden="true"
+                className="w-10 h-10 mt-6 rounded-full bg-[#e8f1fc] dark:bg-[#13263d] text-[#1d6ec8] dark:text-[#66aaf9] flex items-center justify-center shrink-0"
+              >
+                <User className="w-5 h-5" />
               </span>
-              <input
-                name="nom"
-                list="tailor-clients-list"
-                autoComplete="off"
-                value={nom}
-                onChange={(e) => handleClientLookup(e.target.value)}
-                required
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230] text-[#0f2d42] dark:text-[#e6f4fc] focus:outline-none focus:ring-2 focus:ring-[#0b6fa8]"
-              />
-              <datalist id="tailor-clients-list">
-                {clientNames.map((name) => (
-                  <option key={name} value={name} />
-                ))}
-              </datalist>
-            </label>
-
-            <label className="block space-y-1.5">
-              <span className="text-sm font-medium text-[#0f2d42] dark:text-[#e6f4fc]">
-                {t(lang, 'Numéro WhatsApp')}
-              </span>
-              <input
-                name="tel"
-                inputMode="tel"
-                placeholder="6XX XX XX XX"
-                value={tel}
-                onChange={(e) => setTel(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230] text-[#0f2d42] dark:text-[#e6f4fc] font-mono-num focus:outline-none focus:ring-2 focus:ring-[#0b6fa8]"
-              />
-            </label>
-
-            <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-              <label className={`block space-y-1.5 ${pieces.length <= 1 ? 'sm:col-span-2' : 'sm:col-span-3'}`}>
-                <span className="text-sm font-medium text-[#0f2d42] dark:text-[#e6f4fc]">
-                  {t(lang, 'Vêtement')} *
+              <label className="flex-1 min-w-0 block space-y-1.5">
+                <span className="text-xs font-bold text-[#3b4741] dark:text-[#c7d2cb]">
+                  {t(lang, 'Client')} <span className="text-[#b92b27]">*</span>
                 </span>
                 <input
-                  name="habit"
-                  placeholder={t(lang, 'Ex. robe en pagne')}
-                  value={habit}
-                  onChange={(e) => setHabit(e.target.value)}
+                  name="nom"
+                  list="tailor-clients-list"
+                  autoComplete="off"
+                  placeholder={t(lang, 'Client')}
+                  value={nom}
+                  onChange={(e) => handleClientLookup(e.target.value)}
                   required
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230] text-[#0f2d42] dark:text-[#e6f4fc] focus:outline-none focus:ring-2 focus:ring-[#0b6fa8]"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#d6ddd8] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm font-medium text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#f0c954]"
                 />
+                <datalist id="tailor-clients-list">
+                  {clientNames.map((name) => (
+                    <option key={name} value={name} />
+                  ))}
+                </datalist>
               </label>
-
-              {pieces.length <= 1 && (
-                <label className="block space-y-1.5">
-                  <span className="text-sm font-medium text-[#0f2d42] dark:text-[#e6f4fc]">
-                    {lang === 'en' ? 'Quantity' : lang === 'ar' ? 'الكمية' : 'Quantité (pcs)'}
-                  </span>
-                  <input
-                    name="quantity"
-                    type="number"
-                    inputMode="numeric"
-                    min="1"
-                    max="10000"
-                    value={quantity}
-                    onChange={(e) => setQuantity(e.target.value)}
-                    className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230] text-[#0f2d42] dark:text-[#e6f4fc] font-mono-num focus:outline-none focus:ring-2 focus:ring-[#0b6fa8]"
-                  />
-                </label>
-              )}
             </div>
 
-            <label className="block space-y-1.5">
-              <span className="text-sm font-semibold text-[#0f2d42] dark:text-[#e6f4fc]">
-                {t(lang, 'Prix total (F)')} *
+            {/* Numéro WhatsApp */}
+            <div className="flex items-start gap-3.5">
+              <span
+                aria-hidden="true"
+                className="w-10 h-10 mt-6 rounded-full bg-[#e7f7ec] dark:bg-[#10291b] text-[#16a34a] dark:text-[#4ade80] flex items-center justify-center shrink-0"
+              >
+                <MessageCircle className="w-5 h-5" />
               </span>
-              <input
-                name="prix"
-                type="number"
-                inputMode="numeric"
-                min="0"
-                step="100"
-                value={prix}
-                onChange={(e) => setPrix(e.target.value)}
-                required
-                className="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230] text-base text-[#0f2d42] dark:text-[#e6f4fc] font-mono-num focus:outline-none focus:ring-2 focus:ring-[#0b6fa8]"
-              />
-            </label>
+              <label className="flex-1 min-w-0 block space-y-1.5">
+                <span className="text-xs font-bold text-[#3b4741] dark:text-[#c7d2cb]">
+                  {t(lang, 'Numéro WhatsApp')}
+                </span>
+                <input
+                  name="tel"
+                  inputMode="tel"
+                  placeholder="+237 6XX XX XX XX"
+                  value={tel}
+                  onChange={(e) => setTel(e.target.value)}
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#d6ddd8] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm font-mono-num text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#f0c954]"
+                />
+              </label>
+            </div>
 
-            <label className="block space-y-1.5">
-              <span className="text-sm font-semibold text-[#0f2d42] dark:text-[#e6f4fc]">
-                {t(lang, 'Avance reçue (F)')}
+            {/* Vêtement & Quantité */}
+            <div className="flex items-start gap-3.5">
+              <span
+                aria-hidden="true"
+                className="w-10 h-10 mt-6 rounded-full bg-[#e7eefc] dark:bg-[#16213b] text-[#2459b8] dark:text-[#7da6fa] flex items-center justify-center shrink-0"
+              >
+                <Shirt className="w-5 h-5" />
               </span>
-              <input
-                name="paye"
-                type="number"
-                inputMode="numeric"
-                min="0"
-                step="100"
-                value={paye}
-                onChange={(e) => setPaye(e.target.value)}
-                className="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230] text-base text-[#0f2d42] dark:text-[#e6f4fc] font-mono-num focus:outline-none focus:ring-2 focus:ring-[#0b6fa8]"
-              />
-            </label>
+              <div className="flex-1 min-w-0 grid grid-cols-3 gap-2.5 sm:gap-3">
+                <div className={`block space-y-1.5 ${pieces.length <= 1 ? 'col-span-2' : 'col-span-3'}`}>
+                  <span className="block text-xs font-bold text-[#3b4741] dark:text-[#c7d2cb]">
+                    {t(lang, 'Vêtement')} <span className="text-[#b92b27]">*</span>
+                  </span>
+                  <GarmentDirectoryPicker
+                    lang={lang}
+                    value={habit}
+                    placeholder={tf(lang, 'garmentPlaceholder')}
+                    savedDirectory={garmentDirectory}
+                    onChange={setHabit}
+                    onAddDirectoryEntry={handleAddDirectoryEntry}
+                    onRemoveDirectoryEntry={handleRemoveDirectoryEntry}
+                    required
+                  />
+                  {garmentSuggestions.length > 0 && (
+                    <span className="sr-only">
+                      {tf(lang, 'categoriesCount', { count: garmentSuggestions.length })}
+                    </span>
+                  )}
+                </div>
 
+                {pieces.length <= 1 && (
+                  <label className="block space-y-1.5 col-span-1">
+                    <span className="text-xs font-bold text-[#3b4741] dark:text-[#c7d2cb]">
+                      {t(lang, 'Qté')}
+                    </span>
+                    <input
+                      name="quantity"
+                      type="number"
+                      inputMode="numeric"
+                      min="1"
+                      max="10000"
+                      value={quantity}
+                      onChange={(e) => setQuantity(e.target.value)}
+                      className="w-full min-h-[44px] px-2.5 sm:px-3.5 py-2.5 rounded-xl border border-[#d6ddd8] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm font-mono-num text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#f0c954]"
+                    />
+                  </label>
+                )}
+              </div>
+            </div>
+
+            {/* Prix Total */}
+            <div className="flex items-start gap-3.5">
+              <span
+                aria-hidden="true"
+                className="w-10 h-10 mt-6 rounded-full bg-[#fef4d6] dark:bg-[#33270d] text-[#c7860a] dark:text-[#f3cf65] flex items-center justify-center shrink-0"
+              >
+                <Coins className="w-5 h-5" />
+              </span>
+              <label className="flex-1 min-w-0 block space-y-1.5">
+                <span className="text-xs font-bold text-[#3b4741] dark:text-[#c7d2cb]">
+                  {t(lang, 'Prix total (F)').replace(/\(\s*F\s*\)/, `(${getCurrencySymbol()})`)} <span className="text-[#b92b27]">*</span>
+                </span>
+                <input
+                  name="prix"
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="any"
+                  placeholder="75 000"
+                  value={prix}
+                  onChange={(e) => setPrix(e.target.value)}
+                  required
+                  className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-[#d6ddd8] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-base font-mono-num font-bold text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#f0c954]"
+                />
+              </label>
+            </div>
+
+            {/* Avance Reçue */}
+            <div className="flex items-start gap-3.5">
+              <span
+                aria-hidden="true"
+                className="w-10 h-10 mt-6 rounded-full bg-[#e5f5ec] dark:bg-[#10261b] text-[#0f6e3a] dark:text-[#4dd09a] flex items-center justify-center shrink-0"
+              >
+                <Wallet className="w-5 h-5" />
+              </span>
+              <label className="flex-1 min-w-0 block space-y-1.5">
+                <span className="text-xs font-bold text-[#3b4741] dark:text-[#c7d2cb]">
+                  {t(lang, 'Avance reçue (F)').replace(/\(\s*F\s*\)/, `(${getCurrencySymbol()})`)}
+                </span>
+                <input
+                  name="paye"
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="any"
+                  value={paye}
+                  onChange={(e) => setPaye(e.target.value)}
+                  className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-[#d6ddd8] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-base font-mono-num font-bold text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#f0c954]"
+                />
+              </label>
+            </div>
+
+            {/* Live Reste à payer bar */}
             {Number(prix) > 0 && (
-              <div className="sm:col-span-2 flex items-center justify-between px-4 py-2.5 rounded-xl bg-[#f1f7fb] dark:bg-[#0e2230] text-sm">
-                <span className="font-medium text-[#4b677d] dark:text-[#9dbdd2]">
+              <div className="ms-[54px] flex items-center justify-between px-4 py-2.5 rounded-xl border border-[#e3d4b5] dark:border-[#4b3e24] bg-[#fbf6ea] dark:bg-[#262116] text-sm">
+                <span className="font-semibold text-[#4e5953] dark:text-[#c5b99b]">
                   {t(lang, 'Reste à payer')}
                 </span>
                 <span
                   className={`font-bold font-mono-num ltr-num ${
-                    Number(prix) - (paye === '' ? 0 : Number(paye)) <= 0
-                      ? 'text-[#067647] dark:text-[#6ce9a6]'
-                      : 'text-[#0f2d42] dark:text-[#e6f4fc]'
+                    remaining <= 0
+                      ? 'text-[#0f5c46] dark:text-[#36c18b]'
+                      : 'text-[#8c641c] dark:text-[#f3cf65]'
                   }`}
                 >
-                  {formatMoney(Math.max(0, Number(prix) - (paye === '' ? 0 : Number(paye))))}
+                  {formatMoney(remaining)}
                 </span>
               </div>
             )}
 
-            <label className="block space-y-1.5 sm:col-span-2">
-              <span className="text-sm font-medium text-[#0f2d42] dark:text-[#e6f4fc]">
-                {t(lang, 'Date de livraison')} *
-              </span>
-              <input
-                name="date"
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                required
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230] text-[#0f2d42] dark:text-[#e6f4fc] font-mono-num focus:outline-none focus:ring-2 focus:ring-[#0b6fa8]"
-              />
-            </label>
-
-            <div className="sm:col-span-2 space-y-2">
-              <span className="block text-sm font-medium text-[#0f2d42] dark:text-[#e6f4fc]">
-                {t(lang, 'Photo du tissu ou du modèle')}
-              </span>
-              <div className="flex flex-wrap items-center gap-3">
-                <label className="min-h-[44px] px-4 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230] text-sm font-medium text-[#0b6fa8] dark:text-[#7cc9f2] hover:bg-[#eef7fd] dark:hover:bg-[#1c394d] flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap">
-                  <ImagePlus className="w-4 h-4" />
-                  <span>{t(lang, 'Photo du tissu ou du modèle')}</span>
+            {/* Dates : Réception vs Livraison (visuellement distinctes + écart en jours) */}
+            <div className="space-y-2.5 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* Date de réception */}
+                <label className="block rounded-2xl border border-[#c7d9f2] dark:border-[#243c5c] bg-[#f2f7fd] dark:bg-[#0f1b2b] p-3 space-y-2 focus-within:ring-2 focus-within:ring-[#1d6ec8] dark:focus-within:ring-[#66aaf9] transition-shadow">
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      className="w-8 h-8 rounded-full bg-[#dcebfa] dark:bg-[#163050] text-[#155db0] dark:text-[#74b3fa] flex items-center justify-center shrink-0"
+                    >
+                      <CalendarPlus className="w-4 h-4" />
+                    </span>
+                    <div className="min-w-0 leading-tight">
+                      <span className="block text-xs font-bold text-[#144682] dark:text-[#8cc2fc]">
+                        {t(lang, 'Date de réception')}
+                      </span>
+                      <span className="block text-[11px] text-[#4c6b92] dark:text-[#7d9ec4]">
+                        {t(lang, 'Dépôt du tissu')}
+                      </span>
+                    </div>
+                  </div>
                   <input
-                    id="photo-input"
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => void handlePhotoChange(e)}
-                    className="sr-only"
+                    name="dateReception"
+                    type="date"
+                    value={dateReception}
+                    onChange={(e) => {
+                      const nextRec = e.target.value;
+                      setDateReception(nextRec);
+                      if (nextRec && date && diffDaysISO(nextRec, date) !== null && diffDaysISO(nextRec, date)! < 0) {
+                        setError(null);
+                      }
+                    }}
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#bdd3ee] dark:border-[#2c4a70] bg-white dark:bg-[#0b131e] text-sm font-mono-num font-semibold text-[#101613] dark:text-[#f1f4f2] focus:outline-none"
                   />
                 </label>
-                {photo && (
-                  <div className="flex items-center gap-2">
-                    <img
-                      src={photo}
-                      alt={t(lang, 'Photo du tissu ou du modèle')}
-                      className="w-16 h-16 rounded-xl object-cover border border-[#c9dceb] dark:border-[#2e526b]"
-                    />
+
+                {/* Date de livraison */}
+                <label className="block rounded-2xl border border-[#f0d1aa] dark:border-[#593c18] bg-[#fef7ee] dark:bg-[#24190c] p-3 space-y-2 focus-within:ring-2 focus-within:ring-[#d97706] dark:focus-within:ring-[#f59e0b] transition-shadow">
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      className="w-8 h-8 rounded-full bg-[#fce7ca] dark:bg-[#3f2a10] text-[#b45309] dark:text-[#fbbf24] flex items-center justify-center shrink-0"
+                    >
+                      <CalendarClock className="w-4 h-4" />
+                    </span>
+                    <div className="min-w-0 leading-tight">
+                      <span className="block text-xs font-bold text-[#92400e] dark:text-[#fcd34d]">
+                        {t(lang, 'Date de livraison')} <span className="text-[#b92b27]">*</span>
+                      </span>
+                      <span className="block text-[11px] text-[#9a6324] dark:text-[#c9a366]">
+                        {t(lang, 'Date promise')}
+                      </span>
+                    </div>
+                  </div>
+                  <input
+                    name="date"
+                    type="date"
+                    min={dateReception || undefined}
+                    value={date}
+                    onChange={(e) => setDate(e.target.value)}
+                    required
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#ecc899] dark:border-[#69481f] bg-white dark:bg-[#161008] text-sm font-mono-num font-semibold text-[#101613] dark:text-[#f1f4f2] focus:outline-none"
+                  />
+                </label>
+              </div>
+
+              {/* Live Difference / Lead Time Indicator */}
+              {leadTimeDays !== null && (
+                <div
+                  className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm ${
+                    leadTimeDays < 0
+                      ? 'border-[#f2c4c2] dark:border-[#6e3030] bg-[#fdf2f2] dark:bg-[#2d1616] text-[#b92b27] dark:text-[#f27c75]'
+                      : leadTimeDays === 0
+                        ? 'border-[#f0d1aa] dark:border-[#593c18] bg-[#fef7ee] dark:bg-[#24190c] text-[#92400e] dark:text-[#fcd34d]'
+                        : 'border-[#c5e2d5] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] text-[#0f5c46] dark:text-[#4dd09a]'
+                  }`}
+                >
+                  <span className="flex items-center gap-2 font-medium min-w-0">
+                    <Clock className="w-4 h-4 shrink-0" />
+                    <span className="truncate">
+                      {leadTimeDays < 0
+                        ? t(lang, 'La date de livraison ne peut pas être antérieure à la date de réception.')
+                        : t(lang, 'Délai')}
+                    </span>
+                  </span>
+                  {leadTimeDays >= 0 && (
+                    <span className="flex items-center gap-1.5 font-bold font-mono-num shrink-0 whitespace-nowrap">
+                      <span className="hidden sm:inline font-normal opacity-75 ltr-num">
+                        {dateReception.split('-').reverse().slice(0, 2).join('/')}
+                      </span>
+                      <ArrowRight className="hidden sm:inline w-3.5 h-3.5 opacity-70" />
+                      <span className="hidden sm:inline font-normal opacity-75 ltr-num">
+                        {date.split('-').reverse().slice(0, 2).join('/')}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-lg bg-white/80 dark:bg-[#0b1712]/70 ltr-num">
+                        {formatLeadTimeLabel(leadTimeDays, lang)}
+                      </span>
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Dual Photos: Photo du tissu + Photo du modèle (compact & lightweight) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* 1. Photo du tissu */}
+              <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-[#f7f9f7] dark:bg-[#0d1310] p-3 flex items-start gap-3">
+                {photo ? (
+                  <img
+                    src={photo}
+                    alt={tf(lang, 'fabricPhoto')}
+                    className="w-16 h-16 rounded-xl object-cover border border-[#d6ddd8] dark:border-[#2a3630] shrink-0"
+                  />
+                ) : (
+                  <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-[#e7efe9] to-[#d6e4dc] dark:from-[#16261f] dark:to-[#0f1b16] border border-dashed border-[#b6c9be] dark:border-[#2f453b] flex items-center justify-center text-[#0f5c46] dark:text-[#4dd09a] shrink-0">
+                    <ImagePlus className="w-5 h-5" />
+                  </div>
+                )}
+                <div className="flex-1 min-w-0 space-y-2">
+                  <span className="block text-xs font-bold text-[#101613] dark:text-[#f1f4f2]">
+                    {tf(lang, 'fabricPhoto')}
+                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <label
+                      data-sound="capture"
+                      role="button"
+                      className="group fx-btn min-h-[32px] px-2.5 py-1 rounded-lg border border-[#cfd8d2] dark:border-[#2d3b34] bg-white dark:bg-[#161e1a] text-[11px] font-semibold hover:bg-[#ebf4f0] dark:hover:bg-[#1b2923] inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Camera className="w-3.5 h-3.5 text-[#0f5c46] dark:text-[#f0c954] fx-ico-camera" />
+                      <span>{tf(lang, 'photoBtn')}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        onChange={(e) => void handlePhotoChange(e)}
+                        className="sr-only"
+                      />
+                    </label>
+                    <label
+                      data-sound="pop"
+                      role="button"
+                      className="group fx-btn min-h-[32px] px-2.5 py-1 rounded-lg border border-[#cfd8d2] dark:border-[#2d3b34] bg-white dark:bg-[#161e1a] text-[11px] font-semibold hover:bg-[#ebf4f0] dark:hover:bg-[#1b2923] inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <ImagePlus className="w-3.5 h-3.5 text-[#0f5c46] dark:text-[#f0c954] fx-ico-doc" />
+                      <span>{tf(lang, 'galleryBtn')}</span>
+                      <input
+                        id="photo-input"
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => void handlePhotoChange(e)}
+                        className="sr-only"
+                      />
+                    </label>
+                    {photo && (
+                      <button
+                        type="button"
+                        data-sound="delete"
+                        onClick={() => setPhoto('')}
+                        aria-label={tf(lang, 'removeFabricPhotoAria')}
+                        className="fx-btn min-h-[32px] w-7 rounded-lg border border-[#f2c4c2] dark:border-[#6e3030] text-[#b92b27] dark:text-[#f27c75] hover:bg-[#fdf2f2] dark:hover:bg-[#2d1616] inline-flex items-center justify-center cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* 2. Photo du modèle + Catalogue léger + Auto-save banque + Partage */}
+              <div className="relative rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-[#f7f9f7] dark:bg-[#0d1310] p-3 flex items-start gap-3">
+                {modelPhoto ? (
+                  <img
+                    src={modelPhoto}
+                    alt={tf(lang, 'modelPhoto')}
+                    className="w-16 h-16 rounded-xl object-cover border border-[#d6ddd8] dark:border-[#2a3630] shrink-0"
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setModelBankOpen(true)}
+                    aria-label={tf(lang, 'openModelCatalogAria')}
+                    className="w-16 h-16 rounded-xl bg-gradient-to-br from-[#f6efe0] to-[#e9dec2] dark:from-[#262116] dark:to-[#1a1710] border border-dashed border-[#cbb278] dark:border-[#5b4d2e] flex items-center justify-center text-[#8c641c] dark:text-[#f0c954] shrink-0 cursor-pointer"
+                  >
+                    <Sparkles className="w-5 h-5" />
+                  </button>
+                )}
+                <div className="flex-1 min-w-0 space-y-2">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-xs font-bold text-[#101613] dark:text-[#f1f4f2] truncate">
+                      {tf(lang, 'modelPhoto')}
+                    </span>
+                    {savedModels.length > 0 && (
+                      <span className="text-[10px] font-semibold text-[#0f5c46] dark:text-[#d8b268] font-mono-num shrink-0">
+                        {tf(lang, 'bankCountShort', { count: savedModels.length })}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1">
                     <button
                       type="button"
-                      onClick={() => setPhoto('')}
-                      aria-label={t(lang, 'Retirer la photo')}
-                      className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#d9e6f0] dark:border-[#2a4a60] text-xs font-medium text-[#b42318] dark:text-[#ff9d9d] hover:bg-[#fef3f2] dark:hover:bg-[#3a1a1a] flex items-center gap-1"
+                      data-sound="pop"
+                      onClick={() => setModelBankOpen(true)}
+                      className="group fx-sheen fx-btn min-h-[32px] px-2 py-1 rounded-lg bg-[#0f5c46] hover:bg-[#127055] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      <span>{t(lang, 'Retirer la photo')}</span>
+                      <Sparkles className="relative z-10 w-3.5 h-3.5 fx-ico-coin" />
+                      <span className="relative z-10">{tf(lang, 'modelsBtn')}</span>
+                    </button>
+                    <label
+                      data-sound="capture"
+                      role="button"
+                      title={tf(lang, 'captureTitle')}
+                      className="group fx-btn min-h-[32px] px-2 py-1 rounded-lg border border-[#cfd8d2] dark:border-[#2d3b34] bg-white dark:bg-[#161e1a] text-[11px] font-semibold hover:bg-[#ebf4f0] dark:hover:bg-[#1b2923] inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Camera className="w-3.5 h-3.5 text-[#0f5c46] dark:text-[#f0c954] fx-ico-camera" />
+                      <span>{tf(lang, 'captureBtn')}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        onChange={(e) => void handleModelPhotoChange(e, 'camera')}
+                        className="sr-only"
+                      />
+                    </label>
+                    <label
+                      data-sound="pop"
+                      role="button"
+                      title={tf(lang, 'modelGalleryTitle')}
+                      className="group fx-btn min-h-[32px] w-7 rounded-lg border border-[#cfd8d2] dark:border-[#2d3b34] bg-white dark:bg-[#161e1a] text-[11px] font-semibold hover:bg-[#ebf4f0] dark:hover:bg-[#1b2923] inline-flex items-center justify-center cursor-pointer"
+                    >
+                      <ImagePlus className="w-3.5 h-3.5 text-[#0f5c46] dark:text-[#f0c954]" />
+                      <span className="sr-only">{tf(lang, 'modelGallerySr')}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => void handleModelPhotoChange(e, 'gallery')}
+                        className="sr-only"
+                      />
+                    </label>
+                    {modelPhoto && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setShareMenuOpen((prev) => !prev)}
+                          aria-label={tf(lang, 'shareModelAria')}
+                          title={tf(lang, 'shareModelTitle')}
+                          className="min-h-[32px] w-7 rounded-lg border border-[#cfd8d2] dark:border-[#2d3b34] bg-white dark:bg-[#161e1a] text-[#0f5c46] dark:text-[#d8b268] inline-flex items-center justify-center cursor-pointer"
+                        >
+                          <Share2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setModelPhoto('');
+                            setShareMenuOpen(false);
+                          }}
+                          aria-label={tf(lang, 'removeModelPhotoAria')}
+                          className="min-h-[32px] w-7 rounded-lg border border-[#f2c4c2] dark:border-[#6e3030] text-[#b92b27] dark:text-[#f27c75] hover:bg-[#fdf2f2] dark:hover:bg-[#2d1616] inline-flex items-center justify-center cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                  {modelBankNote && (
+                    <p className="text-[10px] font-semibold text-[#0f5c46] dark:text-[#4dd09a]">
+                      {modelBankNote}
+                    </p>
+                  )}
+                </div>
+
+                {shareMenuOpen && modelPhoto && (
+                  <div className="absolute z-30 end-3 top-full mt-1.5 w-48 rounded-xl border border-[#d2ddd6] dark:border-[#2b3831] bg-white dark:bg-[#131a16] shadow-xl p-1.5 space-y-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShareMenuOpen(false);
+                        void shareModelImage(
+                          modelPhoto,
+                          habit.trim() || tf(lang, 'modelDefaultLabel'),
+                          'whatsapp',
+                        );
+                      }}
+                      className="w-full px-2.5 py-2 rounded-lg text-xs font-semibold text-start flex items-center gap-2 hover:bg-[#e7f7ec] dark:hover:bg-[#10291b] text-[#15803d] dark:text-[#4ade80] cursor-pointer"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span>WhatsApp</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShareMenuOpen(false);
+                        void shareModelImage(
+                          modelPhoto,
+                          habit.trim() || tf(lang, 'modelDefaultLabel'),
+                          'facebook',
+                        );
+                      }}
+                      className="w-full px-2.5 py-2 rounded-lg text-xs font-semibold text-start flex items-center gap-2 hover:bg-[#e8f1fc] dark:hover:bg-[#13263d] text-[#1d4ed8] dark:text-[#60a5fa] cursor-pointer"
+                    >
+                      <Share2 className="w-3.5 h-3.5" />
+                      <span>Facebook</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShareMenuOpen(false);
+                        void shareModelImage(
+                          modelPhoto,
+                          habit.trim() || tf(lang, 'modelDefaultLabel'),
+                          'native',
+                        );
+                      }}
+                      className="w-full px-2.5 py-2 rounded-lg text-xs font-semibold text-start flex items-center gap-2 hover:bg-[#f4f7f5] dark:hover:bg-[#1b241f] cursor-pointer"
+                    >
+                      <Share2 className="w-3.5 h-3.5 text-[#0f5c46] dark:text-[#d8b268]" />
+                      <span>{tf(lang, 'otherNetworks')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShareMenuOpen(false);
+                        void shareModelImage(
+                          modelPhoto,
+                          habit.trim() || tf(lang, 'modelDefaultLabel'),
+                          'download',
+                        );
+                      }}
+                      className="w-full px-2.5 py-2 rounded-lg text-xs font-semibold text-start flex items-center gap-2 hover:bg-[#f4f7f5] dark:hover:bg-[#1b241f] cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>{tf(lang, 'downloadBtn')}</span>
                     </button>
                   </div>
                 )}
@@ -478,7 +987,7 @@ export function OrderFormModal({
             </div>
           </div>
 
-          <div className="border-t border-[#d9e6f0] dark:border-[#24445a] pt-4">
+          <div className="border-t border-[#e8ede9] dark:border-[#1e2722] pt-4">
             <PiecesMeasurementsEditor
               lang={lang}
               pieces={pieces}
@@ -487,39 +996,88 @@ export function OrderFormModal({
             />
           </div>
 
-          <label className="block space-y-1.5">
-            <span className="text-sm font-medium text-[#0f2d42] dark:text-[#e6f4fc]">
-              {t(lang, 'Autres mesures ou détails')}
+          {/* Autres mesures ou détails */}
+          <div className="flex items-start gap-3.5">
+            <span
+              aria-hidden="true"
+              className="w-10 h-10 mt-6 rounded-full bg-[#eaeeec] dark:bg-[#1e2622] text-[#3a4540] dark:text-[#b4c0b9] flex items-center justify-center shrink-0"
+            >
+              <FileText className="w-5 h-5" />
             </span>
-            <textarea
-              name="autres"
-              rows={2}
-              value={autres}
-              onChange={(e) => setAutres(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230] text-[#0f2d42] dark:text-[#e6f4fc] focus:outline-none focus:ring-2 focus:ring-[#0b6fa8]"
-            />
-          </label>
-
+            <label className="flex-1 min-w-0 block space-y-1.5">
+              <span className="text-xs font-bold text-[#3b4741] dark:text-[#c7d2cb]">
+                {t(lang, 'Autres mesures ou détails')}
+              </span>
+              <textarea
+                name="autres"
+                rows={2}
+                placeholder={t(lang, 'Autres mesures ou détails')}
+                value={autres}
+                onChange={(e) => setAutres(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#d6ddd8] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#f0c954]"
+              />
+            </label>
+          </div>
         </form>
 
-        <div className="flex items-center justify-end gap-3 px-5 py-3.5 border-t border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#132b3b]">
-          <button
-            type="button"
-            onClick={onClose}
-            className="min-h-[48px] px-5 py-2.5 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] text-sm font-semibold text-[#0f2d42] dark:text-[#e6f4fc] hover:bg-[#eef5fa] dark:hover:bg-[#1c394d] transition-colors whitespace-nowrap"
-          >
-            {t(lang, 'Annuler')}
-          </button>
+        {/* Bottom Action Bar: Save + Reset / Cancel (inspired by Screen 2) */}
+        <div className="flex items-center gap-2.5 sm:gap-3 px-4 sm:px-6 py-3.5 border-t border-[#e8ede9] dark:border-[#1e2722] bg-[#f4f6f4] dark:bg-[#0d1310] shrink-0">
           <button
             type="submit"
             form="order-form"
+            data-sound="success"
             disabled={saving}
-            className="flex-1 sm:flex-initial min-h-[48px] px-6 py-2.5 rounded-xl bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:hover:bg-[#5eb9ec] text-white dark:text-[#08202f] text-sm font-bold transition-colors disabled:opacity-60 whitespace-nowrap"
+            className="group fx-sheen fx-btn flex-1 min-w-0 min-h-[48px] px-4 sm:px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[#0e6b3a] to-[#0a4b29] hover:from-[#107841] hover:to-[#0c562f] dark:from-[#edd06b] dark:to-[#d3a136] text-white dark:text-[#0b1f16] text-sm sm:text-base font-bold flex items-center justify-center gap-2 transition-all disabled:opacity-60 shadow-sm cursor-pointer whitespace-nowrap"
           >
-            {t(lang, 'Enregistrer')}
+            <Save className="relative z-10 w-4 h-4 shrink-0 fx-ico-check" />
+            <span className="relative z-10 truncate sm:hidden">
+              {t(lang, 'Enregistrer')}
+            </span>
+            <span className="relative z-10 hidden sm:inline truncate">
+              {editingOrder
+                ? t(lang, 'Enregistrer')
+                : t(lang, 'Enregistrer la commande')}
+            </span>
           </button>
+
+          {editingOrder ? (
+            <button
+              type="button"
+              onClick={onClose}
+              className="shrink-0 min-h-[48px] px-4 sm:px-5 py-2.5 rounded-2xl border border-[#d2dbd5] dark:border-[#2a3630] bg-white dark:bg-[#161e1a] text-sm font-semibold text-[#101613] dark:text-[#f1f4f2] hover:bg-[#ebefec] dark:hover:bg-[#1f2924] transition-colors whitespace-nowrap cursor-pointer"
+            >
+              {t(lang, 'Annuler')}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={resetToBlank}
+              className="shrink-0 min-h-[48px] px-3.5 sm:px-5 py-2.5 rounded-2xl border border-[#d2dbd5] dark:border-[#2a3630] bg-white dark:bg-[#161e1a] text-sm font-semibold text-[#101613] dark:text-[#f1f4f2] hover:bg-[#ebefec] dark:hover:bg-[#1f2924] flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <RotateCcw className="w-4 h-4 shrink-0 text-[#5b665f] dark:text-[#a9b5ae]" />
+              <span>{t(lang, 'Réinitialiser')}</span>
+            </button>
+          )}
         </div>
       </div>
+
+      {modelBankOpen && (
+        <Suspense fallback={null}>
+          <ModelCatalogModal
+            lang={lang}
+            open={modelBankOpen}
+            habitHint={habit}
+            savedModels={savedModels}
+            onClose={() => setModelBankOpen(false)}
+            onSelectModel={(dataUrl, label) => {
+              setModelPhoto(dataUrl);
+              if (!habit.trim() && label) setHabit(label);
+            }}
+            onSaveCapturedModel={handleSaveCapturedModel}
+            onDeleteSavedModel={handleDeleteSavedModel}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

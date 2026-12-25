@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  buildGithubLatestApkUrl,
   buildInstallShareMessage,
   buildInstallUrl,
   detectInAppBrowser,
   isIOSUserAgent,
+  normalizeGithubRepoSlug,
   parseInstallIntent,
+  resolveApkDistributionInput,
+  sanitizeApkDownloadUrl,
   sanitizePrefillEmail,
 } from './installLink.ts';
 
@@ -15,11 +19,13 @@ describe('installLink helpers', () => {
       wantsInstall: true,
       wantsLogin: true,
       prefillEmail: '',
+      referralCode: '',
     });
-    assert.deepEqual(parseInstallIntent('/installer/', '?email=kofi.atelier'), {
+    assert.deepEqual(parseInstallIntent('/installer/', '?email=kofi.atelier&ref=ag-marc01'), {
       wantsInstall: true,
       wantsLogin: true,
       prefillEmail: 'kofi.atelier',
+      referralCode: 'AG-MARC01',
     });
   });
 
@@ -28,20 +34,23 @@ describe('installLink helpers', () => {
       wantsInstall: true,
       wantsLogin: true,
       prefillEmail: 'aminata@atelier.cm',
+      referralCode: '',
     });
     assert.deepEqual(parseInstallIntent('/login', ''), {
       wantsInstall: false,
       wantsLogin: true,
       prefillEmail: '',
+      referralCode: '',
     });
     assert.deepEqual(parseInstallIntent('/', ''), {
       wantsInstall: false,
       wantsLogin: false,
       prefillEmail: '',
+      referralCode: '',
     });
   });
 
-  it('builds install URLs with optional encoded email', () => {
+  it('builds install URLs with optional encoded email and referral code', () => {
     assert.equal(
       buildInstallUrl('https://tailleur.example.com///'),
       'https://tailleur.example.com/?install=1',
@@ -49,6 +58,57 @@ describe('installLink helpers', () => {
     assert.equal(
       buildInstallUrl('https://tailleur.example.com', 'chef@atelier.cm'),
       'https://tailleur.example.com/?install=1&email=chef%40atelier.cm',
+    );
+    assert.equal(
+      buildInstallUrl('https://tailleur.example.com', undefined, 'ag-marc01'),
+      'https://tailleur.example.com/?install=1&ref=AG-MARC01',
+    );
+  });
+
+  it('sanitizes APK download URLs safely including local /downloads/ paths', () => {
+    assert.equal(
+      sanitizeApkDownloadUrl('https://github.com/org/repo/releases/latest/download/cahier-du-tailleur.apk'),
+      'https://github.com/org/repo/releases/latest/download/cahier-du-tailleur.apk',
+    );
+    assert.equal(
+      sanitizeApkDownloadUrl('/downloads/cahier-du-tailleur.apk'),
+      '/downloads/cahier-du-tailleur.apk',
+    );
+    assert.equal(sanitizeApkDownloadUrl('/downloads/../etc/passwd'), '');
+    assert.equal(sanitizeApkDownloadUrl('javascript:alert(1)'), '');
+    assert.equal(sanitizeApkDownloadUrl(''), '');
+  });
+
+  it('resolves GitHub repositories and URLs into latest APK release URLs', () => {
+    assert.equal(normalizeGithubRepoSlug('belajoseph/cahier-du-tailleur'), 'belajoseph/cahier-du-tailleur');
+    assert.equal(
+      normalizeGithubRepoSlug('https://github.com/belajoseph/cahier-du-tailleur.git'),
+      'belajoseph/cahier-du-tailleur',
+    );
+    assert.equal(
+      buildGithubLatestApkUrl('https://github.com/belajoseph/cahier-du-tailleur'),
+      'https://github.com/belajoseph/cahier-du-tailleur/releases/latest/download/cahier-du-tailleur.apk',
+    );
+    assert.deepEqual(
+      resolveApkDistributionInput({ githubRepo: 'belajoseph/cahier-du-tailleur' }),
+      {
+        githubRepo: 'belajoseph/cahier-du-tailleur',
+        apkUrl: 'https://github.com/belajoseph/cahier-du-tailleur/releases/latest/download/cahier-du-tailleur.apk',
+      },
+    );
+    assert.deepEqual(
+      resolveApkDistributionInput({ apkUrl: 'https://github.com/belajoseph/cahier-du-tailleur' }),
+      {
+        githubRepo: 'belajoseph/cahier-du-tailleur',
+        apkUrl: 'https://github.com/belajoseph/cahier-du-tailleur/releases/latest/download/cahier-du-tailleur.apk',
+      },
+    );
+    assert.deepEqual(
+      resolveApkDistributionInput({ apkUrl: 'https://cdn.atelier.cm/app-v2.apk' }),
+      {
+        githubRepo: '',
+        apkUrl: 'https://cdn.atelier.cm/app-v2.apk',
+      },
     );
   });
 

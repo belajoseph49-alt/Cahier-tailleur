@@ -2,8 +2,11 @@ import React, { useState } from 'react';
 import { Check, KeyRound, ShieldCheck } from 'lucide-react';
 import { authFetch } from '../lib/firebase';
 import { PinDigitsInput } from './ManualAuthCard';
+import { ts, tsf } from '../utils/i18nScreens';
+import type { Lang } from '../utils/tailor';
 
 interface PinSettingsSectionProps {
+  lang?: Lang;
   hasPin: boolean;
   pinUpdatedAt: string | null;
   authMethod: 'firebase' | 'pin' | 'code';
@@ -13,6 +16,7 @@ interface PinSettingsSectionProps {
 }
 
 export function PinSettingsSection({
+  lang = 'fr',
   hasPin,
   pinUpdatedAt,
   authMethod,
@@ -35,15 +39,15 @@ export function PinSettingsSection({
     setSavedNotice(false);
 
     if (needsCurrentPin && !/^\d{4}$/.test(currentPin)) {
-      setError('Saisissez votre ancien code PIN à 4 chiffres.');
+      setError(ts(lang, 'pinOldReqErr'));
       return;
     }
     if (!/^\d{4}$/.test(newPin)) {
-      setError('Le nouveau code PIN doit contenir exactement 4 chiffres.');
+      setError(ts(lang, 'pin4DigitsErr'));
       return;
     }
     if (newPin !== confirmPin) {
-      setError('Les deux codes PIN ne correspondent pas.');
+      setError(ts(lang, 'pinMismatchErr'));
       return;
     }
 
@@ -61,7 +65,7 @@ export function PinSettingsSection({
         error?: string;
       };
       if (!res.ok) {
-        setError(body.error || 'Impossible d’enregistrer le code PIN.');
+        setError(body.error || ts(lang, 'pinSaveErr'));
         return;
       }
       setCurrentPin('');
@@ -69,9 +73,9 @@ export function PinSettingsSection({
       setConfirmPin('');
       setSavedNotice(true);
       onPinUpdated(body.pinUpdatedAt || new Date().toISOString());
-      onFeedback?.('Code PIN à 4 chiffres enregistré.');
+      onFeedback?.(ts(lang, 'pinSavedToast'));
     } catch {
-      setError('Erreur réseau. Vérifiez votre connexion.');
+      setError(ts(lang, 'networkError'));
     } finally {
       setSaving(false);
     }
@@ -81,29 +85,29 @@ export function PinSettingsSection({
     <form onSubmit={(e) => void handleSubmit(e)} className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <h3 className="text-base font-bold text-[#0f2d42] dark:text-[#e6f4fc] flex items-center gap-2">
-            <KeyRound className="w-4 h-4 text-[#0b6fa8] dark:text-[#7cc9f2]" />
-            <span>Code PIN manuel (4 chiffres)</span>
+          <h3 className="text-base font-display font-semibold text-[#101613] dark:text-[#f1f4f2] flex items-center gap-2">
+            <KeyRound className="w-4 h-4 text-[#8c641c] dark:text-[#d8b268]" />
+            <span>{ts(lang, 'pinTitle')}</span>
           </h3>
-          <p className="text-sm text-[#4b677d] dark:text-[#9dbdd2] leading-relaxed">
-            Connectez-vous au compte <span className="font-medium text-[#0f2d42] dark:text-[#e6f4fc]">{userEmail}</span> avec ce code à 4 chiffres.
+          <p className="text-sm text-[#5b665f] dark:text-[#a9b5ae] leading-relaxed">
+            {tsf(lang, 'pinDesc', { email: userEmail })}
           </p>
         </div>
 
         <span
           className={`text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap ${
             hasPin
-              ? 'text-[#067647] dark:text-[#6ce9a6]'
-              : 'text-[#b54708] dark:text-[#fdb022]'
+              ? 'text-[#0f5c46] dark:text-[#36c18b]'
+              : 'text-[#9e6e1d] dark:text-[#dfb55b]'
           }`}
         >
           <ShieldCheck className="w-4 h-4" />
           <span>
             {hasPin
               ? pinUpdatedAt
-                ? `Activé · ${new Date(pinUpdatedAt).toLocaleDateString('fr-FR')}`
-                : 'Activé'
-              : 'Non configuré'}
+                ? `${ts(lang, 'pinEnabled')} · ${new Date(pinUpdatedAt).toLocaleDateString()}`
+                : ts(lang, 'pinEnabled')
+              : ts(lang, 'pinNotSet')}
           </span>
         </span>
       </div>
@@ -111,7 +115,7 @@ export function PinSettingsSection({
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-[#f5c2c0] dark:border-[#7a2a2a] bg-[#fef3f2] dark:bg-[#3a1a1a] px-3.5 py-2.5 text-sm font-medium text-[#b42318] dark:text-[#ffb4ab]"
+          className="rounded-xl border border-[#f2c4c2] dark:border-[#6e3030] bg-[#fdf2f2] dark:bg-[#2d1616] px-3.5 py-2.5 text-sm font-medium text-[#b92b27] dark:text-[#f27c75]"
         >
           {error}
         </div>
@@ -120,10 +124,10 @@ export function PinSettingsSection({
       {savedNotice && (
         <div
           role="status"
-          className="rounded-xl border border-[#a9dfc2] dark:border-[#245940] bg-[#ecfdf3] dark:bg-[#113124] px-3.5 py-2.5 text-sm font-medium text-[#067647] dark:text-[#6ce9a6] flex items-center gap-2"
+          className="rounded-xl border border-[#cce3d8] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] px-3.5 py-2.5 text-sm font-medium text-[#0f5c46] dark:text-[#36c18b] flex items-center gap-2"
         >
           <Check className="w-4 h-4" />
-          <span>Code PIN enregistré. Il fonctionne immédiatement pour votre connexion manuelle.</span>
+          <span>{ts(lang, 'pinSavedBanner')}</span>
         </div>
       )}
 
@@ -135,7 +139,7 @@ export function PinSettingsSection({
               setCurrentPin(v);
               setSavedNotice(false);
             }}
-            label="Ancien code PIN"
+            label={ts(lang, 'oldPinLabel')}
             idPrefix="curr-pin"
           />
         )}
@@ -145,7 +149,7 @@ export function PinSettingsSection({
             setNewPin(v);
             setSavedNotice(false);
           }}
-          label={hasPin ? 'Nouveau code PIN (4 chiffres)' : 'Choisir un code PIN (4 chiffres)'}
+          label={hasPin ? ts(lang, 'newPinLabel') : ts(lang, 'choosePinLabel')}
           idPrefix="new-pin"
         />
         <PinDigitsInput
@@ -154,7 +158,7 @@ export function PinSettingsSection({
             setConfirmPin(v);
             setSavedNotice(false);
           }}
-          label="Confirmer le code PIN"
+          label={ts(lang, 'confirmPinLabel')}
           idPrefix="conf-pin"
         />
       </div>
@@ -163,13 +167,13 @@ export function PinSettingsSection({
         <button
           type="submit"
           disabled={saving}
-          className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:hover:bg-[#5eb9ec] text-white dark:text-[#08202f] text-sm font-semibold disabled:opacity-60 transition-colors whitespace-nowrap"
+          className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold disabled:opacity-60 transition-colors whitespace-nowrap"
         >
           {saving
-            ? 'Enregistrement...'
+            ? ts(lang, 'saving')
             : hasPin
-              ? 'Mettre à jour le code PIN'
-              : 'Activer mon code PIN'}
+              ? ts(lang, 'updatePinBtn')
+              : ts(lang, 'enablePinBtn')}
         </button>
       </div>
     </form>

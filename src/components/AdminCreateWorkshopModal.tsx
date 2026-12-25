@@ -73,7 +73,7 @@ export function AdminCreateWorkshopModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#071824]/55"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0b0f0d]/55 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="create-workshop-title"
@@ -81,20 +81,20 @@ export function AdminCreateWorkshopModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-lg rounded-2xl border border-[#d4e3ee] dark:border-[#24445a] bg-white dark:bg-[#0f2433] overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#e2ecf4] dark:border-[#1f3d52] flex items-center justify-between gap-3">
+      <div className="w-full max-w-lg rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden shadow-2xl">
+        <div className="px-5 py-4 border-b border-[#e8ede9] dark:border-[#1e2722] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#eef6fc] dark:bg-[#0b1b26] border border-[#d5e7f3] dark:border-[#24445a] flex items-center justify-center text-[#0b6fa8] dark:text-[#7cc9f2]">
+            <div className="w-9 h-9 rounded-xl bg-[#f7f1e3] dark:bg-[#262116] border border-[#e3d4b5] dark:border-[#4b3e24] flex items-center justify-center text-[#8c641c] dark:text-[#d8b268]">
               <Store className="w-4 h-4" />
             </div>
             <div>
               <h3
                 id="create-workshop-title"
-                className="text-base font-bold text-[#0f2d42] dark:text-[#e6f4fc]"
+                className="text-base font-display font-semibold text-[#101613] dark:text-[#f1f4f2]"
               >
                 Créer un nouvel atelier
               </h3>
-              <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2]">
+              <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae]">
                 Créez un compte prêt à l’emploi avec PIN et formule.
               </p>
             </div>
@@ -103,7 +103,7 @@ export function AdminCreateWorkshopModal({
             type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="w-9 h-9 rounded-lg border border-[#d4e3ee] dark:border-[#2a4a60] text-[#4b677d] dark:text-[#9dbdd2] hover:bg-[#eef5fa] dark:hover:bg-[#1a364a] flex items-center justify-center"
+            className="w-9 h-9 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] text-[#4e5953] dark:text-[#a9b5ae] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] flex items-center justify-center transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -112,7 +112,7 @@ export function AdminCreateWorkshopModal({
         <form onSubmit={(e) => void handleSubmit(e)} className="p-5 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <label className="block space-y-1 sm:col-span-2">
-              <span className="text-xs font-semibold text-[#0f2d42] dark:text-[#e6f4fc]">
+              <span className="text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae]">
                 Nom de l’atelier *
               </span>
               <input
@@ -121,12 +121,12 @@ export function AdminCreateWorkshopModal({
                 value={atelierName}
                 onChange={(e) => setAtelierName(e.target.value)}
                 placeholder="Ex. Couture La Grâce"
-                className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0b1b26] text-sm text-[#0f2d42] dark:text-[#e6f4fc]"
+                className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2]"
               />
             </label>
 
             <label className="block space-y-1 sm:col-span-2">
-              <span className="text-xs font-semibold text-[#0f2d42] dark:text-[#e6f4fc]">
+              <span className="text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae]">
                 Adresse e-mail de connexion *
               </span>
               <input
@@ -135,12 +135,12 @@ export function AdminCreateWorkshopModal({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="atelier@gmail.com"
-                className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0b1b26] text-sm text-[#0f2d42] dark:text-[#e6f4fc]"
+                className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2]"
               />
             </label>
 
             <label className="block space-y-1">
-              <span className="text-xs font-semibold text-[#0f2d42] dark:text-[#e6f4fc]">
+              <span className="text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae]">
                 Téléphone WhatsApp
               </span>
               <input
@@ -148,12 +148,12 @@ export function AdminCreateWorkshopModal({
                 value={atelierPhone}
                 onChange={(e) => setAtelierPhone(e.target.value)}
                 placeholder="+237 6XX XX XX XX"
-                className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0b1b26] text-sm font-mono-num text-[#0f2d42] dark:text-[#e6f4fc]"
+                className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-mono-num text-[#101613] dark:text-[#f1f4f2]"
               />
             </label>
 
             <label className="block space-y-1">
-              <span className="text-xs font-semibold text-[#0f2d42] dark:text-[#e6f4fc]">
+              <span className="text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae]">
                 Code PIN initial (4 chiffres)
               </span>
               <input
@@ -163,12 +163,12 @@ export function AdminCreateWorkshopModal({
                 value={pin}
                 onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                 placeholder="Optionnel"
-                className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0b1b26] text-sm font-mono-num tracking-[0.2em] text-[#0f2d42] dark:text-[#e6f4fc]"
+                className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-mono-num tracking-[0.2em] text-[#101613] dark:text-[#f1f4f2]"
               />
             </label>
 
             <label className="block space-y-1">
-              <span className="text-xs font-semibold text-[#0f2d42] dark:text-[#e6f4fc]">
+              <span className="text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae]">
                 Formule initiale
               </span>
               <select
@@ -176,23 +176,22 @@ export function AdminCreateWorkshopModal({
                 onChange={(e) =>
                   setInitialPlan(e.target.value as 'trial' | SubscriptionPlanId)
                 }
-                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0b1b26] text-sm text-[#0f2d42] dark:text-[#e6f4fc]"
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2]"
               >
-                <option value="trial">Essai gratuit (7 jours)</option>
-                <option value="1m">Abonnement 1 mois</option>
-                <option value="6m">Abonnement 6 mois</option>
-                <option value="1y">Abonnement 1 an</option>
+                <option value="trial">Essai gratuit (1 mois · 30 jours)</option>
+                <option value="1m">Abonnement 1 mois (4 900 F)</option>
+                <option value="1y">Abonnement 1 an (50 000 F)</option>
               </select>
             </label>
 
             <label className="block space-y-1">
-              <span className="text-xs font-semibold text-[#0f2d42] dark:text-[#e6f4fc]">
+              <span className="text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae]">
                 Langue
               </span>
               <select
                 value={lang}
                 onChange={(e) => setLang(e.target.value)}
-                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0b1b26] text-sm text-[#0f2d42] dark:text-[#e6f4fc]"
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2]"
               >
                 {LANGUAGE_OPTIONS.map((opt) => (
                   <option key={opt.code} value={opt.code}>
@@ -204,7 +203,7 @@ export function AdminCreateWorkshopModal({
           </div>
 
           {error && (
-            <p className="text-xs font-medium text-[#b42318] dark:text-[#ffb4ab]">
+            <p className="text-xs font-medium text-[#b92b27] dark:text-[#f27c75]">
               {error}
             </p>
           )}
@@ -213,14 +212,14 @@ export function AdminCreateWorkshopModal({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[42px] px-4 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] text-sm font-medium text-[#4b677d] dark:text-[#9dbdd2] hover:bg-[#eef5fa] dark:hover:bg-[#1a364a]"
+              className="min-h-[42px] px-4 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] text-sm font-medium text-[#4e5953] dark:text-[#a9b5ae] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] transition-colors"
             >
               Annuler
             </button>
             <button
               type="submit"
               disabled={busy}
-              className="min-h-[42px] px-5 py-2 rounded-xl bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:text-[#08202f] text-white text-sm font-semibold disabled:opacity-50"
+              className="min-h-[42px] px-5 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold disabled:opacity-50 transition-colors"
             >
               {busy ? 'Création...' : 'Créer l’atelier'}
             </button>

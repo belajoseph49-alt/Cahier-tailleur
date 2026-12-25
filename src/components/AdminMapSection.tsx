@@ -13,6 +13,7 @@ import {
   LocateFixed,
   MapPin,
   MessageCircle,
+  Phone,
   Search,
   Settings2,
 } from 'lucide-react';
@@ -235,16 +236,16 @@ export function AdminMapSection({
   return (
     <div className="space-y-5">
       {/* Header & Presets */}
-      <div className="rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#132b3b] p-5 space-y-4">
+      <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-[#0f2d42] dark:text-[#e6f4fc] flex items-center gap-2">
-              <Globe className="w-5 h-5 text-[#0b6fa8] dark:text-[#7cc9f2]" />
+            <h2 className="text-lg font-display font-semibold text-[#101613] dark:text-[#f1f4f2] flex items-center gap-2">
+              <Globe className="w-5 h-5 text-[#8c641c] dark:text-[#d8b268]" />
               <span>Carte des ateliers (Cameroun &amp; Monde)</span>
             </h2>
-            <p className="text-xs sm:text-sm text-[#4b677d] dark:text-[#9dbdd2] mt-0.5">
+            <p className="text-xs sm:text-sm text-[#5b665f] dark:text-[#a9b5ae] mt-0.5">
               Visualisez les ateliers par pays, ville, quartier et rue.{' '}
-              <strong className="text-[#0f2d42] dark:text-[#e6f4fc]">
+              <strong className="text-[#101613] dark:text-[#f1f4f2]">
                 {pinnedWorkshops.length}
               </strong>{' '}
               atelier{pinnedWorkshops.length > 1 ? 's' : ''} placé
@@ -258,7 +259,7 @@ export function AdminMapSection({
                 key={preset.id}
                 type="button"
                 onClick={() => moveCamera(preset.center.lat, preset.center.lng, preset.zoom)}
-                className="min-h-[34px] px-3 py-1 rounded-lg border border-[#c9dceb] dark:border-[#2e526b] bg-[#f8fbfd] dark:bg-[#0e2230] hover:bg-[#e6f2fa] dark:hover:bg-[#1b3a4e] text-xs font-semibold text-[#0f2d42] dark:text-[#e6f4fc] transition-colors"
+                className="min-h-[34px] px-3 py-1 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] text-xs font-semibold text-[#101613] dark:text-[#f1f4f2] transition-colors"
               >
                 {preset.label}
               </button>
@@ -269,13 +270,13 @@ export function AdminMapSection({
         {/* Filters */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div className="relative">
-            <Search className="w-4 h-4 text-[#698397] absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-[#6c7770] absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Atelier, ville, quartier, rue..."
-              className="w-full min-h-[40px] ps-9 pe-3 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-[#f8fbfd] dark:bg-[#0e2230] text-sm text-[#0f2d42] dark:text-[#e6f4fc]"
+              className="w-full min-h-[40px] ps-9 pe-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2]"
             />
           </div>
           <select
@@ -285,7 +286,7 @@ export function AdminMapSection({
               setCityFilter('all');
             }}
             aria-label="Filtrer par pays"
-            className="min-h-[40px] px-3 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-[#f8fbfd] dark:bg-[#0e2230] text-sm text-[#0f2d42] dark:text-[#e6f4fc]"
+            className="min-h-[40px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2]"
           >
             <option value="all">Tous les pays ({countries.length})</option>
             {countries.map((c) => (
@@ -298,7 +299,7 @@ export function AdminMapSection({
             value={cityFilter}
             onChange={(e) => setCityFilter(e.target.value)}
             aria-label="Filtrer par ville"
-            className="min-h-[40px] px-3 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-[#f8fbfd] dark:bg-[#0e2230] text-sm text-[#0f2d42] dark:text-[#e6f4fc]"
+            className="min-h-[40px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2]"
           >
             <option value="all">Toutes les villes ({cities.length})</option>
             {cities.map((c) => (
@@ -310,7 +311,7 @@ export function AdminMapSection({
         </div>
 
         {/* Google Map Canvas */}
-        <div className="h-[460px] sm:h-[520px] w-full rounded-xl overflow-hidden border border-[#d9e6f0] dark:border-[#24445a] bg-[#e9f2f8] dark:bg-[#0c1d29]">
+        <div className="h-[460px] sm:h-[520px] w-full rounded-xl overflow-hidden border border-[#dfe5e0] dark:border-[#232d28] bg-[#ebefec] dark:bg-[#0d1310]">
           {MAPS_API_KEY ? (
             <APIProvider apiKey={MAPS_API_KEY} language="fr" region="CM">
               <GoogleMap
@@ -332,10 +333,10 @@ export function AdminMapSection({
                     <Pin
                       background={
                         workshop.status === 'active'
-                          ? '#067647'
+                          ? '#0f5c46'
                           : workshop.status === 'suspended'
-                            ? '#b42318'
-                            : '#0b6fa8'
+                            ? '#b92b27'
+                            : '#8c641c'
                       }
                       borderColor="#ffffff"
                       glyphColor="#ffffff"
@@ -348,26 +349,28 @@ export function AdminMapSection({
                     position={selectedPin.coords}
                     onCloseClick={() => setSelectedPinId(null)}
                   >
-                    <div className="p-1.5 max-w-[260px] text-[#0f2d42] space-y-1.5">
+                    <div className="p-1.5 max-w-[260px] text-[#101613] space-y-1.5">
                       <p className="font-bold text-sm leading-tight">
                         {selectedPin.workshop.atelierName || 'Atelier sans nom'}
                       </p>
-                      <p className="text-xs text-[#4b677d] break-all">
+                      <p className="text-xs text-[#5b665f] break-all">
                         {selectedPin.workshop.email}
                       </p>
-                      <p className="text-xs text-[#355269]">
-                        📍 {formatLocationLine(selectedPin.workshop)}
+                      <p className="text-xs text-[#4e5953] flex items-start gap-1.5">
+                        <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#8c641c]" />
+                        <span>{formatLocationLine(selectedPin.workshop)}</span>
                       </p>
                       {selectedPin.workshop.atelierPhone && (
-                        <p className="text-xs font-mono">
-                          📞 {selectedPin.workshop.atelierPhone}
+                        <p className="text-xs font-mono-num flex items-center gap-1.5 text-[#101613]">
+                          <Phone className="w-3.5 h-3.5 shrink-0 text-[#8c641c]" />
+                          <span>{selectedPin.workshop.atelierPhone}</span>
                         </p>
                       )}
                       <div className="flex items-center gap-2 pt-1">
                         <button
                           type="button"
                           onClick={() => onSelectWorkshop(selectedPin.workshop.id)}
-                          className="px-2.5 py-1 rounded-md bg-[#0b6fa8] text-white text-xs font-semibold"
+                          className="px-2.5 py-1 rounded-md bg-[#0f5c46] text-white text-xs font-semibold"
                         >
                           Gérer
                         </button>
@@ -379,7 +382,7 @@ export function AdminMapSection({
                             )}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="px-2.5 py-1 rounded-md bg-[#067647] text-white text-xs font-semibold"
+                            className="px-2.5 py-1 rounded-md bg-[#0f5c46] text-white text-xs font-semibold"
                           >
                             WhatsApp
                           </a>
@@ -391,7 +394,7 @@ export function AdminMapSection({
               </GoogleMap>
             </APIProvider>
           ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center text-sm text-[#4b677d] dark:text-[#9dbdd2]">
+            <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center text-sm text-[#5b665f] dark:text-[#a9b5ae]">
               <Compass className="w-8 h-8 mb-2 opacity-60" />
               <p className="font-semibold">Carte Google Maps en attente de clé API.</p>
             </div>
@@ -402,35 +405,35 @@ export function AdminMapSection({
       {/* City & Neighborhood Breakdown + Workshop Locator List */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-5 items-start">
         {/* Breakdown by City */}
-        <div className="rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#132b3b] p-5 space-y-3">
-          <h3 className="text-sm font-bold text-[#0f2d42] dark:text-[#e6f4fc]">
+        <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 space-y-3">
+          <h3 className="text-sm font-display font-semibold text-[#101613] dark:text-[#f1f4f2]">
             Répartition par ville &amp; quartier
           </h3>
           {citySummary.length === 0 ? (
-            <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2]">
+            <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae]">
               Aucun atelier enregistré.
             </p>
           ) : (
-            <div className="divide-y divide-[#e8f0f6] dark:divide-[#1f3c50]">
+            <div className="divide-y divide-[#e8ede9] dark:divide-[#1e2722]">
               {citySummary.map((row) => (
                 <div
                   key={`${row.country}-${row.city}`}
                   className="py-2.5 flex items-start justify-between gap-2"
                 >
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-[#0f2d42] dark:text-[#e6f4fc] truncate">
+                    <p className="text-sm font-semibold text-[#101613] dark:text-[#f1f4f2] truncate">
                       {row.city}{' '}
-                      <span className="text-xs font-normal text-[#4b677d] dark:text-[#9dbdd2]">
+                      <span className="text-xs font-normal text-[#5b665f] dark:text-[#a9b5ae]">
                         ({row.country})
                       </span>
                     </p>
                     {row.neighborhoods.size > 0 && (
-                      <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2] truncate mt-0.5">
+                      <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae] truncate mt-0.5">
                         Quartiers : {Array.from(row.neighborhoods).slice(0, 4).join(', ')}
                       </p>
                     )}
                   </div>
-                  <span className="text-sm font-bold font-mono-num text-[#0b6fa8] dark:text-[#7cc9f2] shrink-0">
+                  <span className="text-sm font-bold font-mono-num text-[#8c641c] dark:text-[#d8b268] shrink-0">
                     {row.count}
                   </span>
                 </div>
@@ -440,91 +443,97 @@ export function AdminMapSection({
         </div>
 
         {/* Workshop Geolocation List */}
-        <div className="xl:col-span-2 rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#132b3b] overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-[#e5eff6] dark:border-[#1f3c50] flex items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-[#0f2d42] dark:text-[#e6f4fc]">
+        <div className="xl:col-span-2 rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-[#e8ede9] dark:border-[#1e2722] flex items-center justify-between gap-2">
+            <h3 className="text-sm font-display font-semibold text-[#101613] dark:text-[#f1f4f2]">
               Localisation détaillée des ateliers ({filteredWorkshops.length})
             </h3>
           </div>
-          <div className="divide-y divide-[#e8f0f6] dark:divide-[#1f3c50] max-h-[420px] overflow-y-auto">
-            {filteredWorkshops.map((w) => {
-              const coords = parseCoords(w);
-              const hasAddress = Boolean(
-                w.atelierCity || w.atelierNeighborhood || w.atelierStreet || w.atelierAddress,
-              );
-              return (
-                <div
-                  key={w.id}
-                  className="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-[#f7fafd] dark:hover:bg-[#173347]"
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold text-[#0f2d42] dark:text-[#e6f4fc] truncate">
-                      {w.atelierName || 'Atelier sans nom'}
-                    </p>
-                    <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2] flex items-center gap-1.5 mt-0.5">
-                      <MapPin className="w-3.5 h-3.5 shrink-0 text-[#0b6fa8] dark:text-[#7cc9f2]" />
-                      <span className="truncate">{formatLocationLine(w)}</span>
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                    {coords ? (
+          <div className="divide-y divide-[#e8ede9] dark:divide-[#1e2722] max-h-[420px] overflow-y-auto">
+            {filteredWorkshops.length === 0 ? (
+              <p className="p-6 text-center text-xs text-[#6c7770] dark:text-[#89988f]">
+                Aucun atelier enregistré pour ce filtre.
+              </p>
+            ) : (
+              filteredWorkshops.map((w) => {
+                const coords = parseCoords(w);
+                const hasAddress = Boolean(
+                  w.atelierCity || w.atelierNeighborhood || w.atelierStreet || w.atelierAddress,
+                );
+                return (
+                  <div
+                    key={w.id}
+                    className="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-[#f4f6f4] dark:hover:bg-[#19211d] transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-[#101613] dark:text-[#f1f4f2] truncate">
+                        {w.atelierName || 'Atelier sans nom'}
+                      </p>
+                      <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae] flex items-center gap-1.5 mt-0.5">
+                        <MapPin className="w-3.5 h-3.5 shrink-0 text-[#8c641c] dark:text-[#d8b268]" />
+                        <span className="truncate">{formatLocationLine(w)}</span>
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                      {coords ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedPinId(w.id);
+                            moveCamera(coords.lat, coords.lng, 14);
+                          }}
+                          className="min-h-[34px] px-3 py-1 rounded-lg border border-[#e3d4b5] dark:border-[#4b3e24] bg-[#f7f1e3] dark:bg-[#262116] text-xs font-semibold text-[#8c641c] dark:text-[#d8b268] flex items-center gap-1.5"
+                        >
+                          <LocateFixed className="w-3.5 h-3.5" />
+                          <span>Voir sur carte</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={geocodingId === w.id || !hasAddress}
+                          onClick={() => void handleGeocodeWorkshop(w)}
+                          title={
+                            hasAddress
+                              ? 'Calculer la position GPS depuis l’adresse'
+                              : 'Ajoutez d’abord la ville ou le quartier dans Gérer'
+                          }
+                          className="min-h-[34px] px-3 py-1 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] text-xs font-semibold text-[#101613] dark:text-[#f1f4f2] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] disabled:opacity-45 flex items-center gap-1.5 transition-colors"
+                        >
+                          <MapPin className="w-3.5 h-3.5" />
+                          <span>
+                            {geocodingId === w.id ? 'Recherche...' : 'Placer sur carte'}
+                          </span>
+                        </button>
+                      )}
+
+                      {w.atelierPhone && (
+                        <a
+                          href={buildWhatsAppLink(
+                            w.atelierPhone,
+                            `Bonjour ${w.atelierName || ''}, message de l’administration Cahier du tailleur.`,
+                          )}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="min-h-[34px] px-2.5 py-1 rounded-lg border border-[#b9decb] dark:border-[#1f4f3c] text-xs font-semibold text-[#0f5c46] dark:text-[#36c18b] flex items-center gap-1"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" />
+                          <span>WA</span>
+                        </a>
+                      )}
+
                       <button
                         type="button"
-                        onClick={() => {
-                          setSelectedPinId(w.id);
-                          moveCamera(coords.lat, coords.lng, 14);
-                        }}
-                        className="min-h-[34px] px-3 py-1 rounded-lg border border-[#0b6fa8]/40 dark:border-[#7cc9f2]/40 bg-[#eef7fd] dark:bg-[#163448] text-xs font-semibold text-[#0b6fa8] dark:text-[#7cc9f2] flex items-center gap-1.5"
+                        onClick={() => onSelectWorkshop(w.id)}
+                        className="min-h-[34px] px-2.5 py-1 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] flex items-center gap-1 transition-colors"
                       >
-                        <LocateFixed className="w-3.5 h-3.5" />
-                        <span>Voir sur carte</span>
+                        <Settings2 className="w-3.5 h-3.5" />
+                        <span>Éditer</span>
                       </button>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={geocodingId === w.id || !hasAddress}
-                        onClick={() => void handleGeocodeWorkshop(w)}
-                        title={
-                          hasAddress
-                            ? 'Calculer la position GPS depuis l’adresse'
-                            : 'Ajoutez d’abord la ville ou le quartier dans Gérer'
-                        }
-                        className="min-h-[34px] px-3 py-1 rounded-lg border border-[#c9dceb] dark:border-[#2e526b] text-xs font-semibold text-[#0f2d42] dark:text-[#e6f4fc] hover:bg-[#eef5fa] dark:hover:bg-[#1b3a4e] disabled:opacity-45 flex items-center gap-1.5"
-                      >
-                        <MapPin className="w-3.5 h-3.5" />
-                        <span>
-                          {geocodingId === w.id ? 'Recherche...' : 'Placer sur carte'}
-                        </span>
-                      </button>
-                    )}
-
-                    {w.atelierPhone && (
-                      <a
-                        href={buildWhatsAppLink(
-                          w.atelierPhone,
-                          `Bonjour ${w.atelierName || ''}, message de l’administration Cahier du tailleur.`,
-                        )}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="min-h-[34px] px-2.5 py-1 rounded-lg border border-[#b7e4c7] dark:border-[#245940] text-xs font-semibold text-[#067647] dark:text-[#6ce9a6] flex items-center gap-1"
-                      >
-                        <MessageCircle className="w-3.5 h-3.5" />
-                        <span>WA</span>
-                      </a>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => onSelectWorkshop(w.id)}
-                      className="min-h-[34px] px-2.5 py-1 rounded-lg border border-[#c9dceb] dark:border-[#2e526b] text-xs font-semibold text-[#4b677d] dark:text-[#9dbdd2] hover:bg-[#eef5fa] dark:hover:bg-[#1b3a4e] flex items-center gap-1"
-                    >
-                      <Settings2 className="w-3.5 h-3.5" />
-                      <span>Éditer</span>
-                    </button>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
         </div>
       </div>

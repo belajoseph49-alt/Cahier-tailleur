@@ -97,7 +97,7 @@ function statusLabel(w: AdminWorkshop): { text: string; tone: string } {
   if (w.status === 'suspended') {
     return {
       text: 'Suspendu',
-      tone: 'text-[#b42318] dark:text-[#ffb4ab]',
+      tone: 'text-[#b92b27] dark:text-[#f27c75]',
     };
   }
   if (w.status === 'active') {
@@ -106,18 +106,18 @@ function statusLabel(w: AdminWorkshop): { text: string; tone: string } {
       : 'Actif';
     return {
       text: `Actif · ${planLabel} (${w.daysLeft} j)`,
-      tone: 'text-[#067647] dark:text-[#6ce9a6]',
+      tone: 'text-[#0f5c46] dark:text-[#36c18b]',
     };
   }
   if (w.status === 'trial') {
     return {
       text: `Essai gratuit (${w.daysLeft} j restants)`,
-      tone: 'text-[#0b6fa8] dark:text-[#7cc9f2]',
+      tone: 'text-[#8c641c] dark:text-[#d8b268]',
     };
   }
   return {
     text: 'Expiré',
-    tone: 'text-[#b54708] dark:text-[#fdb022]',
+    tone: 'text-[#9e6e1d] dark:text-[#dfb55b]',
   };
 }
 
@@ -247,7 +247,7 @@ export function AdminWorkshopDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#071824]/55"
+      className="fixed inset-0 z-50 flex justify-end bg-[#0b0f0d]/55 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="drawer-workshop-title"
@@ -255,33 +255,33 @@ export function AdminWorkshopDrawer({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-xl h-full bg-white dark:bg-[#0f2433] border-l border-[#d4e3ee] dark:border-[#24445a] flex flex-col overflow-hidden">
+      <div className="w-full max-w-xl h-full bg-white dark:bg-[#131916] border-l border-[#dfe5e0] dark:border-[#232d28] flex flex-col overflow-hidden shadow-2xl">
         {/* Drawer Header */}
-        <div className="px-5 py-4 border-b border-[#e2ecf4] dark:border-[#1f3d52] flex items-start justify-between gap-3 shrink-0">
+        <div className="px-5 py-4 border-b border-[#e8ede9] dark:border-[#1e2722] flex items-start justify-between gap-3 shrink-0">
           <div className="min-w-0">
             <h3
               id="drawer-workshop-title"
-              className="text-lg font-bold text-[#0f2d42] dark:text-[#e6f4fc] truncate"
+              className="text-lg font-display font-semibold text-[#101613] dark:text-[#f1f4f2] truncate"
             >
               {workshop.atelierName || 'Atelier sans nom'}
             </h3>
-            <p className="text-xs sm:text-sm text-[#4b677d] dark:text-[#9dbdd2] break-all">
+            <p className="text-xs sm:text-sm text-[#5b665f] dark:text-[#a9b5ae] break-all">
               {workshop.email}
             </p>
             <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
               <span className={`font-semibold ${st.tone}`}>{st.text}</span>
               {workshop.subscriptionExpiresAt && (
-                <span className="text-[#698397] dark:text-[#89aec6] font-mono-num">
+                <span className="text-[#6c7770] dark:text-[#89988f] font-mono-num">
                   Fin : {formatDateFr(workshop.subscriptionExpiresAt)}
                 </span>
               )}
               {isLocked && (
-                <span className="font-semibold text-[#b42318] dark:text-[#ffb4ab]">
+                <span className="font-semibold text-[#b92b27] dark:text-[#f27c75]">
                   PIN bloqué
                 </span>
               )}
               {workshop.recruitedByAgentName && (
-                <span className="text-[#0b6fa8] dark:text-[#7cc9f2] font-medium">
+                <span className="text-[#8c641c] dark:text-[#d8b268] font-medium">
                   Agent : {workshop.recruitedByAgentName} ({workshop.recruitedByAgentCode})
                 </span>
               )}
@@ -290,7 +290,7 @@ export function AdminWorkshopDrawer({
               workshop.atelierCity ||
               workshop.atelierCountry ||
               workshop.atelierStreet) && (
-              <p className="mt-1 text-xs text-[#5e7a8f] dark:text-[#8db2c9]">
+              <p className="mt-1 text-xs text-[#6c7770] dark:text-[#89988f]">
                 {[
                   workshop.atelierStreet,
                   workshop.atelierNeighborhood,
@@ -310,7 +310,7 @@ export function AdminWorkshopDrawer({
                 rel="noopener noreferrer"
                 aria-label="Contacter sur WhatsApp"
                 title="Contacter sur WhatsApp"
-                className="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#c9dceb] dark:border-[#2e526b] text-[#067647] dark:text-[#6ce9a6] hover:bg-[#ecfdf3] dark:hover:bg-[#133528] text-xs font-semibold flex items-center gap-1.5"
+                className="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] text-[#0f5c46] dark:text-[#36c18b] hover:bg-[#ebf4f0] dark:hover:bg-[#10241c] text-xs font-semibold flex items-center gap-1.5 transition-colors"
               >
                 <MessageCircle className="w-4 h-4" />
                 <span className="hidden sm:inline">WhatsApp</span>
@@ -320,7 +320,7 @@ export function AdminWorkshopDrawer({
               type="button"
               onClick={onClose}
               aria-label="Fermer le panneau"
-              className="w-9 h-9 rounded-lg border border-[#d4e3ee] dark:border-[#2a4a60] text-[#4b677d] dark:text-[#9dbdd2] hover:bg-[#eef5fa] dark:hover:bg-[#1a364a] flex items-center justify-center"
+              className="w-9 h-9 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] text-[#4e5953] dark:text-[#a9b5ae] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] flex items-center justify-center transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
@@ -328,28 +328,28 @@ export function AdminWorkshopDrawer({
         </div>
 
         {/* Summary Strip */}
-        <div className="grid grid-cols-3 divide-x divide-[#e2ecf4] dark:divide-[#1f3d52] border-b border-[#e2ecf4] dark:border-[#1f3d52] bg-[#f7fafd] dark:bg-[#0b1b26] shrink-0">
+        <div className="grid grid-cols-3 divide-x divide-[#e8ede9] dark:divide-[#1e2722] border-b border-[#e8ede9] dark:border-[#1e2722] bg-[#f4f6f4] dark:bg-[#0d1310] shrink-0">
           <div className="px-4 py-3">
-            <p className="text-[11px] font-medium text-[#5e7a8f] dark:text-[#8db2c9]">
+            <p className="text-[11px] uppercase tracking-wider font-medium text-[#6c7770] dark:text-[#89988f]">
               Commandes
             </p>
-            <p className="text-base font-bold font-mono-num text-[#0f2d42] dark:text-[#e6f4fc]">
+            <p className="text-base font-semibold font-mono-num text-[#101613] dark:text-[#f1f4f2]">
               {workshop.ordersCount}
             </p>
           </div>
           <div className="px-4 py-3">
-            <p className="text-[11px] font-medium text-[#5e7a8f] dark:text-[#8db2c9]">
+            <p className="text-[11px] uppercase tracking-wider font-medium text-[#6c7770] dark:text-[#89988f]">
               Employés
             </p>
-            <p className="text-base font-bold font-mono-num text-[#0f2d42] dark:text-[#e6f4fc]">
+            <p className="text-base font-semibold font-mono-num text-[#101613] dark:text-[#f1f4f2]">
               {workshop.employeesCount ?? 0}
             </p>
           </div>
           <div className="px-4 py-3">
-            <p className="text-[11px] font-medium text-[#5e7a8f] dark:text-[#8db2c9]">
+            <p className="text-[11px] uppercase tracking-wider font-medium text-[#6c7770] dark:text-[#89988f]">
               Encaissé atelier
             </p>
-            <p className="text-sm sm:text-base font-bold font-mono-num text-[#0f2d42] dark:text-[#e6f4fc] truncate">
+            <p className="text-sm sm:text-base font-semibold font-mono-num text-[#101613] dark:text-[#f1f4f2] truncate">
               {formatMoney(workshop.totalPaid)}
             </p>
           </div>
@@ -360,9 +360,9 @@ export function AdminWorkshopDrawer({
           {/* 1. Subscription & Status */}
           <section className="space-y-3">
             <div className="flex items-center gap-2">
-              <CalendarPlus className="w-4 h-4 text-[#0b6fa8] dark:text-[#7cc9f2]" />
-              <h4 className="text-sm font-bold text-[#0f2d42] dark:text-[#e6f4fc]">
-                Abonnement & statut
+              <CalendarPlus className="w-4 h-4 text-[#8c641c] dark:text-[#d8b268]" />
+              <h4 className="text-sm font-display font-semibold text-[#101613] dark:text-[#f1f4f2]">
+                Abonnement &amp; statut
               </h4>
             </div>
 
@@ -371,7 +371,7 @@ export function AdminWorkshopDrawer({
                 type="button"
                 disabled={busy}
                 onClick={() => void onExtendSubscription(workshop.id, '1m')}
-                className="min-h-[40px] px-3 py-2 rounded-xl bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:text-[#08202f] text-white text-xs font-semibold disabled:opacity-50"
+                className="min-h-[40px] px-3 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs font-semibold disabled:opacity-50 transition-colors"
               >
                 +1 mois
               </button>
@@ -379,7 +379,7 @@ export function AdminWorkshopDrawer({
                 type="button"
                 disabled={busy}
                 onClick={() => void onExtendSubscription(workshop.id, '6m')}
-                className="min-h-[40px] px-3 py-2 rounded-xl bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:text-[#08202f] text-white text-xs font-semibold disabled:opacity-50"
+                className="min-h-[40px] px-3 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs font-semibold disabled:opacity-50 transition-colors"
               >
                 +6 mois
               </button>
@@ -387,7 +387,7 @@ export function AdminWorkshopDrawer({
                 type="button"
                 disabled={busy}
                 onClick={() => void onExtendSubscription(workshop.id, '1y')}
-                className="min-h-[40px] px-3 py-2 rounded-xl bg-[#067647] hover:bg-[#05603a] text-white text-xs font-semibold disabled:opacity-50"
+                className="min-h-[40px] px-3 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] text-white text-xs font-semibold disabled:opacity-50 transition-colors"
               >
                 +1 an
               </button>
@@ -395,7 +395,7 @@ export function AdminWorkshopDrawer({
                 type="button"
                 disabled={busy}
                 onClick={() => void onExtendSubscription(workshop.id, 'trial_reset')}
-                className="min-h-[40px] px-3 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] text-xs font-semibold text-[#0f2d42] dark:text-[#e6f4fc] hover:bg-[#eef5fa] dark:hover:bg-[#1a364a] disabled:opacity-50"
+                className="min-h-[40px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] text-xs font-semibold text-[#101613] dark:text-[#f1f4f2] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] disabled:opacity-50 transition-colors"
               >
                 Essai 7 j
               </button>
@@ -406,7 +406,7 @@ export function AdminWorkshopDrawer({
               onSubmit={(e) => void handleApplyCustomDays(e)}
               className="flex flex-wrap items-center gap-2 pt-1"
             >
-              <label className="text-xs font-medium text-[#4b677d] dark:text-[#9dbdd2]">
+              <label className="text-xs font-medium text-[#5b665f] dark:text-[#a9b5ae]">
                 Durée personnalisée :
               </label>
               <input
@@ -416,31 +416,31 @@ export function AdminWorkshopDrawer({
                 value={customDays}
                 onChange={(e) => setCustomDays(e.target.value)}
                 aria-label="Nombre de jours à ajouter"
-                className="w-24 min-h-[38px] px-3 py-1.5 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0b1b26] text-sm font-mono-num text-[#0f2d42] dark:text-[#e6f4fc]"
+                className="w-24 min-h-[38px] px-3 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-mono-num text-[#101613] dark:text-[#f1f4f2]"
               />
-              <span className="text-xs text-[#4b677d] dark:text-[#9dbdd2]">jours</span>
+              <span className="text-xs text-[#5b665f] dark:text-[#a9b5ae]">jours</span>
               <button
                 type="submit"
                 disabled={busy}
-                className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#0b6fa8] dark:border-[#7cc9f2] text-xs font-semibold text-[#0b6fa8] dark:text-[#7cc9f2] hover:bg-[#eef7fd] dark:hover:bg-[#19384d] disabled:opacity-50"
+                className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#e3d4b5] dark:border-[#4b3e24] bg-[#f7f1e3] dark:bg-[#262116] text-xs font-semibold text-[#8c641c] dark:text-[#d8b268] hover:bg-[#f3ebda] dark:hover:bg-[#362d1b] disabled:opacity-50 transition-colors"
               >
                 Ajouter
               </button>
               {customDaysError && (
-                <p className="w-full text-xs text-[#b42318] dark:text-[#ffb4ab]">
+                <p className="w-full text-xs text-[#b92b27] dark:text-[#f27c75]">
                   {customDaysError}
                 </p>
               )}
             </form>
 
             {/* Expire & Suspend row */}
-            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#ebf2f7] dark:border-[#1c384b]">
+            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#e8ede9] dark:border-[#1e2722]">
               {!confirmExpire ? (
                 <button
                   type="button"
                   disabled={busy}
                   onClick={() => setConfirmExpire(true)}
-                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#f5c79e] dark:border-[#634321] text-xs font-semibold text-[#b54708] dark:text-[#fdb022] hover:bg-[#fff8f0] dark:hover:bg-[#2f2011] disabled:opacity-50"
+                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#e3d4b5] dark:border-[#5f4920] text-xs font-semibold text-[#9e6e1d] dark:text-[#dfb55b] hover:bg-[#fbf6ea] dark:hover:bg-[#241f14] disabled:opacity-50 transition-colors"
                 >
                   Expirer immédiatement
                 </button>
@@ -453,14 +453,14 @@ export function AdminWorkshopDrawer({
                       await onExtendSubscription(workshop.id, 'expire');
                       setConfirmExpire(false);
                     }}
-                    className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#b54708] text-white text-xs font-semibold"
+                    className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#9e6e1d] text-white text-xs font-semibold"
                   >
                     Confirmer expiration
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmExpire(false)}
-                    className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] text-xs text-[#4b677d] dark:text-[#9dbdd2]"
+                    className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] text-xs text-[#4e5953] dark:text-[#a9b5ae]"
                   >
                     Annuler
                   </button>
@@ -472,7 +472,7 @@ export function AdminWorkshopDrawer({
                   type="button"
                   disabled={busy}
                   onClick={() => void onSetSuspended(workshop.id, false)}
-                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#067647] hover:bg-[#05603a] text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
+                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50 transition-colors"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>Réactiver l’atelier</span>
@@ -482,7 +482,7 @@ export function AdminWorkshopDrawer({
                   type="button"
                   disabled={busy}
                   onClick={() => setShowSuspendBox((v) => !v)}
-                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#f3c2be] dark:border-[#6b2824] text-xs font-semibold text-[#b42318] dark:text-[#ffb4ab] hover:bg-[#fef3f2] dark:hover:bg-[#3a1a1a] flex items-center gap-1.5 disabled:opacity-50"
+                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#f2c4c2] dark:border-[#6e3030] text-xs font-semibold text-[#b92b27] dark:text-[#f27c75] hover:bg-[#fdf2f2] dark:hover:bg-[#2d1616] flex items-center gap-1.5 disabled:opacity-50 transition-colors"
                 >
                   <Ban className="w-3.5 h-3.5" />
                   <span>Suspendre l’accès</span>
@@ -491,15 +491,15 @@ export function AdminWorkshopDrawer({
             </div>
 
             {workshop.status === 'suspended' && workshop.suspendedReason && (
-              <p className="text-xs text-[#b42318] dark:text-[#ffb4ab] bg-[#fef3f2] dark:bg-[#331818] border border-[#f5c2be] dark:border-[#5e2623] rounded-xl px-3 py-2">
+              <p className="text-xs text-[#b92b27] dark:text-[#f27c75] bg-[#fdf2f2] dark:bg-[#2d1616] border border-[#f2c4c2] dark:border-[#6e3030] rounded-xl px-3 py-2">
                 Motif actuel : {workshop.suspendedReason}
               </p>
             )}
 
             {showSuspendBox && workshop.status !== 'suspended' && (
-              <div className="rounded-xl border border-[#f3c2be] dark:border-[#6b2824] bg-[#fff8f8] dark:bg-[#2a1516] p-3.5 space-y-2.5">
+              <div className="rounded-xl border border-[#f2c4c2] dark:border-[#6e3030] bg-[#fdf2f2] dark:bg-[#2d1616] p-3.5 space-y-2.5">
                 <label className="block space-y-1">
-                  <span className="text-xs font-semibold text-[#912018] dark:text-[#ffb4ab]">
+                  <span className="text-xs font-semibold text-[#96211e] dark:text-[#f27c75]">
                     Motif de suspension (optionnel)
                   </span>
                   <input
@@ -507,7 +507,7 @@ export function AdminWorkshopDrawer({
                     value={suspendReason}
                     onChange={(e) => setSuspendReason(e.target.value)}
                     placeholder="Ex. Abonnement impayé ou compte en doublon"
-                    className="w-full min-h-[38px] px-3 py-1.5 rounded-lg border border-[#e5b4b0] dark:border-[#6b2824] bg-white dark:bg-[#1a0d0e] text-xs text-[#0f2d42] dark:text-[#e6f4fc]"
+                    className="w-full min-h-[38px] px-3 py-1.5 rounded-lg border border-[#e7b1ad] dark:border-[#6e3030] bg-white dark:bg-[#241212] text-xs text-[#101613] dark:text-[#f1f4f2]"
                   />
                 </label>
                 <div className="flex items-center gap-2">
@@ -518,14 +518,14 @@ export function AdminWorkshopDrawer({
                       await onSetSuspended(workshop.id, true, suspendReason);
                       setShowSuspendBox(false);
                     }}
-                    className="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-[#b42318] hover:bg-[#912018] text-white text-xs font-semibold"
+                    className="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-[#b92b27] hover:bg-[#96211e] text-white text-xs font-semibold"
                   >
                     Confirmer la suspension
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowSuspendBox(false)}
-                    className="min-h-[36px] px-3 py-1.5 rounded-lg border border-[#c9dceb] dark:border-[#2e526b] text-xs text-[#4b677d] dark:text-[#9dbdd2]"
+                    className="min-h-[36px] px-3 py-1.5 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs text-[#4e5953] dark:text-[#a9b5ae]"
                   >
                     Annuler
                   </button>
@@ -535,15 +535,15 @@ export function AdminWorkshopDrawer({
           </section>
 
           {/* 2. Access & Troubleshooting */}
-          <section className="space-y-3 pt-4 border-t border-[#e2ecf4] dark:border-[#1f3d52]">
+          <section className="space-y-3 pt-4 border-t border-[#e8ede9] dark:border-[#1e2722]">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <KeyRound className="w-4 h-4 text-[#0b6fa8] dark:text-[#7cc9f2]" />
-                <h4 className="text-sm font-bold text-[#0f2d42] dark:text-[#e6f4fc]">
-                  Accès & dépannage rapide
+                <KeyRound className="w-4 h-4 text-[#8c641c] dark:text-[#d8b268]" />
+                <h4 className="text-sm font-display font-semibold text-[#101613] dark:text-[#f1f4f2]">
+                  Accès &amp; dépannage rapide
                 </h4>
               </div>
-              <span className="text-xs font-medium text-[#4b677d] dark:text-[#9dbdd2]">
+              <span className="text-xs font-medium text-[#5b665f] dark:text-[#a9b5ae]">
                 {workshop.hasPin ? 'PIN 4 chiffres actif' : 'Aucun PIN défini'}
               </span>
             </div>
@@ -551,9 +551,9 @@ export function AdminWorkshopDrawer({
             {/* Set 4-digit PIN directly */}
             <form
               onSubmit={(e) => void handleSavePin(e)}
-              className="rounded-xl border border-[#dce8f1] dark:border-[#24445a] bg-[#f7fafd] dark:bg-[#0b1b26] p-3.5 space-y-2.5"
+              className="rounded-xl border border-[#e8ede9] dark:border-[#1e2722] bg-[#f4f6f4] dark:bg-[#0d1310] p-3.5 space-y-2.5"
             >
-              <p className="text-xs font-semibold text-[#0f2d42] dark:text-[#e6f4fc]">
+              <p className="text-xs font-semibold text-[#101613] dark:text-[#f1f4f2]">
                 Définir ou remplacer le PIN 4 chiffres du tailleur
               </p>
               <div className="flex flex-wrap items-center gap-2">
@@ -565,18 +565,18 @@ export function AdminWorkshopDrawer({
                   onChange={(e) => setPinInput(e.target.value.replace(/\D/g, '').slice(0, 4))}
                   placeholder="Ex. 2580"
                   aria-label="Nouveau code PIN à 4 chiffres"
-                  className="w-32 min-h-[40px] px-3 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#132b3b] text-sm font-mono-num tracking-[0.25em] text-[#0f2d42] dark:text-[#e6f4fc]"
+                  className="w-32 min-h-[40px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm font-mono-num tracking-[0.25em] text-[#101613] dark:text-[#f1f4f2]"
                 />
                 <button
                   type="submit"
                   disabled={busy || pinInput.length !== 4}
-                  className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:text-[#08202f] text-white text-xs font-semibold disabled:opacity-50"
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs font-semibold disabled:opacity-50 transition-colors"
                 >
                   Enregistrer le PIN
                 </button>
               </div>
               {pinError && (
-                <p className="text-xs text-[#b42318] dark:text-[#ffb4ab]">{pinError}</p>
+                <p className="text-xs text-[#b92b27] dark:text-[#f27c75]">{pinError}</p>
               )}
             </form>
 
@@ -586,7 +586,7 @@ export function AdminWorkshopDrawer({
                 type="button"
                 disabled={busy}
                 onClick={() => void onGenerateCode(workshop.email, 'login')}
-                className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#0b6fa8] dark:border-[#7cc9f2] text-xs font-semibold text-[#0b6fa8] dark:text-[#7cc9f2] hover:bg-[#eef7fd] dark:hover:bg-[#19384d] flex items-center gap-1.5 disabled:opacity-50"
+                className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#e3d4b5] dark:border-[#4b3e24] bg-[#f7f1e3] dark:bg-[#262116] text-xs font-semibold text-[#8c641c] dark:text-[#d8b268] hover:bg-[#f3ebda] dark:hover:bg-[#362d1b] flex items-center gap-1.5 disabled:opacity-50 transition-colors"
               >
                 <KeyRound className="w-3.5 h-3.5" />
                 <span>Générer code 6 chiffres</span>
@@ -596,7 +596,7 @@ export function AdminWorkshopDrawer({
                 type="button"
                 disabled={busy}
                 onClick={() => void onUnlockAccount(workshop.id, false)}
-                className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] text-xs font-semibold text-[#0f2d42] dark:text-[#e6f4fc] hover:bg-[#eef5fa] dark:hover:bg-[#1a364a] flex items-center gap-1.5 disabled:opacity-50"
+                className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] text-xs font-semibold text-[#101613] dark:text-[#f1f4f2] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] flex items-center gap-1.5 disabled:opacity-50 transition-colors"
               >
                 <Unlock className="w-3.5 h-3.5" />
                 <span>Débloquer le PIN</span>
@@ -606,7 +606,7 @@ export function AdminWorkshopDrawer({
                 type="button"
                 disabled={busy}
                 onClick={() => void onUnlockAccount(workshop.id, true)}
-                className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] text-xs font-semibold text-[#0f2d42] dark:text-[#e6f4fc] hover:bg-[#eef5fa] dark:hover:bg-[#1a364a] flex items-center gap-1.5 disabled:opacity-50"
+                className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] text-xs font-semibold text-[#101613] dark:text-[#f1f4f2] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] flex items-center gap-1.5 disabled:opacity-50 transition-colors"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Déconnecter appareils</span>
@@ -618,7 +618,7 @@ export function AdminWorkshopDrawer({
                     type="button"
                     disabled={busy}
                     onClick={() => setConfirmClearPin(true)}
-                    className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#f3c2be] dark:border-[#6b2824] text-xs font-semibold text-[#b42318] dark:text-[#ffb4ab] hover:bg-[#fef3f2] dark:hover:bg-[#3a1a1a] disabled:opacity-50"
+                    className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#f2c4c2] dark:border-[#6e3030] text-xs font-semibold text-[#b92b27] dark:text-[#f27c75] hover:bg-[#fdf2f2] dark:hover:bg-[#2d1616] disabled:opacity-50 transition-colors"
                   >
                     Effacer le PIN
                   </button>
@@ -631,14 +631,14 @@ export function AdminWorkshopDrawer({
                         await onClearPin(workshop.id);
                         setConfirmClearPin(false);
                       }}
-                      className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#b42318] text-white text-xs font-semibold"
+                      className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#b92b27] text-white text-xs font-semibold"
                     >
                       Confirmer suppression PIN
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmClearPin(false)}
-                      className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] text-xs text-[#4b677d] dark:text-[#9dbdd2]"
+                      className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] text-xs text-[#4e5953] dark:text-[#a9b5ae]"
                     >
                       Annuler
                     </button>
@@ -649,14 +649,14 @@ export function AdminWorkshopDrawer({
           </section>
 
           {/* 3. Edit Workshop Info */}
-          <section className="space-y-3 pt-4 border-t border-[#e2ecf4] dark:border-[#1f3d52]">
-            <h4 className="text-sm font-bold text-[#0f2d42] dark:text-[#e6f4fc]">
+          <section className="space-y-3 pt-4 border-t border-[#e8ede9] dark:border-[#1e2722]">
+            <h4 className="text-sm font-display font-semibold text-[#101613] dark:text-[#f1f4f2]">
               Informations de l’atelier
             </h4>
             <form onSubmit={(e) => void handleSaveProfile(e)} className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="block space-y-1 sm:col-span-2">
-                  <span className="text-xs font-semibold text-[#4b677d] dark:text-[#9dbdd2]">
+                  <span className="text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae]">
                     Nom de l’atelier
                   </span>
                   <input
@@ -664,12 +664,12 @@ export function AdminWorkshopDrawer({
                     value={nameDraft}
                     onChange={(e) => setNameDraft(e.target.value)}
                     placeholder="Ex. Couture La Grâce"
-                    className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0b1b26] text-sm text-[#0f2d42] dark:text-[#e6f4fc]"
+                    className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2]"
                   />
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="text-xs font-semibold text-[#4b677d] dark:text-[#9dbdd2]">
+                  <span className="text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae]">
                     Téléphone
                   </span>
                   <input
@@ -677,18 +677,18 @@ export function AdminWorkshopDrawer({
                     value={phoneDraft}
                     onChange={(e) => setPhoneDraft(e.target.value)}
                     placeholder={formatPhoneDisplay(workshop.atelierPhone) || '+237 6XX XX XX XX'}
-                    className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0b1b26] text-sm font-mono-num text-[#0f2d42] dark:text-[#e6f4fc]"
+                    className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-mono-num text-[#101613] dark:text-[#f1f4f2]"
                   />
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="text-xs font-semibold text-[#4b677d] dark:text-[#9dbdd2]">
+                  <span className="text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae]">
                     Langue
                   </span>
                   <select
                     value={langDraft}
                     onChange={(e) => setLangDraft(e.target.value)}
-                    className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0b1b26] text-sm text-[#0f2d42] dark:text-[#e6f4fc]"
+                    className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2]"
                   >
                     {LANGUAGE_OPTIONS.map((opt) => (
                       <option key={opt.code} value={opt.code}>
@@ -699,7 +699,7 @@ export function AdminWorkshopDrawer({
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="text-xs font-semibold text-[#4b677d] dark:text-[#9dbdd2]">
+                  <span className="text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae]">
                     Pays
                   </span>
                   <input
@@ -707,12 +707,12 @@ export function AdminWorkshopDrawer({
                     value={countryDraft}
                     onChange={(e) => setCountryDraft(e.target.value)}
                     placeholder="Ex. Cameroun"
-                    className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0b1b26] text-sm text-[#0f2d42] dark:text-[#e6f4fc]"
+                    className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2]"
                   />
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="text-xs font-semibold text-[#4b677d] dark:text-[#9dbdd2]">
+                  <span className="text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae]">
                     Ville
                   </span>
                   <input
@@ -720,12 +720,12 @@ export function AdminWorkshopDrawer({
                     value={cityDraft}
                     onChange={(e) => setCityDraft(e.target.value)}
                     placeholder="Ex. Douala, Yaoundé..."
-                    className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0b1b26] text-sm text-[#0f2d42] dark:text-[#e6f4fc]"
+                    className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2]"
                   />
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="text-xs font-semibold text-[#4b677d] dark:text-[#9dbdd2]">
+                  <span className="text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae]">
                     Quartier
                   </span>
                   <input
@@ -733,12 +733,12 @@ export function AdminWorkshopDrawer({
                     value={neighborhoodDraft}
                     onChange={(e) => setNeighborhoodDraft(e.target.value)}
                     placeholder="Ex. Akwa, Bastos..."
-                    className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0b1b26] text-sm text-[#0f2d42] dark:text-[#e6f4fc]"
+                    className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2]"
                   />
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="text-xs font-semibold text-[#4b677d] dark:text-[#9dbdd2]">
+                  <span className="text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae]">
                     Rue / Repère
                   </span>
                   <input
@@ -746,7 +746,7 @@ export function AdminWorkshopDrawer({
                     value={streetDraft}
                     onChange={(e) => setStreetDraft(e.target.value)}
                     placeholder="Ex. Carrefour Ndokotti"
-                    className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0b1b26] text-sm text-[#0f2d42] dark:text-[#e6f4fc]"
+                    className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2]"
                   />
                 </label>
               </div>
@@ -754,7 +754,7 @@ export function AdminWorkshopDrawer({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:text-[#08202f] text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50 transition-colors"
                 >
                   <Save className="w-3.5 h-3.5" />
                   <span>Enregistrer les informations</span>
@@ -765,12 +765,12 @@ export function AdminWorkshopDrawer({
 
           {/* 4. Danger Zone */}
           {!isSelf && (
-            <section className="space-y-3 pt-4 border-t border-[#e2ecf4] dark:border-[#1f3d52]">
-              <div className="flex items-center gap-2 text-[#b42318] dark:text-[#ffb4ab]">
+            <section className="space-y-3 pt-4 border-t border-[#e8ede9] dark:border-[#1e2722]">
+              <div className="flex items-center gap-2 text-[#b92b27] dark:text-[#f27c75]">
                 <ShieldAlert className="w-4 h-4" />
-                <h4 className="text-sm font-bold">Suppression du compte</h4>
+                <h4 className="text-sm font-display font-semibold">Suppression du compte</h4>
               </div>
-              <p className="text-xs text-[#5e7a8f] dark:text-[#8db2c9]">
+              <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae]">
                 Utile pour retirer un compte de test ou un doublon. Cette action supprime l’atelier et ses données de façon définitive.
               </p>
               {!confirmDelete ? (
@@ -778,14 +778,14 @@ export function AdminWorkshopDrawer({
                   type="button"
                   disabled={busy}
                   onClick={() => setConfirmDelete(true)}
-                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#f3c2be] dark:border-[#6b2824] text-xs font-semibold text-[#b42318] dark:text-[#ffb4ab] hover:bg-[#fef3f2] dark:hover:bg-[#3a1a1a] flex items-center gap-1.5 disabled:opacity-50"
+                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#f2c4c2] dark:border-[#6e3030] text-xs font-semibold text-[#b92b27] dark:text-[#f27c75] hover:bg-[#fdf2f2] dark:hover:bg-[#2d1616] flex items-center gap-1.5 disabled:opacity-50 transition-colors"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>Supprimer cet atelier</span>
                 </button>
               ) : (
-                <div className="rounded-xl border border-[#f3c2be] dark:border-[#6b2824] bg-[#fef3f2] dark:bg-[#331818] p-3.5 space-y-2.5">
-                  <p className="text-xs font-semibold text-[#912018] dark:text-[#ffb4ab]">
+                <div className="rounded-xl border border-[#f2c4c2] dark:border-[#6e3030] bg-[#fdf2f2] dark:bg-[#2d1616] p-3.5 space-y-2.5">
+                  <p className="text-xs font-semibold text-[#96211e] dark:text-[#f27c75]">
                     Confirmez-vous la suppression définitive de « {workshop.atelierName || workshop.email} » ?
                   </p>
                   <div className="flex items-center gap-2">
@@ -796,14 +796,14 @@ export function AdminWorkshopDrawer({
                         const ok = await onDeleteWorkshop(workshop.id);
                         if (ok) onClose();
                       }}
-                      className="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-[#b42318] hover:bg-[#912018] text-white text-xs font-semibold"
+                      className="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-[#b92b27] hover:bg-[#96211e] text-white text-xs font-semibold"
                     >
                       Oui, supprimer définitivement
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmDelete(false)}
-                      className="min-h-[36px] px-3 py-1.5 rounded-lg border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#132b3b] text-xs text-[#4b677d] dark:text-[#9dbdd2]"
+                      className="min-h-[36px] px-3 py-1.5 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs text-[#4e5953] dark:text-[#a9b5ae]"
                     >
                       Annuler
                     </button>

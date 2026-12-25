@@ -34,6 +34,8 @@ import {
   type LotOrder,
 } from '../utils/tailor';
 import { PiecesMeasurementsEditor } from './PiecesMeasurementsEditor';
+import { ts, tsf } from '../utils/i18nScreens';
+import atelierLotsEmpty from '../assets/images/atelier_lots_empty_1798102850815.jpg';
 
 interface LotsViewProps {
   lots: LotOrder[];
@@ -187,7 +189,7 @@ export function LotsView({
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setLotError(json.error || 'Impossible d’enregistrer le lot.');
+        setLotError(json.error || ts(lang, 'lotSaveErr'));
         return;
       }
       const saved = json.lot as LotOrder;
@@ -197,9 +199,9 @@ export function LotsView({
       onLotsChange(nextLots);
       setOpenLotIds((prev) => new Set(prev).add(saved.id));
       setLotModalOpen(false);
-      onFeedback(editingLot ? 'Lot mis à jour.' : 'Lot créé avec succès.');
+      onFeedback(editingLot ? ts(lang, 'lotUpdatedToast') : ts(lang, 'lotCreatedToast'));
     } catch {
-      setLotError('Connexion requise pour enregistrer un lot.');
+      setLotError(ts(lang, 'lotNeedNetErr'));
     } finally {
       setSavingLot(false);
     }
@@ -221,7 +223,7 @@ export function LotsView({
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        onFeedback(json.error || 'Paiement impossible.', true);
+        onFeedback(json.error || ts(lang, 'lotSaveErr'), true);
         return;
       }
       const updated = json.lot as LotOrder;
@@ -229,7 +231,7 @@ export function LotsView({
       setPayInputs((prev) => ({ ...prev, [lot.id]: '' }));
       onFeedback(t(lang, 'Paiement enregistré.'));
     } catch {
-      onFeedback('Erreur réseau.', true);
+      onFeedback(ts(lang, 'networkError'), true);
     } finally {
       setBusyLotId(null);
     }
@@ -245,13 +247,13 @@ export function LotsView({
     try {
       const res = await authFetch(`/api/lots/${lot.id}`, { method: 'DELETE' });
       if (!res.ok) {
-        onFeedback('Impossible de supprimer le lot.', true);
+        onFeedback(ts(lang, 'lotSaveErr'), true);
         return;
       }
       onLotsChange(lots.filter((l) => l.id !== lot.id));
-      onFeedback('Lot supprimé.');
+      onFeedback(ts(lang, 'lotDeletedToast'));
     } catch {
-      onFeedback('Erreur réseau.', true);
+      onFeedback(ts(lang, 'networkError'), true);
     } finally {
       setBusyLotId(null);
       setConfirmDeleteId(null);
@@ -290,7 +292,7 @@ export function LotsView({
     e.preventDefault();
     if (!memberModalLot) return;
     if (!memberNom.trim()) {
-      setMemberError('Le nom de la personne est requis.');
+      setMemberError(ts(lang, 'lotMemberNameReq'));
       return;
     }
     setSavingMember(true);
@@ -298,7 +300,7 @@ export function LotsView({
     const cleanedPieces: GarmentPiece[] = memberPieces.map((p, idx) => ({
       ...p,
       id: p.id || `mp-${idx + 1}`,
-      name: p.name.trim() || `Pièce ${idx + 1}`,
+      name: p.name.trim() || tsf(lang, 'pieceNumber', { n: idx + 1 }),
       qty: Math.max(1, Math.round(p.qty || 1)),
       m: Object.fromEntries(
         Object.entries(p.m).filter(([, v]) => String(v ?? '').trim() !== ''),
@@ -325,16 +327,16 @@ export function LotsView({
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setMemberError(json.error || 'Impossible d’enregistrer cette personne.');
+        setMemberError(json.error || ts(lang, 'lotSaveErr'));
         return;
       }
       const updated = json.lot as LotOrder;
       onLotsChange(lots.map((l) => (l.id === updated.id ? updated : l)));
       setMemberModalLot(null);
       setEditingMember(null);
-      onFeedback(editingMember ? 'Mesures mises à jour.' : 'Personne ajoutée au lot.');
+      onFeedback(editingMember ? ts(lang, 'lotMemberUpdatedToast') : ts(lang, 'lotMemberAddedToast'));
     } catch {
-      setMemberError('Erreur réseau.');
+      setMemberError(ts(lang, 'networkError'));
     } finally {
       setSavingMember(false);
     }
@@ -383,7 +385,7 @@ export function LotsView({
       if (res.ok && json.lot) {
         const updated = json.lot as LotOrder;
         onLotsChange(lots.map((l) => (l.id === updated.id ? updated : l)));
-        onFeedback('Personne retirée du lot.');
+        onFeedback(ts(lang, 'lotMemberRemovedToast'));
       }
     } finally {
       setBusyLotId(null);
@@ -393,54 +395,50 @@ export function LotsView({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold font-display text-[#0f2d42] dark:text-[#e6f4fc] tracking-tight">
-            {lang === 'en' ? 'Lots & Events' : lang === 'ar' ? 'الدفعات والمناسبات' : 'Lots & Événements'}
-          </h1>
-          <p className="text-sm text-[#4b677d] dark:text-[#9dbdd2] mt-0.5">
-            {lang === 'en'
-              ? 'Weddings, ceremonies, teams & uniforms with negotiated batch pricing.'
-              : lang === 'ar'
-                ? 'الأفراح والحفلات والفرق والزي الموحد بسعر إجمالي متفق عليه.'
-                : 'Mariages, fêtes, équipes et uniformes : un prix négocié global et des mesures par personne.'}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#dfe5e0] dark:border-[#232d28]">
+        <div className="min-w-0">
+          <h2 className="lg:hidden text-xl sm:text-2xl font-semibold font-display text-[#101613] dark:text-[#f1f4f2] tracking-tight">
+            {ts(lang, 'lotsTitle')}
+          </h2>
+          <p className="text-sm text-[#5b665f] dark:text-[#a9b5ae] mt-1 lg:mt-0">
+            {ts(lang, 'lotsSub')}
           </p>
         </div>
 
         <button
           type="button"
           onClick={openCreateLot}
-          className="min-h-[46px] px-5 py-2.5 rounded-xl bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:text-[#08202f] text-white text-sm font-bold flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0"
+          className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 shadow-xs"
         >
           <Plus className="w-4 h-4 shrink-0" />
-          <span>{lang === 'en' ? 'Create batch' : lang === 'ar' ? 'إنشاء دفعة' : 'Créer un lot'}</span>
+          <span>{ts(lang, 'createLotBtn')}</span>
         </button>
       </div>
 
-      {/* KPI Strip */}
+      {/* Unified KPI Strip */}
       {lots.length > 0 && (
-        <section className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-          <div className="rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#132b3b] p-4 sm:p-5">
-            <span className="block text-xs sm:text-sm font-medium text-[#4b677d] dark:text-[#9dbdd2]">
-              {lang === 'en' ? 'Negotiated total' : lang === 'ar' ? 'الإجمالي المتفق عليه' : 'Total négocié'}
+        <section className="rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#e8ede9] dark:divide-[#1e2722] overflow-hidden shadow-xs">
+          <div className="p-5 sm:p-6">
+            <span className="block text-xs font-semibold uppercase tracking-[0.06em] text-[#6c7770] dark:text-[#89988f]">
+              {ts(lang, 'lotsKpiTotal')}
             </span>
-            <span className="block mt-1 text-xl sm:text-2xl font-bold font-mono-num text-[#0f2d42] dark:text-[#e6f4fc] ltr-num">
+            <span className="block mt-1.5 text-xl sm:text-2xl font-bold font-mono-num text-[#101613] dark:text-[#f1f4f2] ltr-num">
               {formatMoney(totals.totalNegotiated)}
             </span>
           </div>
-          <div className="rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#132b3b] p-4 sm:p-5">
-            <span className="block text-xs sm:text-sm font-medium text-[#4b677d] dark:text-[#9dbdd2]">
-              {lang === 'en' ? 'Advance received' : lang === 'ar' ? 'المبالغ المدفوعة' : 'Avances reçues'}
+          <div className="p-5 sm:p-6">
+            <span className="block text-xs font-semibold uppercase tracking-[0.06em] text-[#6c7770] dark:text-[#89988f]">
+              {ts(lang, 'lotsKpiPaid')}
             </span>
-            <span className="block mt-1 text-xl sm:text-2xl font-bold font-mono-num text-[#067647] dark:text-[#6ce9a6] ltr-num">
+            <span className="block mt-1.5 text-xl sm:text-2xl font-bold font-mono-num text-[#0f5c46] dark:text-[#36c18b] ltr-num">
               {formatMoney(totals.totalPaid)}
             </span>
           </div>
-          <div className="col-span-2 lg:col-span-1 rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#132b3b] p-4 sm:p-5">
-            <span className="block text-xs sm:text-sm font-medium text-[#4b677d] dark:text-[#9dbdd2]">
-              {lang === 'en' ? 'Remaining balance' : lang === 'ar' ? 'المتبقي' : 'Reste sur les lots'}
+          <div className="p-5 sm:p-6">
+            <span className="block text-xs font-semibold uppercase tracking-[0.06em] text-[#6c7770] dark:text-[#89988f]">
+              {ts(lang, 'lotsKpiBalance')}
             </span>
-            <span className="block mt-1 text-xl sm:text-2xl font-bold font-mono-num text-[#b54708] dark:text-[#fdb022] ltr-num">
+            <span className="block mt-1.5 text-xl sm:text-2xl font-bold font-mono-num text-[#a87e34] dark:text-[#d8b268] ltr-num">
               {formatMoney(totals.totalBalance)}
             </span>
           </div>
@@ -449,24 +447,41 @@ export function LotsView({
 
       {/* Lots List */}
       {lots.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#132b3b] p-10 text-center space-y-3">
-          <Layers className="w-10 h-10 mx-auto text-[#0b6fa8] dark:text-[#7cc9f2]" />
-          <p className="text-base font-bold text-[#0f2d42] dark:text-[#e6f4fc]">
-            {isEmployee
-              ? 'Aucun lot enregistré sur votre compte.'
-              : 'Aucun lot de groupe pour le moment.'}
-          </p>
-          <p className="text-sm text-[#4b677d] dark:text-[#9dbdd2] max-w-md mx-auto">
-            Idéal pour un mariage, une fête ou une équipe : fixez le prix global (ex. 10 000 000 F pour 50 pièces), puis ajoutez chaque personne au fur et à mesure qu’elle vient prendre ses mesures.
-          </p>
-          <button
-            type="button"
-            onClick={openCreateLot}
-            className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:text-[#08202f] text-white text-sm font-semibold inline-flex items-center gap-2"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{isAuthenticated ? 'Créer mon premier lot' : 'Se connecter pour créer un lot'}</span>
-          </button>
+        <div className="rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden shadow-xs">
+          <div className="grid grid-cols-1 md:grid-cols-12 items-stretch">
+            <div className="md:col-span-5 relative min-h-[220px] md:min-h-[300px] bg-[#ebefec] dark:bg-[#0f1512]">
+              <img
+                src={atelierLotsEmpty}
+                alt={ts(lang, 'lotsTitle')}
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0f1512]/35 via-transparent to-transparent md:bg-gradient-to-r md:from-transparent md:to-[#0f1512]/10" />
+            </div>
+
+            <div className="md:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-center items-start gap-4">
+              <div className="w-11 h-11 rounded-2xl bg-[#ebf4f0] dark:bg-[#10241c] border border-[#cce3d8] dark:border-[#1f4f3c] flex items-center justify-center text-[#0f5c46] dark:text-[#36c18b]">
+                <Layers className="w-5 h-5" />
+              </div>
+              <div className="space-y-2 max-w-lg">
+                <h3 className="text-xl sm:text-2xl font-display font-semibold text-[#101613] dark:text-[#f1f4f2] leading-snug">
+                  {isEmployee
+                    ? ts(lang, 'lotsEmptyEmployee')
+                    : ts(lang, 'lotsEmptyOwner')}
+                </h3>
+                <p className="text-sm text-[#5b665f] dark:text-[#a9b5ae] leading-relaxed">
+                  {ts(lang, 'lotsEmptyDesc')}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={openCreateLot}
+                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold inline-flex items-center gap-2 transition-colors shadow-xs"
+              >
+                <Plus className="w-4 h-4" />
+                <span>{isAuthenticated ? ts(lang, 'createFirstLotBtn') : ts(lang, 'signInToCreateLot')}</span>
+              </button>
+            </div>
+          </div>
         </div>
       ) : (
         <div className="space-y-4">
@@ -487,31 +502,33 @@ export function LotsView({
             return (
               <article
                 key={lot.id}
-                className="rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] bg-white dark:bg-[#132b3b] overflow-hidden"
+                className="rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden shadow-xs"
               >
-                <div className="p-4 sm:p-5 space-y-4">
+                <div className="p-5 sm:p-6 space-y-4">
                   {/* Top Row */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold text-[#0b6fa8] dark:text-[#7cc9f2]">
-                        <span>{LOT_EVENT_LABELS[lot.eventType]?.[lang] ?? lot.eventType}</span>
-                        <span aria-hidden="true" className="text-[#9bb2c4]">·</span>
-                        <span className="font-mono-num ltr-num text-[#4b677d] dark:text-[#9dbdd2]">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold text-[#a87e34] dark:text-[#d8b268]">
+                        <span className="uppercase tracking-[0.06em]">
+                          {LOT_EVENT_LABELS[lot.eventType]?.[lang] ?? lot.eventType}
+                        </span>
+                        <span aria-hidden="true" className="text-[#c1cbc4] dark:text-[#3d4d45]">·</span>
+                        <span className="font-mono-num ltr-num text-[#5b665f] dark:text-[#a9b5ae]">
                           {formatDateDisplay(lot.dueDate)}
                         </span>
                         {lot.createdByName && (
                           <>
-                            <span aria-hidden="true" className="text-[#9bb2c4]">·</span>
-                            <span className="text-[#4b677d] dark:text-[#9dbdd2]">
-                              Accepté par : {lot.createdByName}
+                            <span aria-hidden="true" className="text-[#c1cbc4] dark:text-[#3d4d45]">·</span>
+                            <span className="text-[#5b665f] dark:text-[#a9b5ae]">
+                              {tsf(lang, 'lotAcceptedBy', { name: lot.createdByName })}
                             </span>
                           </>
                         )}
                       </div>
-                      <h2 className="text-lg sm:text-xl font-bold text-[#0f2d42] dark:text-[#e6f4fc] leading-snug">
+                      <h2 className="text-lg sm:text-xl font-display font-semibold text-[#101613] dark:text-[#f1f4f2] leading-snug">
                         {lot.title}
                       </h2>
-                      <p className="text-sm text-[#4b677d] dark:text-[#9dbdd2]">
+                      <p className="text-sm text-[#5b665f] dark:text-[#a9b5ae]">
                         {lot.clientName}
                         {lot.clientPhone && (
                           <>
@@ -525,15 +542,15 @@ export function LotsView({
                     <div className="text-end shrink-0">
                       {prog.balance > 0 ? (
                         <>
-                          <span className="block text-lg sm:text-2xl font-bold font-mono-num text-[#0f2d42] dark:text-[#e6f4fc] ltr-num">
+                          <span className="block text-lg sm:text-2xl font-bold font-mono-num text-[#101613] dark:text-[#f1f4f2] ltr-num">
                             {formatMoney(prog.balance)}
                           </span>
-                          <span className="block text-xs text-[#4b677d] dark:text-[#9dbdd2]">
+                          <span className="block text-xs text-[#6c7770] dark:text-[#89988f]">
                             {t(lang, 'Reste à payer')}
                           </span>
                         </>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-base font-bold text-[#067647] dark:text-[#6ce9a6]">
+                        <span className="inline-flex items-center gap-1 text-base font-bold text-[#0f5c46] dark:text-[#36c18b]">
                           <CheckCircle2 className="w-4 h-4" />
                           <span>{t(lang, 'Payé')}</span>
                         </span>
@@ -541,42 +558,44 @@ export function LotsView({
                     </div>
                   </div>
 
-                  {/* Two simple progress bars: Money + Measurements */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="space-y-1">
-                      <div className="flex justify-between text-xs font-mono-num text-[#4b677d] dark:text-[#9dbdd2]">
+                  {/* Progress bars: Money + Measurements */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <div className="flex justify-between text-xs font-mono-num text-[#5b665f] dark:text-[#a9b5ae]">
                         <span>{t(lang, 'Payé')} : {formatMoney(lot.paidAmount)}</span>
                         <span className="ltr-num">{formatMoney(lot.totalPrice)}</span>
                       </div>
-                      <div className="h-2 rounded-full bg-[#e3edf5] dark:bg-[#1e3a4e] overflow-hidden">
+                      <div className="h-2 rounded-full bg-[#e6ece7] dark:bg-[#1e2722] overflow-hidden">
                         <div
                           className={`h-full rounded-full ${
-                            prog.balance === 0 ? 'bg-[#067647] dark:bg-[#6ce9a6]' : 'bg-[#0b6fa8] dark:bg-[#7cc9f2]'
+                            prog.balance === 0
+                              ? 'bg-[#0f5c46] dark:bg-[#36c18b]'
+                              : 'bg-gradient-to-r from-[#0f5c46] to-[#a87e34] dark:from-[#2fae7c] dark:to-[#d8b268]'
                           }`}
                           style={{ width: `${prog.paidPercent}%` }}
                         />
                       </div>
                       {latestPayment?.collectedByName && (
-                        <p className="text-[11px] text-[#4b677d] dark:text-[#9dbdd2]">
-                          Dernier encaissement par : <span className="font-semibold">{latestPayment.collectedByName}</span> ({latestPayment.paidOn})
+                        <p className="text-[11px] text-[#6c7770] dark:text-[#89988f]">
+                          {ts(lang, 'lotLastCollectedBy')} <span className="font-semibold text-[#101613] dark:text-[#f1f4f2]">{latestPayment.collectedByName}</span> ({latestPayment.paidOn})
                         </p>
                       )}
                     </div>
 
-                    <div className="space-y-1">
-                      <div className="flex justify-between text-xs font-mono-num text-[#4b677d] dark:text-[#9dbdd2]">
-                        <span>{prog.membersCount} / {lot.totalPieces} mesurés</span>
-                        <span>{prog.deliveredMembers} livrés</span>
+                    <div className="space-y-1.5">
+                      <div className="flex justify-between text-xs font-mono-num text-[#5b665f] dark:text-[#a9b5ae]">
+                        <span>{tsf(lang, 'lotMeasuredProgress', { count: prog.membersCount, total: lot.totalPieces })}</span>
+                        <span>{tsf(lang, 'lotDeliveredCount', { count: prog.deliveredMembers })}</span>
                       </div>
-                      <div className="h-2 rounded-full bg-[#e3edf5] dark:bg-[#1e3a4e] overflow-hidden">
+                      <div className="h-2 rounded-full bg-[#e6ece7] dark:bg-[#1e2722] overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-[#067647] dark:bg-[#6ce9a6]"
+                          className="h-full rounded-full bg-[#0f5c46] dark:bg-[#36c18b]"
                           style={{ width: `${measuredPercent}%` }}
                         />
                       </div>
                       {prog.measuredPieces > 0 && (
-                        <p className="text-[11px] text-[#4b677d] dark:text-[#9dbdd2] font-mono-num">
-                          Total pièces détaillées : {prog.measuredPieces}
+                        <p className="text-[11px] text-[#6c7770] dark:text-[#89988f] font-mono-num">
+                          {tsf(lang, 'lotDetailedPieces', { count: prog.measuredPieces })}
                         </p>
                       )}
                     </div>
@@ -592,13 +611,13 @@ export function LotsView({
                         max={prog.balance}
                         value={payInputs[lot.id] ?? ''}
                         onChange={(e) => setPayInputs((prev) => ({ ...prev, [lot.id]: e.target.value }))}
-                        placeholder="Montant encaissé (F)"
-                        className="flex-1 min-w-0 min-h-[46px] px-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230] text-sm font-mono-num text-[#0f2d42] dark:text-[#e6f4fc] focus:outline-none focus:ring-2 focus:ring-[#0b6fa8]"
+                        placeholder={ts(lang, 'lotPayAmountPh')}
+                        className="flex-1 min-w-0 min-h-[44px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-mono-num text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
                       />
                       <button
                         type="button"
                         onClick={() => setPayInputs((prev) => ({ ...prev, [lot.id]: String(prog.balance) }))}
-                        className="min-h-[46px] px-3 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] text-xs font-semibold text-[#0b6fa8] dark:text-[#7cc9f2] hover:bg-[#eef7fd] dark:hover:bg-[#1b3a4e] whitespace-nowrap"
+                        className="min-h-[44px] px-3.5 rounded-xl border border-[#e3d4b5] dark:border-[#4b3e24] bg-[#fbf6ea] dark:bg-[#241f14] text-xs font-semibold text-[#8c641c] dark:text-[#d8b268] hover:bg-[#f4e9cf] dark:hover:bg-[#312919] whitespace-nowrap"
                       >
                         {t(lang, 'Tout')}
                       </button>
@@ -606,7 +625,7 @@ export function LotsView({
                         type="button"
                         disabled={busyLotId === lot.id}
                         onClick={() => void handlePayLot(lot)}
-                        className="min-h-[46px] px-4 rounded-xl bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:text-[#08202f] text-white text-sm font-bold whitespace-nowrap disabled:opacity-60"
+                        className="min-h-[44px] px-5 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold whitespace-nowrap disabled:opacity-60"
                       >
                         {t(lang, 'Payer')}
                       </button>
@@ -614,14 +633,14 @@ export function LotsView({
                   )}
 
                   {/* Actions */}
-                  <div className="pt-3 border-t border-[#e5eff6] dark:border-[#1f3c50] flex flex-wrap items-center gap-2">
+                  <div className="pt-3 border-t border-[#e8ede9] dark:border-[#1e2722] flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={() => openAddMember(lot)}
-                      className="min-h-[44px] px-4 py-2 rounded-xl bg-[#eef7fd] dark:bg-[#173548] border border-[#b9d9ea] dark:border-[#2f5b77] text-sm font-semibold text-[#0b6fa8] dark:text-[#7cc9f2] hover:bg-[#dff0fa] dark:hover:bg-[#1e435b] flex items-center gap-1.5 whitespace-nowrap"
+                      className="min-h-[44px] px-4 py-2 rounded-xl bg-[#ebf4f0] dark:bg-[#10241c] border border-[#b9decb] dark:border-[#1f4f3c] text-sm font-semibold text-[#0f5c46] dark:text-[#36c18b] hover:bg-[#dceee5] dark:hover:bg-[#163126] flex items-center gap-1.5 whitespace-nowrap"
                     >
                       <UserPlus className="w-4 h-4 shrink-0" />
-                      <span>Ajouter une personne</span>
+                      <span>{ts(lang, 'lotAddPerson')}</span>
                     </button>
 
                     {waUrl && (
@@ -629,17 +648,17 @@ export function LotsView({
                         href={waUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#b7e4c7] dark:border-[#245940] bg-[#f2fbf5] dark:bg-[#132f23] text-sm font-semibold text-[#067647] dark:text-[#6ce9a6] flex items-center gap-1.5 whitespace-nowrap"
+                        className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#b9decb] dark:border-[#1f4f3c] bg-white dark:bg-[#19211d] text-sm font-semibold text-[#0f5c46] dark:text-[#36c18b] hover:bg-[#ebf4f0] dark:hover:bg-[#163126] flex items-center gap-1.5 whitespace-nowrap"
                       >
                         <MessageCircle className="w-4 h-4 shrink-0" />
-                        <span>Point WhatsApp</span>
+                        <span>{ts(lang, 'lotWaPoint')}</span>
                       </a>
                     )}
 
                     <button
                       type="button"
                       onClick={() => openEditLot(lot)}
-                      className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#d9e6f0] dark:border-[#2a4a60] text-sm font-medium text-[#0f2d42] dark:text-[#e6f4fc] hover:bg-[#eef5fa] dark:hover:bg-[#1b3a4e] flex items-center gap-1.5 whitespace-nowrap"
+                      className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] text-sm font-medium text-[#101613] dark:text-[#f1f4f2] hover:bg-[#eff3f0] dark:hover:bg-[#1e2722] flex items-center gap-1.5 whitespace-nowrap"
                     >
                       <Pencil className="w-4 h-4 shrink-0" />
                       <span>{t(lang, 'Modifier')}</span>
@@ -656,21 +675,21 @@ export function LotsView({
                       }}
                       className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-sm font-medium flex items-center gap-1.5 whitespace-nowrap ${
                         confirmDeleteId === lot.id
-                          ? 'border-[#b42318] bg-[#b42318] text-white'
-                          : 'border-[#d9e6f0] dark:border-[#2a4a60] text-[#b42318] dark:text-[#ff9d9d] hover:bg-[#fef3f2] dark:hover:bg-[#3a1a1a]'
+                          ? 'border-[#b92b27] bg-[#b92b27] text-white'
+                          : 'border-[#dfe5e0] dark:border-[#2a3630] text-[#b92b27] dark:text-[#f27c75] hover:bg-[#fdf2f2] dark:hover:bg-[#2d1616]'
                       }`}
                     >
                       <Trash2 className="w-4 h-4 shrink-0" />
-                      <span>{confirmDeleteId === lot.id ? 'Confirmer' : t(lang, 'Supprimer')}</span>
+                      <span>{confirmDeleteId === lot.id ? ts(lang, 'confirm') : t(lang, 'Supprimer')}</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => toggleLotOpen(lot.id)}
                       aria-expanded={isOpen}
-                      className="min-h-[44px] px-3 py-2 rounded-xl text-sm font-semibold text-[#4b677d] dark:text-[#9dbdd2] hover:bg-[#eef5fa] dark:hover:bg-[#1b3a4e] flex items-center gap-1 ms-auto whitespace-nowrap"
+                      className="min-h-[44px] px-3 py-2 rounded-xl text-sm font-semibold text-[#5b665f] dark:text-[#a9b5ae] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] flex items-center gap-1 ms-auto whitespace-nowrap"
                     >
-                      <span>{isOpen ? 'Masquer' : `Personnes (${lot.members.length})`}</span>
+                      <span>{isOpen ? ts(lang, 'hide') : tsf(lang, 'lotPeopleBtn', { count: lot.members.length })}</span>
                       {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                     </button>
                   </div>
@@ -678,9 +697,9 @@ export function LotsView({
 
                 {/* Expandable Members & Payment History */}
                 {isOpen && (
-                  <div className="border-t border-[#e5eff6] dark:border-[#1f3c50] bg-[#f8fbfd] dark:bg-[#0e2230] p-4 sm:p-5 space-y-5">
+                  <div className="border-t border-[#e8ede9] dark:border-[#1e2722] bg-[#f4f6f4] dark:bg-[#0d1310] p-5 space-y-5">
                     {lot.notes && (
-                      <p className="text-sm text-[#355269] dark:text-[#b6d0e2] bg-white dark:bg-[#132b3b] border border-[#dce8f1] dark:border-[#24445a] rounded-xl px-3.5 py-2.5">
+                      <p className="text-sm text-[#4e5953] dark:text-[#b2beb7] bg-white dark:bg-[#131916] border border-[#dfe5e0] dark:border-[#232d28] rounded-xl px-4 py-3">
                         {lot.notes}
                       </p>
                     )}
@@ -688,36 +707,36 @@ export function LotsView({
                     {/* Members list */}
                     <div className="space-y-3">
                       <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-sm font-bold text-[#0f2d42] dark:text-[#e6f4fc]">
-                          Personnes du lot ({lot.members.length})
+                        <h3 className="text-sm font-display font-semibold text-[#101613] dark:text-[#f1f4f2]">
+                          {tsf(lang, 'lotPeopleHeading', { count: lot.members.length })}
                         </h3>
                       </div>
 
                       {lot.members.length === 0 ? (
-                        <p className="text-sm text-[#4b677d] dark:text-[#9dbdd2]">
-                          Aucune personne mesurée pour l’instant. Cliquez sur « Ajouter une personne » dès qu’un membre du groupe se présente.
+                        <p className="text-sm text-[#5b665f] dark:text-[#a9b5ae]">
+                          {ts(lang, 'lotNoMembersYet')}
                         </p>
                       ) : (
-                        <div className="divide-y divide-[#e5eff6] dark:divide-[#1f3c50] rounded-xl border border-[#dce8f1] dark:border-[#24445a] bg-white dark:bg-[#132b3b]">
+                        <div className="divide-y divide-[#e8ede9] dark:divide-[#1e2722] rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916]">
                           {lot.members.map((member) => {
                             const piecesCount = member.pieces.length || 1;
                             return (
-                              <div key={member.id} className="p-3.5 sm:p-4 space-y-2.5">
+                              <div key={member.id} className="p-4 space-y-2.5">
                                 <div className="flex flex-wrap items-start justify-between gap-2">
                                   <div className="min-w-0">
-                                    <p className="text-sm sm:text-base font-bold text-[#0f2d42] dark:text-[#e6f4fc]">
+                                    <p className="text-sm sm:text-base font-semibold text-[#101613] dark:text-[#f1f4f2]">
                                       {member.nom}
                                       {member.role && (
-                                        <span className="ms-2 text-xs font-medium text-[#4b677d] dark:text-[#9dbdd2]">
+                                        <span className="ms-2 text-xs font-medium text-[#5b665f] dark:text-[#a9b5ae]">
                                           ({member.role})
                                         </span>
                                       )}
                                     </p>
-                                    <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2] flex flex-wrap gap-x-2">
+                                    <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae] flex flex-wrap gap-x-2">
                                       {member.tel && <span className="font-mono-num ltr-num">{member.tel}</span>}
-                                      <span>{piecesCount} {piecesCount > 1 ? 'pièces' : 'pièce'}</span>
+                                      <span>{piecesCount} {piecesCount > 1 ? ts(lang, 'piecePlural') : ts(lang, 'pieceSingular')}</span>
                                       {member.measuredByName && (
-                                        <span>Mesuré par : {member.measuredByName}</span>
+                                        <span>{tsf(lang, 'lotMeasuredBy', { name: member.measuredByName })}</span>
                                       )}
                                     </p>
                                   </div>
@@ -729,11 +748,11 @@ export function LotsView({
                                       onClick={() => void handleToggleMemberStatus(lot, member, 'ready')}
                                       className={`min-h-[34px] px-2.5 py-1 rounded-lg border text-xs font-semibold ${
                                         member.ready
-                                          ? 'border-[#0b6fa8] bg-[#eef7fd] dark:bg-[#173548] text-[#0b6fa8] dark:text-[#7cc9f2]'
-                                          : 'border-[#d9e6f0] dark:border-[#2a4a60] text-[#4b677d] dark:text-[#9dbdd2]'
+                                          ? 'border-[#a87e34] dark:border-[#d8b268] bg-[#f7f1e3] dark:bg-[#262116] text-[#8c641c] dark:text-[#d8b268]'
+                                          : 'border-[#dfe5e0] dark:border-[#2a3630] text-[#5b665f] dark:text-[#a9b5ae]'
                                       }`}
                                     >
-                                      Prêt
+                                      {ts(lang, 'readyStatus')}
                                     </button>
                                     <button
                                       type="button"
@@ -741,25 +760,25 @@ export function LotsView({
                                       onClick={() => void handleToggleMemberStatus(lot, member, 'livre')}
                                       className={`min-h-[34px] px-2.5 py-1 rounded-lg border text-xs font-semibold ${
                                         member.livre
-                                          ? 'border-[#067647] bg-[#f2fbf5] dark:bg-[#132f23] text-[#067647] dark:text-[#6ce9a6]'
-                                          : 'border-[#d9e6f0] dark:border-[#2a4a60] text-[#4b677d] dark:text-[#9dbdd2]'
+                                          ? 'border-[#0f5c46] dark:border-[#36c18b] bg-[#ebf4f0] dark:bg-[#10241c] text-[#0f5c46] dark:text-[#36c18b]'
+                                          : 'border-[#dfe5e0] dark:border-[#2a3630] text-[#5b665f] dark:text-[#a9b5ae]'
                                       }`}
                                     >
-                                      Livré
+                                      {ts(lang, 'deliveredStatus')}
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => openEditMember(lot, member)}
-                                      className="min-h-[34px] px-2.5 py-1 rounded-lg border border-[#d9e6f0] dark:border-[#2a4a60] text-xs font-semibold text-[#0f2d42] dark:text-[#e6f4fc] hover:bg-[#eef5fa] dark:hover:bg-[#1b3a4e]"
+                                      className="min-h-[34px] px-2.5 py-1 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] text-xs font-semibold text-[#101613] dark:text-[#f1f4f2] hover:bg-[#eff3f0] dark:hover:bg-[#1e2722]"
                                     >
                                       <Ruler className="w-3.5 h-3.5 inline me-1" />
-                                      Mesures
+                                      {t(lang, 'Mesures')}
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => void handleRemoveMember(lot, member.id)}
-                                      aria-label={`Retirer ${member.nom}`}
-                                      className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg text-[#b42318] dark:text-[#ff9d9d] hover:bg-[#fef3f2] dark:hover:bg-[#3a1a1a]"
+                                      aria-label={`${ts(lang, 'remove')} ${member.nom}`}
+                                      className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg text-[#b92b27] dark:text-[#f27c75] hover:bg-[#fdf2f2] dark:hover:bg-[#2d1616]"
                                     >
                                       <Trash2 className="w-3.5 h-3.5" />
                                     </button>
@@ -774,12 +793,12 @@ export function LotsView({
                                       return (
                                         <div
                                           key={p.id}
-                                          className="rounded-lg border border-[#e5eff6] dark:border-[#1f3c50] bg-[#f9fcfe] dark:bg-[#0e2230] px-3 py-2"
+                                          className="rounded-xl border border-[#e8ede9] dark:border-[#1e2722] bg-[#f4f6f4] dark:bg-[#0d1310] px-3 py-2"
                                         >
-                                          <p className="text-xs font-bold text-[#0f2d42] dark:text-[#e6f4fc]">
+                                          <p className="text-xs font-bold text-[#101613] dark:text-[#f1f4f2]">
                                             {p.qty > 1 ? `${p.qty}x ` : ''}{p.name}
                                           </p>
-                                          <p className="text-xs font-mono-num text-[#355269] dark:text-[#b6d0e2] whitespace-pre-line mt-0.5 leading-relaxed">
+                                          <p className="text-xs font-mono-num text-[#4e5953] dark:text-[#b2beb7] whitespace-pre-line mt-0.5 leading-relaxed">
                                             {text}
                                           </p>
                                         </div>
@@ -797,26 +816,26 @@ export function LotsView({
                     {/* Lot payment history */}
                     {lot.payments.length > 0 && (
                       <div className="space-y-2">
-                        <h3 className="text-sm font-bold text-[#0f2d42] dark:text-[#e6f4fc]">
-                          Historique des paiements du lot
+                        <h3 className="text-sm font-display font-semibold text-[#101613] dark:text-[#f1f4f2]">
+                          {ts(lang, 'lotPaymentsHistory')}
                         </h3>
-                        <div className="divide-y divide-[#e5eff6] dark:divide-[#1f3c50] rounded-xl border border-[#dce8f1] dark:border-[#24445a] bg-white dark:bg-[#132b3b]">
+                        <div className="divide-y divide-[#e8ede9] dark:divide-[#1e2722] rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916]">
                           {lot.payments.map((pay) => (
                             <div
                               key={pay.id}
-                              className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm"
+                              className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm"
                             >
-                              <div className="text-[#4b677d] dark:text-[#9dbdd2]">
+                              <div className="text-[#5b665f] dark:text-[#a9b5ae]">
                                 <span className="font-mono-num ltr-num">{pay.paidOn}</span>
                                 {' · '}
                                 <span>
-                                  Encaissé par :{' '}
-                                  <strong className="text-[#0f2d42] dark:text-[#e6f4fc]">
-                                    {pay.collectedByName || 'Atelier principal'}
+                                  {ts(lang, 'lotCollectedBy')}{' '}
+                                  <strong className="text-[#101613] dark:text-[#f1f4f2]">
+                                    {pay.collectedByName || ts(lang, 'mainAtelier')}
                                   </strong>
                                 </span>
                               </div>
-                              <span className="font-mono-num font-bold text-[#067647] dark:text-[#6ce9a6] ltr-num">
+                              <span className="font-mono-num font-bold text-[#0f5c46] dark:text-[#36c18b] ltr-num">
                                 {formatMoney(pay.amount)}
                               </span>
                             </div>
@@ -837,21 +856,21 @@ export function LotsView({
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0c1d29]/55 backdrop-blur-xs p-0 sm:p-4"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#080b0a]/65 backdrop-blur-xs p-0 sm:p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setLotModalOpen(false);
           }}
         >
-          <div className="w-full max-w-xl max-h-[92dvh] flex flex-col bg-white dark:bg-[#132b3b] text-[#0f2d42] dark:text-[#e6f4fc] rounded-t-2xl sm:rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-[#d9e6f0] dark:border-[#24445a]">
-              <h2 className="text-lg font-bold">
-                {editingLot ? 'Modifier le lot' : 'Nouveau lot de groupe'}
+          <div className="w-full max-w-xl max-h-[92dvh] flex flex-col bg-white dark:bg-[#131916] text-[#101613] dark:text-[#f1f4f2] rounded-t-3xl sm:rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[#e8ede9] dark:border-[#1e2722] bg-[#f4f6f4] dark:bg-[#0d1310]">
+              <h2 className="text-lg font-display font-semibold">
+                {editingLot ? ts(lang, 'lotModalEditTitle') : ts(lang, 'lotModalNewTitle')}
               </h2>
               <button
                 type="button"
                 onClick={() => setLotModalOpen(false)}
                 aria-label={t(lang, 'Fermer')}
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#4b677d] dark:text-[#9dbdd2] hover:bg-[#eef5fa] dark:hover:bg-[#1c394d]"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#5b665f] dark:text-[#a9b5ae] hover:bg-[#e7ece8] dark:hover:bg-[#1e2722]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -859,29 +878,29 @@ export function LotsView({
 
             <form id="lot-form" onSubmit={(e) => void handleSaveLot(e)} className="flex-1 overflow-y-auto px-5 py-5 space-y-4">
               {lotError && (
-                <div className="rounded-xl border border-[#f5c2c0] bg-[#fef3f2] dark:bg-[#3a1a1a] px-4 py-3 text-sm font-medium text-[#b42318] dark:text-[#ffb4ab]">
+                <div className="rounded-xl border border-[#f2c4c2] bg-[#fdf2f2] dark:bg-[#2d1616] px-4 py-3 text-sm font-medium text-[#b92b27] dark:text-[#f27c75]">
                   {lotError}
                 </div>
               )}
 
               <label className="block space-y-1.5">
-                <span className="text-sm font-semibold">Nom du lot *</span>
+                <span className="text-sm font-semibold">{ts(lang, 'lotNameLabel')}</span>
                 <input
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Ex. Mariage Amina & Paul"
+                  placeholder={ts(lang, 'lotNamePh')}
                   required
-                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230]"
+                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
                 />
               </label>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <label className="block space-y-1.5">
-                  <span className="text-sm font-semibold">Type d’événement</span>
+                  <span className="text-sm font-semibold">{ts(lang, 'lotEventTypeLabel')}</span>
                   <select
                     value={eventType}
                     onChange={(e) => setEventType(e.target.value as LotEventType)}
-                    className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230]"
+                    className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
                   >
                     {EVENT_TYPES.map((ev) => (
                       <option key={ev} value={ev}>
@@ -892,7 +911,7 @@ export function LotsView({
                 </label>
 
                 <label className="block space-y-1.5">
-                  <span className="text-sm font-semibold">Nombre de pièces prévues *</span>
+                  <span className="text-sm font-semibold">{ts(lang, 'lotPlannedPiecesLabel')}</span>
                   <input
                     type="number"
                     inputMode="numeric"
@@ -900,85 +919,85 @@ export function LotsView({
                     value={totalPieces}
                     onChange={(e) => setTotalPieces(e.target.value)}
                     required
-                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230] font-mono-num"
+                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] font-mono-num focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
                   />
                 </label>
 
                 <label className="block space-y-1.5">
-                  <span className="text-sm font-semibold">Responsable / Client *</span>
+                  <span className="text-sm font-semibold">{ts(lang, 'lotLeaderLabel')}</span>
                   <input
                     value={clientName}
                     onChange={(e) => setClientName(e.target.value)}
                     required
-                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230]"
+                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
                   />
                 </label>
 
                 <label className="block space-y-1.5">
-                  <span className="text-sm font-semibold">Téléphone WhatsApp</span>
+                  <span className="text-sm font-semibold">{ts(lang, 'lotWaPhoneLabel')}</span>
                   <input
                     value={clientPhone}
                     inputMode="tel"
                     onChange={(e) => setClientPhone(e.target.value)}
                     placeholder="6XX XX XX XX"
-                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230] font-mono-num"
+                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] font-mono-num focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
                   />
                 </label>
 
                 <label className="block space-y-1.5">
-                  <span className="text-sm font-semibold">Prix négocié total (F) *</span>
+                  <span className="text-sm font-semibold">{ts(lang, 'lotNegotiatedPriceLabel')}</span>
                   <input
                     type="number"
                     inputMode="numeric"
                     min="0"
-                    placeholder="Ex. 10000000"
+                    placeholder="1000000"
                     value={totalPrice}
                     onChange={(e) => setTotalPrice(e.target.value)}
                     required
-                    className="w-full min-h-[46px] px-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230] font-mono-num text-base"
+                    className="w-full min-h-[46px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] font-mono-num text-base focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
                   />
                 </label>
 
                 <label className="block space-y-1.5">
-                  <span className="text-sm font-semibold">Avance versée (F)</span>
+                  <span className="text-sm font-semibold">{ts(lang, 'lotAdvancePaidLabel')}</span>
                   <input
                     type="number"
                     inputMode="numeric"
                     min="0"
                     value={paidAmount}
                     onChange={(e) => setPaidAmount(e.target.value)}
-                    className="w-full min-h-[46px] px-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230] font-mono-num text-base"
+                    className="w-full min-h-[46px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] font-mono-num text-base focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
                   />
                 </label>
               </div>
 
               <label className="block space-y-1.5">
-                <span className="text-sm font-semibold">Date de livraison *</span>
+                <span className="text-sm font-semibold">{ts(lang, 'lotDueDateLabel')}</span>
                 <input
                   type="date"
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
                   required
-                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230] font-mono-num"
+                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] font-mono-num focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
                 />
               </label>
 
               <label className="block space-y-1.5">
-                <span className="text-sm font-semibold">Détails / tissu / conditions</span>
+                <span className="text-sm font-semibold">{ts(lang, 'lotDetailsLabel')}</span>
                 <textarea
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230]"
+                  className="w-full px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
                 />
               </label>
             </form>
 
-            <div className="flex justify-end gap-3 px-5 py-3.5 border-t border-[#d9e6f0] dark:border-[#24445a]">
+            <div className="flex justify-end gap-3 px-5 py-3.5 border-t border-[#e8ede9] dark:border-[#1e2722] bg-[#f4f6f4] dark:bg-[#0d1310]">
               <button
                 type="button"
                 onClick={() => setLotModalOpen(false)}
-                className="min-h-[46px] px-5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] text-sm font-semibold"
+                className="min-h-[46px] px-5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] text-sm font-semibold"
               >
                 {t(lang, 'Annuler')}
               </button>
@@ -986,7 +1005,7 @@ export function LotsView({
                 type="submit"
                 form="lot-form"
                 disabled={savingLot}
-                className="min-h-[46px] px-6 py-2 rounded-xl bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:text-[#08202f] text-white text-sm font-bold disabled:opacity-60"
+                className="min-h-[46px] px-6 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold disabled:opacity-60"
               >
                 {t(lang, 'Enregistrer')}
               </button>
@@ -1000,18 +1019,18 @@ export function LotsView({
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0c1d29]/55 backdrop-blur-xs p-0 sm:p-4"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#080b0a]/65 backdrop-blur-xs p-0 sm:p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setMemberModalLot(null);
           }}
         >
-          <div className="w-full max-w-2xl max-h-[92dvh] flex flex-col bg-white dark:bg-[#132b3b] text-[#0f2d42] dark:text-[#e6f4fc] rounded-t-2xl sm:rounded-2xl border border-[#d9e6f0] dark:border-[#24445a] shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-[#d9e6f0] dark:border-[#24445a]">
+          <div className="w-full max-w-2xl max-h-[92dvh] flex flex-col bg-white dark:bg-[#131916] text-[#101613] dark:text-[#f1f4f2] rounded-t-3xl sm:rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[#e8ede9] dark:border-[#1e2722] bg-[#f4f6f4] dark:bg-[#0d1310]">
               <div className="min-w-0">
-                <h2 className="text-lg font-bold truncate">
-                  {editingMember ? editingMember.nom : 'Ajouter une personne au lot'}
+                <h2 className="text-lg font-display font-semibold truncate">
+                  {editingMember ? editingMember.nom : ts(lang, 'lotMemberAddTitle')}
                 </h2>
-                <p className="text-xs text-[#4b677d] dark:text-[#9dbdd2] truncate">
+                <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae] truncate">
                   {memberModalLot.title}
                 </p>
               </div>
@@ -1019,7 +1038,7 @@ export function LotsView({
                 type="button"
                 onClick={() => setMemberModalLot(null)}
                 aria-label={t(lang, 'Fermer')}
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#4b677d] dark:text-[#9dbdd2] hover:bg-[#eef5fa] dark:hover:bg-[#1c394d]"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#5b665f] dark:text-[#a9b5ae] hover:bg-[#e7ece8] dark:hover:bg-[#1e2722]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1031,54 +1050,54 @@ export function LotsView({
               className="flex-1 overflow-y-auto px-5 py-5 space-y-5"
             >
               {memberError && (
-                <div className="rounded-xl border border-[#f5c2c0] bg-[#fef3f2] dark:bg-[#3a1a1a] px-4 py-3 text-sm font-medium text-[#b42318] dark:text-[#ffb4ab]">
+                <div className="rounded-xl border border-[#f2c4c2] bg-[#fdf2f2] dark:bg-[#2d1616] px-4 py-3 text-sm font-medium text-[#b92b27] dark:text-[#f27c75]">
                   {memberError}
                 </div>
               )}
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <label className="block space-y-1.5 sm:col-span-2">
-                  <span className="text-sm font-semibold">Nom complet *</span>
+                  <span className="text-sm font-semibold">{ts(lang, 'fullNameReq')}</span>
                   <input
                     value={memberNom}
                     onChange={(e) => setMemberNom(e.target.value)}
                     required
-                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230]"
+                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
                   />
                 </label>
 
                 <label className="block space-y-1.5">
-                  <span className="text-sm font-semibold">Rôle</span>
+                  <span className="text-sm font-semibold">{ts(lang, 'roleLabel')}</span>
                   <input
                     value={memberRole}
                     onChange={(e) => setMemberRole(e.target.value)}
-                    placeholder="Ex. Témoin, Mariée"
-                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230]"
+                    placeholder={ts(lang, 'rolePh')}
+                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
                   />
                 </label>
 
                 <label className="block space-y-1.5">
-                  <span className="text-sm font-semibold">Téléphone</span>
+                  <span className="text-sm font-semibold">{ts(lang, 'phoneLabel')}</span>
                   <input
                     value={memberTel}
                     inputMode="tel"
                     onChange={(e) => setMemberTel(e.target.value)}
-                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230] font-mono-num"
+                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] font-mono-num focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
                   />
                 </label>
 
                 <label className="block space-y-1.5 sm:col-span-2">
-                  <span className="text-sm font-semibold">Note</span>
+                  <span className="text-sm font-semibold">{t(lang, 'Notes')}</span>
                   <input
                     value={memberNote}
                     onChange={(e) => setMemberNote(e.target.value)}
-                    placeholder="Ex. Modèle spécial, coupe ample…"
-                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] bg-white dark:bg-[#0e2230]"
+                    placeholder={ts(lang, 'memberNotePh')}
+                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
                   />
                 </label>
               </div>
 
-              <div className="border-t border-[#d9e6f0] dark:border-[#24445a] pt-4">
+              <div className="border-t border-[#e8ede9] dark:border-[#1e2722] pt-4">
                 <PiecesMeasurementsEditor
                   lang={lang}
                   pieces={memberPieces}
@@ -1088,11 +1107,11 @@ export function LotsView({
               </div>
             </form>
 
-            <div className="flex justify-end gap-3 px-5 py-3.5 border-t border-[#d9e6f0] dark:border-[#24445a]">
+            <div className="flex justify-end gap-3 px-5 py-3.5 border-t border-[#e8ede9] dark:border-[#1e2722] bg-[#f4f6f4] dark:bg-[#0d1310]">
               <button
                 type="button"
                 onClick={() => setMemberModalLot(null)}
-                className="min-h-[46px] px-5 py-2 rounded-xl border border-[#c9dceb] dark:border-[#2e526b] text-sm font-semibold"
+                className="min-h-[46px] px-5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] text-sm font-semibold"
               >
                 {t(lang, 'Annuler')}
               </button>
@@ -1100,7 +1119,7 @@ export function LotsView({
                 type="submit"
                 form="lot-member-form"
                 disabled={savingMember}
-                className="min-h-[46px] px-6 py-2 rounded-xl bg-[#0b6fa8] hover:bg-[#095a89] dark:bg-[#7cc9f2] dark:text-[#08202f] text-white text-sm font-bold disabled:opacity-60"
+                className="min-h-[46px] px-6 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold disabled:opacity-60"
               >
                 {t(lang, 'Enregistrer')}
               </button>

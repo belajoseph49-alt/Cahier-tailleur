@@ -608,37 +608,61 @@ export async function agentCreateTailorWorkshop(
   return { status: 'created', email, atelierName };
 }
 
-export async function attributeUserReferralByCode(
+const REFERRAL_ATTRIBUTION_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+export async function attributeUserReferralDetailed(
   userId: number,
   rawAgentCode: string,
-): Promise<boolean> {
+): Promise<
+  | { status: 'linked'; agentId: number; agentName: string; agentCode: string }
+  | { status: 'invalid_code' | 'already_linked' | 'window_expired' }
+> {
   const code = normalizeAgentCode(rawAgentCode);
-  if (!code) return false;
+  if (!code) return { status: 'invalid_code' };
 
   const [agent] = await db
-    .select({ id: fieldAgents.id, active: fieldAgents.active })
+    .select({ id: fieldAgents.id, name: fieldAgents.name, code: fieldAgents.code, active: fieldAgents.active })
     .from(fieldAgents)
     .where(sql`upper(${fieldAgents.code}) = ${code}`)
     .limit(1);
-  if (!agent || !agent.active) return false;
+  if (!agent || !agent.active) return { status: 'invalid_code' };
 
-  const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const [targetUser] = await db
+    .select({
+      id: users.id,
+      recruitedByAgentId: users.recruitedByAgentId,
+      createdAt: users.createdAt,
+    })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  if (!targetUser) return { status: 'invalid_code' };
+  if (targetUser.recruitedByAgentId) return { status: 'already_linked' };
+
+  const cutoff = new Date(Date.now() - REFERRAL_ATTRIBUTION_WINDOW_MS);
+  if (targetUser.createdAt.getTime() < cutoff.getTime()) {
+    return { status: 'window_expired' };
+  }
+
   const updated = await db
     .update(users)
     .set({
       recruitedByAgentId: agent.id,
       recruitedAt: new Date(),
     })
-    .where(
-      and(
-        eq(users.id, userId),
-        isNull(users.recruitedByAgentId),
-        gt(users.createdAt, cutoff),
-      ),
-    )
+    .where(and(eq(users.id, userId), isNull(users.recruitedByAgentId)))
     .returning({ id: users.id });
 
-  return updated.length > 0;
+  if (updated.length === 0) return { status: 'already_linked' };
+  return { status: 'linked', agentId: agent.id, agentName: agent.name, agentCode: agent.code };
+}
+
+export async function attributeUserReferralByCode(
+  userId: number,
+  rawAgentCode: string,
+): Promise<boolean> {
+  const res = await attributeUserReferralDetailed(userId, rawAgentCode);
+  return res.status === 'linked';
 }
 
 export async function cleanupExpiredAgentSessions(): Promise<number> {

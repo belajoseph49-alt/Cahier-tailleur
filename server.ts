@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
+import { Readable } from 'stream';
 import { fileURLToPath } from 'url';
 import {
   isAdminUser,
@@ -11,6 +12,7 @@ import {
   requireOwner,
   type AuthRequest,
 } from './src/middleware/auth.ts';
+import { formatSseFrame, realtimeBus } from './src/lib/realtimeBus.ts';
 import {
   addAdminEmail,
   adminApproveSubscriptionPayment,
@@ -33,7 +35,9 @@ import {
   deleteSavedClientForUid,
   getAdminDiagnostics,
   getAdminOverview,
+  getAppDistributionSettings,
   getAtelierDataForUid,
+  getAtelierProStateForUid,
   getLatestAppAnnouncement,
   getPaymentSettings,
   getWorkshopById,
@@ -45,6 +49,8 @@ import {
   recordSubscriptionPaymentForUid,
   removeAdminEmailById,
   runAdminMaintenanceCleanup,
+  saveAppDistributionSettings,
+  saveAtelierProStateForUid,
   setOrderDeliveredForUid,
   updateLotForUid,
   updateOrderForUid,
@@ -53,6 +59,11 @@ import {
   upsertSavedClientForUid,
   type EmployeeScope,
 } from './src/db/atelier.ts';
+import {
+  ingestAdminMobileMoneySms,
+  listMobileMoneyReceipts,
+  verifyClientSubscriptionSms,
+} from './src/db/mobileMoney.ts';
 import {
   clearPinForUserById,
   consumeAuthCodeAndLogin,
@@ -74,6 +85,7 @@ import {
 import {
   agentCreateTailorWorkshop,
   attributeUserReferralByCode,
+  attributeUserReferralDetailed,
   cleanupExpiredAgentSessions,
   createFieldAgent,
   deleteFieldAgent,
@@ -85,6 +97,12 @@ import {
   verifyFieldAgentLogin,
   type AgentSessionIdentity,
 } from './src/db/fieldAgents.ts';
+import {
+  DEFAULT_APK_FILENAME,
+  isSafePublicHttpsUrl,
+  resolveApkDistributionInput,
+  sanitizeApkDownloadUrl,
+} from './src/utils/installLink.ts';
 import {
   isEmailDeliveryConfigured,
   sendAuthCodeEmail,
@@ -106,6 +124,12 @@ import {
   validateOrderInput,
   validateSubscriptionPhone,
 } from './src/utils/tailor.ts';
+import {
+  isAllowedModelImageHost,
+  translateQueryForWebSearch,
+  type ModelWebStyleId,
+  type WebModelResult,
+} from './src/utils/modelWebSearch.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -131,17 +155,32 @@ function checkRateLimit(key: string, maxRequests: number, windowMs: number): boo
   return true;
 }
 
+const APP_VERSION_NAME = (() => {
+  try {
+    const pkgPath = path.resolve(process.cwd(), 'package.json');
+    if (fs.existsSync(pkgPath)) {
+      const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as { version?: unknown };
+      if (typeof pkg.version === 'string' && pkg.version.trim()) {
+        return pkg.version.trim();
+      }
+    }
+  } catch {
+    // ignore read failure
+  }
+  return '2.1.0';
+})();
+
 const APP_BUILD_VERSION = (() => {
   try {
     const distHtml = path.resolve(process.cwd(), 'dist', 'index.html');
     if (fs.existsSync(distHtml)) {
       const content = fs.readFileSync(distHtml);
-      return crypto.createHash('sha256').update(content).digest('hex').slice(0, 16);
+      return `${APP_VERSION_NAME}-${crypto.createHash('sha256').update(content).digest('hex').slice(0, 12)}`;
     }
   } catch {
     // fallback to boot timestamp
   }
-  return `dev-${Date.now()}`;
+  return `${APP_VERSION_NAME}-dev-${Date.now()}`;
 })();
 
 app.get('/api/health', (_req, res) => {
@@ -150,7 +189,7 @@ app.get('/api/health', (_req, res) => {
 
 app.get('/api/app-version', (_req, res) => {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-  res.json({ version: APP_BUILD_VERSION });
+  res.json({ version: APP_BUILD_VERSION, versionName: APP_VERSION_NAME });
 });
 
 app.get('/api/announcements/latest', async (_req, res) => {
@@ -192,13 +231,368 @@ async function guardAccess(req: AuthRequest, res: express.Response): Promise<boo
       return false;
     }
     res.status(402).json({
-      error: 'Votre essai gratuit de 7 jours est terminé.',
+      error: 'Votre essai gratuit d’un mois est terminé.',
       code: 'expired',
     });
     return false;
   }
   return true;
 }
+
+function getLocalApkFilePath(): string | null {
+  const candidates = [
+    path.resolve(__dirname, 'public', 'downloads', DEFAULT_APK_FILENAME),
+    path.resolve(__dirname, 'dist', 'downloads', DEFAULT_APK_FILENAME),
+  ];
+  for (const candidate of candidates) {
+    try {
+      if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+        return candidate;
+      }
+    } catch {
+      // ignore fs errors
+    }
+  }
+  return null;
+}
+
+app.get('/downloads/cahier-du-tailleur.apk', (_req, res) => {
+  const filePath = getLocalApkFilePath();
+  if (!filePath) {
+    res.status(404).json({ error: 'Fichier APK non encore placé sur le serveur.' });
+    return;
+  }
+  res.setHeader('Content-Type', 'application/vnd.android.package-archive');
+  res.setHeader('Content-Disposition', `attachment; filename="${DEFAULT_APK_FILENAME}"`);
+  res.setHeader('Cache-Control', 'no-cache');
+  res.sendFile(filePath);
+});
+
+interface ApkAvailabilityCache {
+  url: string;
+  available: boolean;
+  httpStatus: number;
+  checkedAt: number;
+}
+
+const APK_AVAILABILITY_TTL_MS = 30_000;
+let apkAvailabilityCache: ApkAvailabilityCache | null = null;
+
+async function resolveCurrentApkConfig(): Promise<{
+  apkUrl: string;
+  githubRepo: string;
+  source: 'local' | 'admin' | 'env' | 'none';
+  updatedAt: string | null;
+}> {
+  const localApk = getLocalApkFilePath();
+  const dbConfig = await getAppDistributionSettings();
+  const envApk = sanitizeApkDownloadUrl(
+    process.env['ANDROID_APK_URL'] || process.env['VITE_ANDROID_APK_URL'] || '',
+  );
+
+  if (localApk) {
+    return {
+      apkUrl: `/downloads/${DEFAULT_APK_FILENAME}`,
+      githubRepo: dbConfig.githubRepo || '',
+      source: 'local',
+      updatedAt: dbConfig.updatedAt,
+    };
+  }
+
+  const dbApk = sanitizeApkDownloadUrl(dbConfig.apkUrl);
+  if (dbApk) {
+    return {
+      apkUrl: dbApk,
+      githubRepo: dbConfig.githubRepo || '',
+      source: 'admin',
+      updatedAt: dbConfig.updatedAt,
+    };
+  }
+
+  return {
+    apkUrl: envApk || '',
+    githubRepo: dbConfig.githubRepo || '',
+    source: envApk ? 'env' : 'none',
+    updatedAt: dbConfig.updatedAt,
+  };
+}
+
+async function fetchSafePublicHttps(
+  initialUrl: string,
+  method: 'GET' | 'HEAD',
+  signal: AbortSignal,
+  maxHops = 4,
+): Promise<Response | null> {
+  let currentUrl = initialUrl;
+  for (let hop = 0; hop <= maxHops; hop++) {
+    if (!isSafePublicHttpsUrl(currentUrl)) {
+      return null;
+    }
+    const response = await fetch(currentUrl, {
+      method,
+      redirect: 'manual',
+      signal,
+      headers: { 'User-Agent': 'cahier-du-tailleur' },
+    });
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get('location');
+      if (!location) return null;
+      currentUrl = new URL(location, currentUrl).toString();
+      continue;
+    }
+    return response;
+  }
+  return null;
+}
+
+async function probeApkAvailability(
+  apkUrl: string,
+  forceRefresh = false,
+): Promise<{ available: boolean; httpStatus: number }> {
+  if (!apkUrl) return { available: false, httpStatus: 404 };
+  if (apkUrl.startsWith('/downloads/')) {
+    const exists = Boolean(getLocalApkFilePath());
+    return { available: exists, httpStatus: exists ? 200 : 404 };
+  }
+
+  const now = Date.now();
+  if (
+    !forceRefresh &&
+    apkAvailabilityCache &&
+    apkAvailabilityCache.url === apkUrl &&
+    now - apkAvailabilityCache.checkedAt < APK_AVAILABILITY_TTL_MS
+  ) {
+    return {
+      available: apkAvailabilityCache.available,
+      httpStatus: apkAvailabilityCache.httpStatus,
+    };
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    const res = await fetchSafePublicHttps(apkUrl, 'HEAD', controller.signal);
+    if (!res) {
+      apkAvailabilityCache = { url: apkUrl, available: false, httpStatus: 0, checkedAt: now };
+      return { available: false, httpStatus: 0 };
+    }
+    const available = res.ok;
+    const httpStatus = res.status;
+    apkAvailabilityCache = { url: apkUrl, available, httpStatus, checkedAt: now };
+    return { available, httpStatus };
+  } catch {
+    apkAvailabilityCache = { url: apkUrl, available: false, httpStatus: 0, checkedAt: now };
+    return { available: false, httpStatus: 0 };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+app.get('/api/app-distribution', async (req, res) => {
+  try {
+    const config = await resolveCurrentApkConfig();
+    const fresh = req.query['fresh'] === '1' || req.query['fresh'] === 'true';
+    const shouldCheck = req.query['check'] === '1' || req.query['check'] === 'true' || fresh;
+
+    let available: boolean | undefined;
+    let httpStatus: number | undefined;
+    if (shouldCheck && config.apkUrl) {
+      const probe = await probeApkAvailability(config.apkUrl, fresh);
+      available = probe.available;
+      httpStatus = probe.httpStatus;
+    }
+
+    res.json({
+      apkUrl: config.apkUrl || null,
+      downloadUrl: config.apkUrl ? '/api/app-distribution/download' : null,
+      githubRepo: config.githubRepo,
+      source: config.source,
+      updatedAt: config.updatedAt,
+      ...(available !== undefined ? { available, httpStatus } : {}),
+    });
+  } catch (error) {
+    console.error('GET /api/app-distribution failed:', error);
+    const fallback = sanitizeApkDownloadUrl(
+      process.env['ANDROID_APK_URL'] || process.env['VITE_ANDROID_APK_URL'] || '',
+    );
+    res.json({
+      apkUrl: fallback || null,
+      downloadUrl: fallback ? '/api/app-distribution/download' : null,
+      githubRepo: '',
+      source: fallback ? 'env' : 'none',
+    });
+  }
+});
+
+app.get('/api/app-distribution/download', async (_req, res) => {
+  try {
+    const localApk = getLocalApkFilePath();
+    if (localApk) {
+      res.setHeader('Content-Type', 'application/vnd.android.package-archive');
+      res.setHeader('Content-Disposition', `attachment; filename="${DEFAULT_APK_FILENAME}"`);
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'no-cache');
+      res.sendFile(localApk);
+      return;
+    }
+
+    const config = await resolveCurrentApkConfig();
+    const remoteUrl = sanitizeApkDownloadUrl(config.apkUrl);
+    if (!remoteUrl || remoteUrl.startsWith('/downloads/')) {
+      res.status(404).json({
+        error: 'Aucun fichier APK Android n’est encore configuré.',
+        code: 'apk_not_configured',
+      });
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 30_000);
+    try {
+      const upstream = await fetchSafePublicHttps(remoteUrl, 'GET', controller.signal);
+      if (!upstream) {
+        res.status(400).json({
+          error: 'Le lien APK redirige vers une adresse non autorisée.',
+          code: 'apk_redirect_blocked',
+        });
+        return;
+      }
+
+      if (!upstream.ok || !upstream.body) {
+        apkAvailabilityCache = {
+          url: remoteUrl,
+          available: false,
+          httpStatus: upstream.status,
+          checkedAt: Date.now(),
+        };
+        res.status(upstream.status === 404 ? 404 : 502).json({
+          error:
+            upstream.status === 404
+              ? 'Le fichier APK n’est pas encore accessible sur GitHub (dépôt privé ou compilation en attente).'
+              : 'Impossible de récupérer le fichier APK pour le moment.',
+          code: 'apk_unavailable',
+          httpStatus: upstream.status,
+        });
+        return;
+      }
+
+      apkAvailabilityCache = {
+        url: remoteUrl,
+        available: true,
+        httpStatus: upstream.status,
+        checkedAt: Date.now(),
+      };
+
+      res.setHeader('Content-Type', 'application/vnd.android.package-archive');
+      res.setHeader('Content-Disposition', `attachment; filename="${DEFAULT_APK_FILENAME}"`);
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'no-store');
+      const contentLength = upstream.headers.get('content-length');
+      if (contentLength) {
+        res.setHeader('Content-Length', contentLength);
+      }
+
+      const nodeStream = Readable.fromWeb(
+        upstream.body as unknown as import('stream/web').ReadableStream,
+      );
+      nodeStream.on('error', (streamErr) => {
+        console.error('APK proxy stream error:', streamErr);
+        if (!res.headersSent) {
+          res.status(502).end();
+        } else {
+          res.destroy(streamErr);
+        }
+      });
+      nodeStream.pipe(res);
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch (error) {
+    console.error('GET /api/app-distribution/download failed:', error);
+    if (!res.headersSent) {
+      res.status(502).json({
+        error: 'Impossible de télécharger le fichier APK pour le moment.',
+        code: 'apk_download_failed',
+      });
+    }
+  }
+});
+
+app.put('/api/admin/app-distribution', requireAuth, requireAdmin, async (req: AuthRequest, res) => {
+  try {
+    const rawGithubRepo =
+      typeof req.body?.githubRepo === 'string' ? req.body.githubRepo.trim() : '';
+    const rawApkUrl =
+      typeof req.body?.apkUrl === 'string' ? req.body.apkUrl.trim() : '';
+
+    apkAvailabilityCache = null;
+
+    if (!rawGithubRepo && !rawApkUrl) {
+      const cleared = await saveAppDistributionSettings({
+        apkUrl: '',
+        githubRepo: '',
+        updatedBy: req.user!.email || req.user!.uid,
+      });
+      realtimeBus.publish(
+        {
+          type: 'distribution:updated',
+          actor: 'admin',
+          message: 'Configuration APK mise à jour.',
+        },
+        { admin: true, allUsers: true },
+      );
+      res.json({
+        apkUrl: null,
+        downloadUrl: null,
+        githubRepo: cleared.githubRepo,
+        updatedAt: cleared.updatedAt,
+      });
+      return;
+    }
+
+    const resolved = resolveApkDistributionInput({
+      githubRepo: rawGithubRepo,
+      apkUrl: rawApkUrl,
+    });
+
+    if (!resolved.apkUrl) {
+      res.status(400).json({
+        error:
+          'Indiquez un dépôt GitHub valide (ex. moncompte/cahier-du-tailleur) ou un lien HTTPS vers le fichier .apk.',
+      });
+      return;
+    }
+
+    const saved = await saveAppDistributionSettings({
+      apkUrl: resolved.apkUrl,
+      githubRepo: resolved.githubRepo,
+      updatedBy: req.user!.email || req.user!.uid,
+    });
+
+    const probe = await probeApkAvailability(saved.apkUrl, true);
+
+    realtimeBus.publish(
+      {
+        type: 'distribution:updated',
+        actor: 'admin',
+        message: 'Lien APK Android mis à jour instantanément.',
+      },
+      { admin: true, allUsers: true },
+    );
+
+    res.json({
+      apkUrl: saved.apkUrl,
+      downloadUrl: '/api/app-distribution/download',
+      githubRepo: saved.githubRepo,
+      updatedAt: saved.updatedAt,
+      available: probe.available,
+      httpStatus: probe.httpStatus,
+    });
+  } catch (error) {
+    console.error('PUT /api/admin/app-distribution failed:', error);
+    res.status(500).json({ error: 'Impossible d’enregistrer le lien APK Android.' });
+  }
+});
 
 app.get('/api/auth/me', requireAuth, async (req: AuthRequest, res) => {
   try {
@@ -269,6 +663,32 @@ app.post('/api/auth/login-pin', async (req, res) => {
       }
       res.status(401).json({ error: 'Identifiant ou code PIN incorrect.' });
       return;
+    }
+
+    const referralCode =
+      typeof req.body?.referralCode === 'string'
+        ? req.body.referralCode
+        : typeof req.headers['x-referral-code'] === 'string'
+          ? req.headers['x-referral-code']
+          : '';
+    if (result.role !== 'employee' && referralCode) {
+      const ownerRow = await findUserByEmail(result.email);
+      if (ownerRow) {
+        const linked = await attributeUserReferralDetailed(ownerRow.id, referralCode).catch(
+          () => null,
+        );
+        if (linked && linked.status === 'linked') {
+          realtimeBus.publish(
+            {
+              type: 'referral:linked',
+              actor: 'user',
+              agentId: linked.agentId,
+              userEmail: result.email,
+            },
+            { admin: true, agentId: linked.agentId, userEmail: result.email },
+          );
+        }
+      }
     }
 
     const admin =
@@ -531,15 +951,29 @@ app.get('/api/atelier', requireAuth, async (req: AuthRequest, res) => {
     if (!isEmployee && referralCode && req.user?.email) {
       const ownerRow = await findUserByEmail(req.user.email);
       if (ownerRow) {
-        await attributeUserReferralByCode(ownerRow.id, referralCode).catch(() => {});
+        const linked = await attributeUserReferralDetailed(ownerRow.id, referralCode).catch(
+          () => null,
+        );
+        if (linked && linked.status === 'linked') {
+          realtimeBus.publish(
+            {
+              type: 'referral:linked',
+              actor: 'user',
+              agentId: linked.agentId,
+              userEmail: req.user.email,
+            },
+            { admin: true, agentId: linked.agentId, userUid: req.user!.uid },
+          );
+        }
       }
     }
     const security = isEmployee
       ? { hasPin: true, pinUpdatedAt: null, emailDeliveryConfigured: false }
       : await getUserSecurityStatus(req.user!.uid);
-    const [employees, lotsList] = await Promise.all([
+    const [employees, lotsList, atelierPro] = await Promise.all([
       isEmployee ? Promise.resolve([]) : listEmployeesForOwnerUid(req.user!.uid),
       listLotsForUid(req.user!.uid, req.user!.email ?? '', scopeEmployee),
+      getAtelierProStateForUid(req.user!.uid, req.user!.email ?? ''),
     ]);
     res.json({
       ...data,
@@ -556,10 +990,141 @@ app.get('/api/atelier', requireAuth, async (req: AuthRequest, res) => {
       emailDeliveryConfigured: security.emailDeliveryConfigured,
       employees,
       lots: lotsList,
+      atelierPro,
     });
   } catch (error) {
     console.error('GET /api/atelier failed:', error);
     res.status(500).json({ error: 'Impossible de charger vos commandes.' });
+  }
+});
+
+app.get('/api/atelier-pro', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const atelierPro = await getAtelierProStateForUid(req.user!.uid, req.user!.email ?? '');
+    res.json({ atelierPro });
+  } catch (error) {
+    console.error('GET /api/atelier-pro failed:', error);
+    res.status(500).json({ error: 'Impossible de charger les données Atelier Pro.' });
+  }
+});
+
+app.put('/api/atelier-pro', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    if (!(await guardAccess(req, res))) return;
+    const isEmployee = req.user!.role === 'employee';
+    const b = req.body && typeof req.body === 'object' ? req.body : {};
+    const saved = await saveAtelierProStateForUid(
+      req.user!.uid,
+      req.user!.email ?? '',
+      {
+        currency: b.currency,
+        orderMeta: b.orderMeta,
+        expenses: b.expenses,
+        stockItems: b.stockItems,
+        workerAdvances: b.workerAdvances,
+        measurementHistory: b.measurementHistory,
+      },
+      { employeeOnlyOrderMeta: isEmployee },
+    );
+    realtimeBus.publish(
+      {
+        type: 'atelier-pro:updated',
+        actor: isEmployee ? 'employee' : 'user',
+      },
+      { userUid: req.user!.uid },
+    );
+    res.json({ atelierPro: saved });
+  } catch (error) {
+    console.error('PUT /api/atelier-pro failed:', error);
+    res.status(500).json({ error: 'Impossible d’enregistrer les données Atelier Pro.' });
+  }
+});
+
+// Authenticated live SSE stream for users and admins (instant system updates)
+app.get('/api/realtime/stream', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const isAdmin = req.user?.role !== 'employee' && (await isAdminUser(req.user));
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders?.();
+    res.write(formatSseFrame('ready', { ok: true, isAdmin }));
+
+    const unsubscribe = realtimeBus.subscribe({
+      kind: 'user',
+      uid: req.user!.uid,
+      email: req.user!.email ?? '',
+      isAdmin,
+      send: (chunk) => {
+        res.write(chunk);
+      },
+    });
+    const keepalive = setInterval(() => {
+      try {
+        res.write(': ping\n\n');
+      } catch {
+        clearInterval(keepalive);
+      }
+    }, 25000);
+
+    req.on('close', () => {
+      clearInterval(keepalive);
+      unsubscribe();
+    });
+  } catch (error) {
+    console.error('GET /api/realtime/stream failed:', error);
+    if (!res.headersSent) {
+      res.status(500).json({ error: 'Flux temps réel indisponible.' });
+    }
+  }
+});
+
+app.post('/api/referral/apply', requireAuth, requireOwner, async (req: AuthRequest, res) => {
+  try {
+    const rawCode = typeof req.body?.referralCode === 'string' ? req.body.referralCode : '';
+    if (!rawCode.trim()) {
+      res.status(400).json({ error: 'Saisissez un code de parrainage agent.' });
+      return;
+    }
+    const ownerRow = req.user?.email ? await findUserByEmail(req.user.email) : null;
+    if (!ownerRow) {
+      res.status(404).json({ error: 'Compte introuvable.' });
+      return;
+    }
+    const result = await attributeUserReferralDetailed(ownerRow.id, rawCode);
+    if (result.status === 'linked') {
+      realtimeBus.publish(
+        {
+          type: 'referral:linked',
+          actor: 'user',
+          agentId: result.agentId,
+          userEmail: req.user?.email ?? '',
+        },
+        { admin: true, agentId: result.agentId, userUid: req.user!.uid },
+      );
+      res.json({
+        ok: true,
+        agentName: result.agentName,
+        agentCode: result.agentCode,
+        message: `Compte rattaché au code agent ${result.agentCode} (${result.agentName}).`,
+      });
+      return;
+    }
+    if (result.status === 'already_linked') {
+      res.status(409).json({ error: 'Ce compte est déjà rattaché à un agent terrain.' });
+      return;
+    }
+    if (result.status === 'window_expired') {
+      res.status(400).json({
+        error: 'Le délai de rattachement (7 jours après inscription) est dépassé.',
+      });
+      return;
+    }
+    res.status(404).json({ error: 'Code agent introuvable ou inactif.' });
+  } catch (error) {
+    console.error('POST /api/referral/apply failed:', error);
+    res.status(500).json({ error: 'Impossible d’enregistrer le code de parrainage.' });
   }
 });
 
@@ -606,6 +1171,21 @@ app.put('/api/settings', requireAuth, requireOwner, async (req: AuthRequest, res
         atelierLat,
         atelierLng,
         lang,
+      },
+    );
+    const ownerRow = req.user?.email
+      ? await findUserByEmail(req.user.email).catch(() => null)
+      : null;
+    realtimeBus.publish(
+      {
+        type: 'workshop:updated',
+        actor: 'user',
+        userEmail: req.user?.email ?? '',
+      },
+      {
+        admin: true,
+        userUid: req.user!.uid,
+        agentId: ownerRow?.recruitedByAgentId ?? null,
       },
     );
     res.json(updated);
@@ -783,6 +1363,10 @@ app.post('/api/admin/users', requireAuth, requireAdmin, async (req, res) => {
       return;
     }
     const overview = await getAdminOverview();
+    realtimeBus.publish(
+      { type: 'workshop:created', actor: 'admin', userEmail: rawEmail },
+      { admin: true },
+    );
     res.status(201).json(overview);
   } catch (error) {
     console.error('POST /api/admin/users failed:', error);
@@ -1154,6 +1738,10 @@ app.post('/api/admin/agents', requireAuth, requireAdmin, async (req: AuthRequest
       return;
     }
     const data = await listFieldAgentsForAdmin(month);
+    realtimeBus.publish(
+      { type: 'agent:updated', actor: 'admin' },
+      { admin: true },
+    );
     res.status(201).json({ ...data, createdCode: result.code });
   } catch (error) {
     console.error('POST /api/admin/agents failed:', error);
@@ -1194,6 +1782,10 @@ app.patch('/api/admin/agents/:id', requireAuth, requireAdmin, async (req, res) =
       return;
     }
     const data = await listFieldAgentsForAdmin(month);
+    realtimeBus.publish(
+      { type: 'agent:updated', actor: 'admin', agentId },
+      { admin: true, agentId },
+    );
     res.json(data);
   } catch (error) {
     console.error('PATCH /api/admin/agents/:id failed:', error);
@@ -1215,6 +1807,10 @@ app.delete('/api/admin/agents/:id', requireAuth, requireAdmin, async (req, res) 
       return;
     }
     const data = await listFieldAgentsForAdmin(month);
+    realtimeBus.publish(
+      { type: 'agent:updated', actor: 'admin', agentId },
+      { admin: true, agentId },
+    );
     res.json(data);
   } catch (error) {
     console.error('DELETE /api/admin/agents/:id failed:', error);
@@ -1305,6 +1901,35 @@ app.post('/api/agent/logout', requireAgentAuth, async (req: AgentAuthRequest, re
   }
 });
 
+app.get('/api/agent/realtime/stream', requireAgentAuth, (req: AgentAuthRequest, res) => {
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders?.();
+  res.write(formatSseFrame('ready', { ok: true, agentId: req.agent!.agentId }));
+
+  const unsubscribe = realtimeBus.subscribe({
+    kind: 'agent',
+    agentId: req.agent!.agentId,
+    send: (chunk) => {
+      res.write(chunk);
+    },
+  });
+  const keepalive = setInterval(() => {
+    try {
+      res.write(': ping\n\n');
+    } catch {
+      clearInterval(keepalive);
+    }
+  }, 25000);
+
+  req.on('close', () => {
+    clearInterval(keepalive);
+    unsubscribe();
+  });
+});
+
 app.get('/api/agent/dashboard', requireAgentAuth, async (req: AgentAuthRequest, res) => {
   const month = typeof req.query.month === 'string' ? req.query.month : undefined;
   try {
@@ -1358,6 +1983,15 @@ app.post('/api/agent/workshops', requireAgentAuth, async (req: AgentAuthRequest,
       return;
     }
     const dashboard = await getAgentDashboard(req.agent!.agentId);
+    realtimeBus.publish(
+      {
+        type: 'workshop:created',
+        actor: 'agent',
+        agentId: req.agent!.agentId,
+        userEmail: result.email,
+      },
+      { admin: true, agentId: req.agent!.agentId },
+    );
     res.status(201).json({
       created: {
         email: result.email,
@@ -1407,6 +2041,17 @@ app.patch(
         return;
       }
       const overview = await getAdminOverview();
+      const targetWorkshop = overview.workshops.find((w) => w.id === targetId);
+      realtimeBus.publish(
+        {
+          type: 'subscription:updated',
+          actor: 'admin',
+          workshopId: targetId,
+          userEmail: targetWorkshop?.email,
+          message: 'Votre abonnement a été mis à jour instantanément.',
+        },
+        { admin: true, userEmail: targetWorkshop?.email },
+      );
       res.json(overview);
     } catch (error) {
       console.error('PATCH /api/admin/users/:id/subscription failed:', error);
@@ -1602,6 +2247,75 @@ app.put(
   },
 );
 
+app.get(
+  '/api/admin/mobile-money/receipts',
+  requireAuth,
+  requireAdmin,
+  async (_req, res) => {
+    try {
+      const receipts = await listMobileMoneyReceipts(40);
+      res.json({ receipts });
+    } catch (error) {
+      console.error('GET /api/admin/mobile-money/receipts failed:', error);
+      res.status(500).json({ error: 'Impossible de charger les reçus SMS.' });
+    }
+  },
+);
+
+app.post(
+  '/api/admin/mobile-money/ingest-sms',
+  requireAuth,
+  requireAdmin,
+  async (req: AuthRequest, res) => {
+    const ip = req.ip || 'unknown';
+    if (!checkRateLimit(`mm-ingest:${ip}:${req.user?.uid ?? ''}`, 60, 60 * 1000)) {
+      res.status(429).json({ error: 'Trop de requêtes SMS. Patientez un instant.' });
+      return;
+    }
+    const b = req.body ?? {};
+    const rawBody = typeof b.rawBody === 'string' ? b.rawBody : typeof b.smsText === 'string' ? b.smsText : '';
+    const smsSender = typeof b.smsSender === 'string' ? b.smsSender : typeof b.sender === 'string' ? b.sender : '';
+    const receiverPhone = typeof b.receiverPhone === 'string' ? b.receiverPhone : '';
+
+    if (!rawBody.trim()) {
+      res.status(400).json({ error: 'Texte du SMS requis.' });
+      return;
+    }
+
+    try {
+      const result = await ingestAdminMobileMoneySms({
+        rawBody,
+        smsSender,
+        receiverPhone,
+        ingestedByEmail: req.user?.email ?? '',
+      });
+
+      if (result.status === 'stored' && result.matched && result.activatedUserUid) {
+        realtimeBus.publish(
+          {
+            type: 'payment:reviewed',
+            actor: 'admin',
+            status: 'approved',
+            userEmail: result.activatedUserEmail,
+            message: 'Paiement Mobile Money vérifié automatiquement. Abonnement actif !',
+          },
+          {
+            admin: true,
+            userUid: result.activatedUserUid,
+            userEmail: result.activatedUserEmail,
+          },
+        );
+      }
+
+      const receipts = await listMobileMoneyReceipts(40);
+      res.json({ result, receipts });
+    } catch (error) {
+      console.error('POST /api/admin/mobile-money/ingest-sms failed:', error);
+      res.status(500).json({ error: 'Impossible de traiter le SMS Mobile Money.' });
+    }
+  },
+);
+
 app.post(
   '/api/admin/payments/:id/approve',
   requireAuth,
@@ -1623,6 +2337,19 @@ app.post(
         return;
       }
       const overview = await getAdminOverview();
+      const approvedPayment = overview.recentPayments.find(
+        (p) => String(p.id) === String(paymentId),
+      );
+      realtimeBus.publish(
+        {
+          type: 'payment:reviewed',
+          actor: 'admin',
+          status: 'approved',
+          userEmail: approvedPayment?.userEmail,
+          message: 'Votre paiement a été validé. Votre abonnement est actif.',
+        },
+        { admin: true, userEmail: approvedPayment?.userEmail },
+      );
       res.json(overview);
     } catch (error) {
       console.error('POST /api/admin/payments/:id/approve failed:', error);
@@ -1652,6 +2379,19 @@ app.post(
         return;
       }
       const overview = await getAdminOverview();
+      const rejectedPayment = overview.recentPayments.find(
+        (p) => String(p.id) === String(paymentId),
+      );
+      realtimeBus.publish(
+        {
+          type: 'payment:reviewed',
+          actor: 'admin',
+          status: 'rejected',
+          userEmail: rejectedPayment?.userEmail,
+          message: 'Votre demande de paiement a été refusée. Contactez le support.',
+        },
+        { admin: true, userEmail: rejectedPayment?.userEmail },
+      );
       res.json(overview);
     } catch (error) {
       console.error('POST /api/admin/payments/:id/reject failed:', error);
@@ -1679,6 +2419,16 @@ app.patch(
         return;
       }
       const overview = await getAdminOverview();
+      const targetWorkshop = overview.workshops.find((w) => w.id === targetId);
+      realtimeBus.publish(
+        {
+          type: 'workshop:updated',
+          actor: 'admin',
+          workshopId: targetId,
+          userEmail: targetWorkshop?.email,
+        },
+        { admin: true, userEmail: targetWorkshop?.email },
+      );
       res.json(overview);
     } catch (error) {
       console.error('PATCH /api/admin/users/:id/suspend failed:', error);
@@ -1840,12 +2590,94 @@ app.post('/api/subscription/pay', requireAuth, requireOwner, async (req: AuthReq
       methodId,
       phone,
     );
+    realtimeBus.publish(
+      {
+        type: 'payment:submitted',
+        actor: 'user',
+        userEmail: req.user?.email ?? '',
+      },
+      { admin: true, userUid: req.user!.uid },
+    );
     res.status(201).json(result);
   } catch (error) {
     console.error('POST /api/subscription/pay failed:', error);
     res.status(500).json({ error: 'Impossible d’activer l’abonnement.' });
   }
 });
+
+app.post(
+  '/api/subscription/verify-sms',
+  requireAuth,
+  requireOwner,
+  async (req: AuthRequest, res) => {
+    const ip = req.ip || 'unknown';
+    if (!checkRateLimit(`mm-verify:${ip}:${req.user!.uid}`, 20, 10 * 60 * 1000)) {
+      res.status(429).json({
+        error: 'Trop de tentatives de vérification. Réessayez dans quelques minutes.',
+      });
+      return;
+    }
+
+    try {
+      const b = req.body ?? {};
+      const planId = isValidPlanId(b.plan) ? b.plan : '1m';
+      const methodId = isValidPaymentMethodId(b.method) ? b.method : 'orange_money';
+      const phone = typeof b.phone === 'string' ? b.phone : '';
+      const transactionCode =
+        typeof b.transactionCode === 'string' ? b.transactionCode : '';
+      const smsText = typeof b.smsText === 'string' ? b.smsText : '';
+
+      const result = await verifyClientSubscriptionSms({
+        uid: req.user!.uid,
+        email: req.user!.email ?? '',
+        planId,
+        methodId,
+        phone,
+        transactionCode,
+        smsText,
+      });
+
+      if (result.status === 'invalid_input' || result.status === 'wrong_recipient' || result.status === 'invalid_amount') {
+        res.status(400).json({ error: result.error, code: result.status });
+        return;
+      }
+      if (result.status === 'already_used' || result.status === 'already_claimed') {
+        res.status(409).json({ error: result.error, code: result.status });
+        return;
+      }
+
+      if (result.status === 'confirmed_auto') {
+        realtimeBus.publish(
+          {
+            type: 'payment:reviewed',
+            actor: 'admin',
+            status: 'approved',
+            userEmail: req.user?.email ?? '',
+            message: 'Paiement Mobile Money confirmé automatiquement. Votre abonnement est actif !',
+          },
+          { admin: true, userUid: req.user!.uid, userEmail: req.user?.email ?? '' },
+        );
+        res.status(200).json(result);
+        return;
+      }
+
+      realtimeBus.publish(
+        {
+          type: 'payment:submitted',
+          actor: 'user',
+          userEmail: req.user?.email ?? '',
+        },
+        { admin: true, userUid: req.user!.uid },
+      );
+      res.status(202).json(result);
+    } catch (error) {
+      console.error('POST /api/subscription/verify-sms failed:', error);
+      res.status(500).json({
+        error: 'Impossible de vérifier ce paiement Mobile Money.',
+      });
+    }
+  },
+);
 
 app.post('/api/orders', requireAuth, async (req: AuthRequest, res) => {
   try {
@@ -1854,6 +2686,8 @@ app.post('/api/orders', requireAuth, async (req: AuthRequest, res) => {
     const b = req.body ?? {};
     const rawPhoto = typeof b.photo === 'string' ? b.photo : '';
     const photo = isSafeImageDataUrl(rawPhoto) ? rawPhoto : '';
+    const rawModelPhoto = typeof b.modelPhoto === 'string' ? b.modelPhoto : '';
+    const modelPhoto = isSafeImageDataUrl(rawModelPhoto) ? rawModelPhoto : '';
     const payload = {
       nom: typeof b.nom === 'string' ? b.nom : '',
       tel: typeof b.tel === 'string' ? b.tel : '',
@@ -1861,12 +2695,14 @@ app.post('/api/orders', requireAuth, async (req: AuthRequest, res) => {
       prix: Number(b.prix),
       paye: Number(b.paye ?? 0),
       date: typeof b.date === 'string' ? b.date : '',
+      dateReception: typeof b.dateReception === 'string' ? b.dateReception.trim() : '',
       livre: Boolean(b.livre),
       m: b.m && typeof b.m === 'object' ? b.m : {},
       quantity: b.quantity !== undefined ? Number(b.quantity) : 1,
       pieces: sanitizePieces(b.pieces),
       autres: typeof b.autres === 'string' ? b.autres : '',
       photo,
+      modelPhoto,
     };
     const err = validateOrderInput(payload, 'fr');
     if (err) {
@@ -1898,6 +2734,8 @@ app.put('/api/orders/:id', requireAuth, async (req: AuthRequest, res) => {
     const b = req.body ?? {};
     const hasPhoto = typeof b.photo === 'string';
     const photo = hasPhoto && isSafeImageDataUrl(b.photo) ? b.photo : '';
+    const hasModelPhoto = typeof b.modelPhoto === 'string';
+    const modelPhoto = hasModelPhoto && isSafeImageDataUrl(b.modelPhoto) ? b.modelPhoto : '';
     const payload = {
       nom: typeof b.nom === 'string' ? b.nom : '',
       tel: typeof b.tel === 'string' ? b.tel : '',
@@ -1905,12 +2743,16 @@ app.put('/api/orders/:id', requireAuth, async (req: AuthRequest, res) => {
       prix: Number(b.prix),
       paye: Number(b.paye ?? 0),
       date: typeof b.date === 'string' ? b.date : '',
+      ...(b.dateReception !== undefined
+        ? { dateReception: typeof b.dateReception === 'string' ? b.dateReception.trim() : '' }
+        : {}),
       livre: typeof b.livre === 'boolean' ? b.livre : undefined,
       m: b.m && typeof b.m === 'object' ? b.m : {},
       ...(b.quantity !== undefined ? { quantity: Number(b.quantity) } : {}),
       ...(b.pieces !== undefined ? { pieces: sanitizePieces(b.pieces) } : {}),
       autres: typeof b.autres === 'string' ? b.autres : '',
       ...(hasPhoto ? { photo } : {}),
+      ...(hasModelPhoto ? { modelPhoto } : {}),
     };
     const err = validateOrderInput(payload, 'fr');
     if (err) {
@@ -2260,6 +3102,296 @@ app.post('/api/import', requireAuth, requireOwner, async (req: AuthRequest, res)
   } catch (error) {
     console.error('POST /api/import failed:', error);
     res.status(500).json({ error: 'Impossible d’importer la sauvegarde.' });
+  }
+});
+
+// Cached real fashion model search from public Internet sources (Openverse + Wikimedia Commons fallback)
+interface CachedWebModelSearch {
+  items: WebModelResult[];
+  sourceUsed: string;
+  expiresAt: number;
+}
+const modelSearchCache = new Map<string, CachedWebModelSearch>();
+const MODEL_SEARCH_CACHE_TTL_MS = 30 * 60 * 1000;
+const MODEL_SEARCH_MAX_BYTES = 5 * 1024 * 1024;
+
+function sanitizeWebStyle(raw: unknown): ModelWebStyleId {
+  const valid: ModelWebStyleId[] = [
+    'all',
+    'africain',
+    'europeen',
+    'tendance',
+    'mariage',
+    'homme',
+    'femme',
+    'enfant',
+  ];
+  return typeof raw === 'string' && (valid as string[]).includes(raw)
+    ? (raw as ModelWebStyleId)
+    : 'all';
+}
+
+function cleanWebTitle(raw: string): string {
+  return raw
+    .replace(/<[^>]*>/g, '')
+    .replace(/^File:/i, '')
+    .replace(/\.[a-z0-9]{2,5}$/i, '')
+    .replace(/[_]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 72);
+}
+
+app.get('/api/models/search', async (req, res) => {
+  const ip = req.ip || 'unknown';
+  if (!checkRateLimit(`models-search:${ip}`, 30, 60 * 1000)) {
+    res.status(429).json({
+      items: [],
+      query: '',
+      sourceUsed: 'rate-limited',
+      rateLimited: true,
+    });
+    return;
+  }
+
+  const rawQuery = typeof req.query['q'] === 'string' ? req.query['q'].slice(0, 80) : '';
+  const style = sanitizeWebStyle(req.query['style']);
+  const searchQuery = translateQueryForWebSearch(rawQuery, style);
+  const cacheKey = `${style}:${searchQuery.toLowerCase()}`;
+
+  const cached = modelSearchCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now() && cached.items.length > 0) {
+    res.json({
+      items: cached.items,
+      query: searchQuery,
+      sourceUsed: cached.sourceUsed,
+      cached: true,
+    });
+    return;
+  }
+
+  let items: WebModelResult[] = [];
+  let sourceUsed = 'none';
+  let rateLimited = false;
+
+  // 1) Try Openverse public API (real CC-licensed photography)
+  try {
+    const ovUrl = `https://api.openverse.org/v1/images/?q=${encodeURIComponent(
+      searchQuery,
+    )}&page_size=20&mature=false`;
+    const ovRes = await fetch(ovUrl, {
+      headers: { 'User-Agent': 'CahierDuTailleur/2.0 (tailor fashion catalog)' },
+      signal: AbortSignal.timeout(7000),
+    });
+    if (ovRes.status === 429) {
+      rateLimited = true;
+    } else if (ovRes.ok) {
+      const payload = (await ovRes.json()) as {
+        results?: Array<{
+          id?: string;
+          title?: string;
+          url?: string;
+          thumbnail?: string;
+          source?: string;
+          width?: number | null;
+          height?: number | null;
+          creator?: string;
+        }>;
+      };
+      const results = Array.isArray(payload.results) ? payload.results : [];
+      items = results
+        .map((r): WebModelResult | null => {
+          const fullUrl = typeof r.url === 'string' && isAllowedModelImageHost(r.url) ? r.url : '';
+          const thumbUrl =
+            typeof r.thumbnail === 'string' && isAllowedModelImageHost(r.thumbnail)
+              ? r.thumbnail
+              : fullUrl;
+          if (!fullUrl && !thumbUrl) return null;
+          if (typeof r.width === 'number' && r.width < 240) return null;
+          if (typeof r.height === 'number' && r.height < 240) return null;
+          const title = cleanWebTitle(typeof r.title === 'string' ? r.title : searchQuery);
+          return {
+            id: `ov-${String(r.id || Math.random().toString(36).slice(2, 9))}`,
+            title: title || 'Modèle mode',
+            thumbUrl: thumbUrl || fullUrl,
+            fullUrl: fullUrl || thumbUrl,
+            source: typeof r.source === 'string' ? r.source : 'Openverse',
+            width: typeof r.width === 'number' ? r.width : null,
+            height: typeof r.height === 'number' ? r.height : null,
+            attribution: typeof r.creator === 'string' ? r.creator.slice(0, 50) : '',
+          };
+        })
+        .filter((x): x is WebModelResult => x !== null)
+        .slice(0, 16);
+      if (items.length > 0) sourceUsed = 'openverse';
+    }
+  } catch {
+    // Fall through to Wikimedia Commons
+  }
+
+  // 2) Fallback: Wikimedia Commons bitmap search
+  if (items.length === 0) {
+    try {
+      const wmUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(
+        `${searchQuery} filetype:bitmap`,
+      )}&gsrlimit=16&prop=imageinfo&iiprop=url|mime|size&iiurlwidth=520&format=json`;
+      const wmRes = await fetch(wmUrl, {
+        headers: { 'User-Agent': 'CahierDuTailleur/2.0 (tailor fashion catalog)' },
+        signal: AbortSignal.timeout(7000),
+      });
+      if (wmRes.ok) {
+        const wmPayload = (await wmRes.json()) as {
+          query?: {
+            pages?: Record<
+              string,
+              {
+                pageid?: number;
+                title?: string;
+                imageinfo?: Array<{
+                  url?: string;
+                  thumburl?: string;
+                  mime?: string;
+                  width?: number;
+                  height?: number;
+                }>;
+              }
+            >;
+          };
+        };
+        const pages = Object.values(wmPayload?.query?.pages || {});
+        items = pages
+          .map((p): WebModelResult | null => {
+            const info = p.imageinfo?.[0];
+            if (!info || !info.mime?.startsWith('image/')) return null;
+            if (info.mime.includes('svg') || info.mime.includes('gif')) return null;
+            const fullUrl =
+              typeof info.url === 'string' && isAllowedModelImageHost(info.url) ? info.url : '';
+            const thumbUrl =
+              typeof info.thumburl === 'string' && isAllowedModelImageHost(info.thumburl)
+                ? info.thumburl
+                : fullUrl;
+            if (!fullUrl && !thumbUrl) return null;
+            return {
+              id: `wm-${p.pageid ?? Math.random().toString(36).slice(2, 9)}`,
+              title: cleanWebTitle(p.title || searchQuery) || 'Modèle mode',
+              thumbUrl: thumbUrl || fullUrl,
+              fullUrl: fullUrl || thumbUrl,
+              source: 'Wikimedia',
+              width: typeof info.width === 'number' ? info.width : null,
+              height: typeof info.height === 'number' ? info.height : null,
+              attribution: 'Wikimedia Commons',
+            };
+          })
+          .filter((x): x is WebModelResult => x !== null)
+          .slice(0, 16);
+        if (items.length > 0) {
+          sourceUsed = 'wikimedia';
+          rateLimited = false;
+        }
+      } else if (wmRes.status === 429) {
+        rateLimited = true;
+      }
+    } catch {
+      // ignore fallback errors
+    }
+  }
+
+  if (items.length > 0) {
+    // Keep cache bounded
+    if (modelSearchCache.size > 120) {
+      const oldestKey = modelSearchCache.keys().next().value;
+      if (oldestKey) modelSearchCache.delete(oldestKey);
+    }
+    modelSearchCache.set(cacheKey, {
+      items,
+      sourceUsed,
+      expiresAt: Date.now() + MODEL_SEARCH_CACHE_TTL_MS,
+    });
+  }
+
+  res.json({
+    items,
+    query: searchQuery,
+    sourceUsed,
+    ...(rateLimited ? { rateLimited: true } : {}),
+  });
+});
+
+app.post('/api/models/import', async (req, res) => {
+  const ip = req.ip || 'unknown';
+  if (!checkRateLimit(`models-import:${ip}`, 30, 60 * 1000)) {
+    res.status(429).json({ error: 'Trop de requêtes. Réessayez dans un instant.' });
+    return;
+  }
+
+  const rawUrl = typeof req.body?.url === 'string' ? req.body.url.trim() : '';
+  if (!rawUrl || !isAllowedModelImageHost(rawUrl)) {
+    res.status(400).json({ error: 'Source d’image non autorisée.' });
+    return;
+  }
+
+  try {
+    let currentUrl = rawUrl;
+    let upstream: Response | null = null;
+    // Follow up to 3 redirects manually, validating every hop against the allowlist (SSRF protection)
+    for (let hop = 0; hop < 4; hop++) {
+      if (!isAllowedModelImageHost(currentUrl)) {
+        res.status(400).json({ error: 'Redirection d’image non autorisée.' });
+        return;
+      }
+      const response = await fetch(currentUrl, {
+        method: 'GET',
+        redirect: 'manual',
+        headers: { 'User-Agent': 'CahierDuTailleur/2.0 (tailor fashion catalog)' },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (response.status >= 300 && response.status < 400) {
+        const location = response.headers.get('location');
+        if (!location) break;
+        currentUrl = new URL(location, currentUrl).toString();
+        continue;
+      }
+      upstream = response;
+      break;
+    }
+
+    if (!upstream || !upstream.ok) {
+      res.status(502).json({ error: 'Impossible de charger cette image depuis Internet.' });
+      return;
+    }
+
+    const contentType = (upstream.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    const allowedImageTypes = new Set([
+      'image/jpeg',
+      'image/jpg',
+      'image/png',
+      'image/webp',
+      'image/gif',
+    ]);
+    if (!allowedImageTypes.has(contentType)) {
+      res.status(400).json({ error: 'Le lien ne pointe pas vers une photo valide.' });
+      return;
+    }
+
+    const contentLength = Number(upstream.headers.get('content-length') || 0);
+    if (contentLength > MODEL_SEARCH_MAX_BYTES) {
+      res.status(413).json({ error: 'Image trop volumineuse (max 5 Mo).' });
+      return;
+    }
+
+    const arrayBuffer = await upstream.arrayBuffer();
+    if (arrayBuffer.byteLength === 0 || arrayBuffer.byteLength > MODEL_SEARCH_MAX_BYTES) {
+      res.status(413).json({ error: 'Image invalide ou trop volumineuse.' });
+      return;
+    }
+
+    const base64 = Buffer.from(arrayBuffer).toString('base64');
+    res.json({
+      dataUrl: `data:${contentType};base64,${base64}`,
+    });
+  } catch (error) {
+    console.error('POST /api/models/import failed:', error);
+    res.status(502).json({ error: 'Impossible d’importer cette image pour le moment.' });
   }
 });
 

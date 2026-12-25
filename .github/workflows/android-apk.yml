@@ -44,6 +44,36 @@ jobs:
             fi
           fi
 
+      - name: Compute APK version
+        run: |
+          VERSION_CODE=$((2 + ${GITHUB_RUN_NUMBER:-1}))
+          PKG_VERSION="$(node -p "require('./package.json').version")"
+          VERSION_NAME="${PKG_VERSION:-2.1.0}"
+          echo "ANDROID_VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+          echo "ANDROID_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+          echo "Building versionName=$VERSION_NAME (versionCode=$VERSION_CODE)"
+
+      - name: Configure persistent Android signing keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            KEYSTORE_FILE="$PWD/android/app/release.keystore"
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n' | base64 -d > "$KEYSTORE_FILE"
+            echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
+            echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo "HAS_RELEASE_SIGNING=true" >> "$GITHUB_ENV"
+            echo "Persistent release keystore configured."
+          else
+            echo "HAS_RELEASE_SIGNING=false" >> "$GITHUB_ENV"
+            echo "::warning::Secrets de signature Android manquants (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD). L'APK sera signé avec une clé debug temporaire qui ne pourra pas mettre à jour une ancienne installation."
+          fi
+
       - name: Install dependencies
         run: npm install --no-audit --no-fund --legacy-peer-deps
 
@@ -56,33 +86,68 @@ jobs:
       - name: Build Android APK
         working-directory: android
         run: |
-          bash ./gradlew assembleDebug --no-daemon
+          if [ "$HAS_RELEASE_SIGNING" = "true" ]; then
+            bash ./gradlew assembleRelease --no-daemon
+          else
+            bash ./gradlew assembleDebug --no-daemon
+          fi
 
-      - name: Prepare APK release file
+      - name: Prepare APK release file and verify signature
         run: |
           mkdir -p release-artifacts
-          cp android/app/build/outputs/apk/debug/app-debug.apk release-artifacts/cahier-du-tailleur.apk
+          if [ "$HAS_RELEASE_SIGNING" = "true" ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk release-artifacts/cahier-du-tailleur.apk
+          else
+            cp android/app/build/outputs/apk/debug/app-debug.apk release-artifacts/cahier-du-tailleur.apk
+          fi
+
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -n 1 || true)"
+          SHA256_CERT="unknown"
+          if [ -n "$APKSIGNER" ]; then
+            echo "=== Signature APK ==="
+            CERT_OUTPUT="$("$APKSIGNER" verify --print-certs release-artifacts/cahier-du-tailleur.apk || true)"
+            echo "$CERT_OUTPUT"
+            SHA256_CERT="$(echo "$CERT_OUTPUT" | grep -i 'SHA-256 digest:' | head -n 1 | awk '{print $NF}')"
+          fi
+
+          ANDROID_VERSION_CODE="$ANDROID_VERSION_CODE" \
+          ANDROID_VERSION_NAME="$ANDROID_VERSION_NAME" \
+          HAS_RELEASE_SIGNING="$HAS_RELEASE_SIGNING" \
+          SHA256_CERT="$SHA256_CERT" \
+          node -e "const fs=require('fs');fs.writeFileSync('release-artifacts/version.json', JSON.stringify({versionCode:Number(process.env.ANDROID_VERSION_CODE),versionName:process.env.ANDROID_VERSION_NAME,signedRelease:process.env.HAS_RELEASE_SIGNING==='true',sha256Cert:process.env.SHA256_CERT||'unknown',builtAt:new Date().toISOString()},null,2)+'\n');"
+
+          {
+            echo "### Cahier du tailleur APK v${ANDROID_VERSION_NAME} (code ${ANDROID_VERSION_CODE})"
+            echo "- Mode de signature : **$([ "$HAS_RELEASE_SIGNING" = "true" ] && echo "Clé fixe (mise à jour compatible)" || echo "Debug temporaire — ajoutez les 4 secrets de signature")**"
+            echo "- Empreinte SHA-256 : \`${SHA256_CERT}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload APK workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: cahier-du-tailleur-apk
-          path: release-artifacts/cahier-du-tailleur.apk
+          path: |
+            release-artifacts/cahier-du-tailleur.apk
+            release-artifacts/version.json
           retention-days: 90
 
       - name: Publish latest GitHub Release APK
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: Cahier du tailleur (Dernière version Android APK)
+          name: Cahier du tailleur v${{ env.ANDROID_VERSION_NAME }} (build ${{ env.ANDROID_VERSION_CODE }})
           draft: false
           prerelease: false
           body: |
-            Téléchargement direct de l'application Android **Cahier du tailleur**.
+            Téléchargement direct de la mise à jour Android **Cahier du tailleur** v${{ env.ANDROID_VERSION_NAME }} (build ${{ env.ANDROID_VERSION_CODE }}).
+
+            Signature release fixe : **${{ env.HAS_RELEASE_SIGNING }}**
 
             Lien direct APK :
             `https://github.com/${{ github.repository }}/releases/latest/download/cahier-du-tailleur.apk`
-          files: release-artifacts/cahier-du-tailleur.apk
+          files: |
+            release-artifacts/cahier-du-tailleur.apk
+            release-artifacts/version.json
           make_latest: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

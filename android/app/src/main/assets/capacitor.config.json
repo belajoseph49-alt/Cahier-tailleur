@@ -2,12 +2,13 @@
 	"appId": "com.cahierdutailleur.app",
 	"appName": "Cahier du tailleur",
 	"webDir": "dist",
-	"backgroundColor": "#f4f8fb",
+	"backgroundColor": "#faf7f2",
 	"android": {
-		"backgroundColor": "#f4f8fb",
+		"backgroundColor": "#faf7f2",
 		"allowMixedContent": false
 	},
 	"server": {
-		"androidScheme": "https"
+		"androidScheme": "https",
+		"cleartext": false
 	}
 }

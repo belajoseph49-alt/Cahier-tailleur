@@ -67,22 +67,29 @@ export async function logOut(): Promise<void> {
   }
 }
 
+export async function getAuthHeaders(): Promise<Record<string, string> | null> {
+  await auth.authStateReady();
+  const firebaseUser = auth.currentUser;
+  if (firebaseUser) {
+    const token = await firebaseUser.getIdToken();
+    return { Authorization: `Bearer ${token}` };
+  }
+  if (manualSessionToken) {
+    return { Authorization: `Bearer ${manualSessionToken}` };
+  }
+  return null;
+}
+
 export async function authFetch(
   input: string,
   init: RequestInit = {},
 ): Promise<Response> {
-  await auth.authStateReady();
-  const firebaseUser = auth.currentUser;
-  const headers = new Headers(init.headers);
-
-  if (firebaseUser) {
-    const token = await firebaseUser.getIdToken();
-    headers.set('Authorization', `Bearer ${token}`);
-  } else if (manualSessionToken) {
-    headers.set('Authorization', `Bearer ${manualSessionToken}`);
-  } else {
+  const authHeaders = await getAuthHeaders();
+  if (!authHeaders) {
     throw new Error('User must be signed in.');
   }
+  const headers = new Headers(init.headers);
+  headers.set('Authorization', authHeaders.Authorization);
 
   if (typeof init.body === 'string' && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');

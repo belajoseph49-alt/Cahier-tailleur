@@ -5,6 +5,7 @@ import {
   admins,
   appAnnouncements,
   appSessions,
+  atelierProState,
   authCodes,
   employees,
   fieldAgents,
@@ -17,6 +18,10 @@ import {
   subscriptionPayments,
   users,
 } from './schema.ts';
+import {
+  sanitizeAtelierProSnapshot,
+  type AtelierProSnapshot,
+} from '../utils/atelierPro.ts';
 import { getRecentAuthCodesForAdmin } from './authAccounts.ts';
 import { hashPin, isValidPinFormat } from '../utils/authCrypto.ts';
 import { isEmailDeliveryConfigured } from '../lib/mailer.ts';
@@ -115,12 +120,14 @@ function rowToTailorOrder(
     prix: row.prix,
     paye: row.paye,
     date: row.date,
+    dateReception: row.dateReception ?? '',
     livre: row.livre,
     m: row.m ?? {},
     quantity,
     pieces,
     autres: row.autres ?? '',
     photo: isSafeImageDataUrl(row.photo) ? row.photo : '',
+    modelPhoto: isSafeImageDataUrl(row.modelPhoto) ? row.modelPhoto : '',
     hist,
     dernier:
       row.dernierMontant !== null && row.dernierDate
@@ -146,6 +153,7 @@ function rowToSubscriptionRecord(
     durationDays: row.durationDays,
     phone: row.phone,
     reference: row.reference,
+    providerTxId: row.providerTxId || undefined,
     status: row.status,
     periodStart: row.periodStart.toISOString(),
     periodEnd: row.periodEnd.toISOString(),
@@ -454,12 +462,14 @@ export interface SaveOrderPayload {
   prix: number;
   paye: number;
   date: string;
+  dateReception?: string;
   livre?: boolean;
   m: Record<string, string>;
   quantity?: number;
   pieces?: GarmentPiece[];
   autres: string;
   photo?: string;
+  modelPhoto?: string;
 }
 
 export async function createOrderForUid(
@@ -474,6 +484,7 @@ export async function createOrderForUid(
     const paye = Math.max(0, Math.round(payload.paye));
     const prix = Math.max(0, Math.round(payload.prix));
     const photo = isSafeImageDataUrl(payload.photo) ? payload.photo : '';
+    const modelPhoto = isSafeImageDataUrl(payload.modelPhoto) ? payload.modelPhoto : '';
     const pieces = sanitizePieces(payload.pieces);
     const quantityRaw = Number(payload.quantity ?? 1);
     const quantity =
@@ -495,12 +506,17 @@ export async function createOrderForUid(
           prix,
           paye,
           date: payload.date,
+          dateReception:
+            typeof payload.dateReception === 'string'
+              ? payload.dateReception.trim().slice(0, 10)
+              : '',
           livre: Boolean(payload.livre),
           m: sanitizeMeasurements(payload.m ?? {}),
           quantity,
           pieces,
           autres: payload.autres.trim().slice(0, 1500),
           photo,
+          modelPhoto,
           dernierMontant: paye > 0 ? paye : null,
           dernierDate: paye > 0 ? todayDisplay : null,
           createdByEmployeeId: scopeEmployee ? scopeEmployee.employeeId : null,
@@ -577,6 +593,7 @@ export async function updateOrderForUid(
     const prix = Math.max(0, Math.round(payload.prix));
     const paye = Math.max(0, Math.min(Math.round(payload.paye), prix));
     const photo = isSafeImageDataUrl(payload.photo) ? payload.photo : '';
+    const modelPhoto = isSafeImageDataUrl(payload.modelPhoto) ? payload.modelPhoto : '';
     const mk = currentMonthKey();
     const todayDisplay = new Date().toLocaleDateString('fr-FR');
     const whereClause = scopeEmployee
@@ -614,12 +631,16 @@ export async function updateOrderForUid(
           prix,
           paye,
           date: payload.date,
+          ...(payload.dateReception !== undefined
+            ? { dateReception: payload.dateReception.trim().slice(0, 10) }
+            : {}),
           ...(typeof payload.livre === 'boolean' ? { livre: payload.livre } : {}),
           m: sanitizeMeasurements(payload.m ?? {}),
           ...(quantity !== undefined ? { quantity } : {}),
           ...(pieces !== undefined ? { pieces } : {}),
           autres: payload.autres.trim().slice(0, 1500),
           ...(payload.photo !== undefined ? { photo } : {}),
+          ...(payload.modelPhoto !== undefined ? { modelPhoto } : {}),
           ...(diff > 0 ? { dernierMontant: diff, dernierDate: todayDisplay } : {}),
           updatedAt: new Date(),
         })
@@ -1095,6 +1116,7 @@ export async function importOrdersForUid(
             pieces: sanitizePieces(item.pieces),
             autres: (item.autres ?? '').trim().slice(0, 1500),
             photo: isSafeImageDataUrl(item.photo) ? item.photo : '',
+            modelPhoto: isSafeImageDataUrl(item.modelPhoto) ? item.modelPhoto : '',
             dernierMontant: item.dernier ? Math.round(item.dernier.v) : paye > 0 ? paye : null,
             dernierDate: item.dernier ? item.dernier.j : paye > 0 ? new Date().toLocaleDateString('fr-FR') : null,
           })
@@ -1491,7 +1513,7 @@ export async function adminExtendUserSubscription(
       }
 
       if (action === 'expire') {
-        const pastTrial = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+        const pastTrial = new Date(now.getTime() - 35 * 24 * 60 * 60 * 1000);
         const pastSub = new Date(now.getTime() - 60 * 1000);
         const [updated] = await tx
           .update(users)
@@ -2494,4 +2516,217 @@ export async function getWorkshopById(targetUserId: number) {
     dbError('Failed to fetch workshop by id', error);
   }
 }
+
+export const DEFAULT_GITHUB_APK_REPO = 'belajoseph49-alt/Cahier-tailleur';
+export const DEFAULT_GITHUB_APK_URL =
+  'https://github.com/belajoseph49-alt/Cahier-tailleur/releases/latest/download/cahier-du-tailleur.apk';
+
+const APP_DISTRIBUTION_SINGLETON_KEY = 'app_distribution';
+
+export interface AppDistributionSettings {
+  apkUrl: string;
+  githubRepo: string;
+  updatedBy: string;
+  updatedAt: string | null;
+}
+
+export async function getAppDistributionSettings(): Promise<AppDistributionSettings> {
+  try {
+    const [row] = await db
+      .select()
+      .from(paymentSettings)
+      .where(eq(paymentSettings.singletonKey, APP_DISTRIBUTION_SINGLETON_KEY))
+      .limit(1);
+
+    if (!row) {
+      return {
+        apkUrl: DEFAULT_GITHUB_APK_URL,
+        githubRepo: DEFAULT_GITHUB_APK_REPO,
+        updatedBy: INITIAL_ADMIN_EMAIL,
+        updatedAt: null,
+      };
+    }
+
+    return {
+      apkUrl: row.note || '',
+      githubRepo: row.mtnName || '',
+      updatedBy: row.updatedBy || '',
+      updatedAt: row.updatedAt ? new Date(row.updatedAt).toISOString() : null,
+    };
+  } catch (error) {
+    console.warn('Failed to load app distribution settings:', error);
+    return {
+      apkUrl: DEFAULT_GITHUB_APK_URL,
+      githubRepo: DEFAULT_GITHUB_APK_REPO,
+      updatedBy: INITIAL_ADMIN_EMAIL,
+      updatedAt: null,
+    };
+  }
+}
+
+export async function saveAppDistributionSettings(input: {
+  apkUrl: string;
+  githubRepo: string;
+  updatedBy: string;
+}): Promise<AppDistributionSettings> {
+  try {
+    const cleanUrl = input.apkUrl.trim().slice(0, 600);
+    const cleanRepo = input.githubRepo.trim().slice(0, 200);
+    const cleanActor = normalizeAdminEmail(input.updatedBy).slice(0, 160);
+
+    const [existing] = await db
+      .select({ id: paymentSettings.id })
+      .from(paymentSettings)
+      .where(eq(paymentSettings.singletonKey, APP_DISTRIBUTION_SINGLETON_KEY))
+      .limit(1);
+
+    let saved: typeof paymentSettings.$inferSelect;
+    if (existing) {
+      const [updated] = await db
+        .update(paymentSettings)
+        .set({
+          mtnNumber: '',
+          mtnName: cleanRepo,
+          orangeNumber: '',
+          orangeName: '',
+          whatsappNumber: '',
+          note: cleanUrl,
+          updatedBy: cleanActor,
+          updatedAt: new Date(),
+        })
+        .where(eq(paymentSettings.singletonKey, APP_DISTRIBUTION_SINGLETON_KEY))
+        .returning();
+      saved = updated;
+    } else {
+      const [inserted] = await db
+        .insert(paymentSettings)
+        .values({
+          singletonKey: APP_DISTRIBUTION_SINGLETON_KEY,
+          mtnNumber: '',
+          mtnName: cleanRepo,
+          orangeNumber: '',
+          orangeName: '',
+          whatsappNumber: '',
+          note: cleanUrl,
+          updatedBy: cleanActor,
+          updatedAt: new Date(),
+        })
+        .returning();
+      saved = inserted;
+    }
+
+    return {
+      apkUrl: saved?.note || '',
+      githubRepo: saved?.mtnName || '',
+      updatedBy: saved?.updatedBy || cleanActor,
+      updatedAt: saved?.updatedAt
+        ? new Date(saved.updatedAt).toISOString()
+        : new Date().toISOString(),
+    };
+  } catch (error) {
+    dbError('Failed to save app distribution settings', error);
+  }
+}
+
+export async function getAtelierProStateForUid(
+  uid: string,
+  email: string,
+): Promise<AtelierProSnapshot> {
+  const user = await getOrCreateUser(uid, email);
+  try {
+    const [row] = await db
+      .select()
+      .from(atelierProState)
+      .where(eq(atelierProState.userId, user.id));
+    if (!row) {
+      return sanitizeAtelierProSnapshot({});
+    }
+    return sanitizeAtelierProSnapshot({
+      currency: row.currency,
+      orderMeta: row.orderMeta,
+      expenses: row.expenses,
+      stockItems: row.stockItems,
+      workerAdvances: row.workerAdvances,
+      measurementHistory: row.measurementHistory,
+      updatedAt: row.updatedAt ? new Date(row.updatedAt).toISOString() : undefined,
+    });
+  } catch (error) {
+    dbError('Failed to load atelier pro state', error);
+  }
+}
+
+export async function saveAtelierProStateForUid(
+  uid: string,
+  email: string,
+  raw: Partial<AtelierProSnapshot>,
+  options?: { employeeOnlyOrderMeta?: boolean },
+): Promise<AtelierProSnapshot> {
+  const user = await getOrCreateUser(uid, email);
+  try {
+    const [existing] = await db
+      .select()
+      .from(atelierProState)
+      .where(eq(atelierProState.userId, user.id));
+
+    const prev = existing
+      ? sanitizeAtelierProSnapshot({
+          currency: existing.currency,
+          orderMeta: existing.orderMeta,
+          expenses: existing.expenses,
+          stockItems: existing.stockItems,
+          workerAdvances: existing.workerAdvances,
+          measurementHistory: existing.measurementHistory,
+        })
+      : sanitizeAtelierProSnapshot({});
+
+    const incoming = sanitizeAtelierProSnapshot({
+      currency: options?.employeeOnlyOrderMeta ? prev.currency : (raw.currency ?? prev.currency),
+      orderMeta: raw.orderMeta ?? prev.orderMeta,
+      expenses: options?.employeeOnlyOrderMeta ? prev.expenses : (raw.expenses ?? prev.expenses),
+      stockItems: options?.employeeOnlyOrderMeta
+        ? prev.stockItems
+        : (raw.stockItems ?? prev.stockItems),
+      workerAdvances: options?.employeeOnlyOrderMeta
+        ? prev.workerAdvances
+        : (raw.workerAdvances ?? prev.workerAdvances),
+      measurementHistory: raw.measurementHistory ?? prev.measurementHistory,
+    });
+
+    const now = new Date();
+    if (existing) {
+      await db
+        .update(atelierProState)
+        .set({
+          currency: incoming.currency,
+          orderMeta: incoming.orderMeta as Record<string, unknown>,
+          expenses: incoming.expenses as unknown[],
+          stockItems: incoming.stockItems as unknown[],
+          workerAdvances: incoming.workerAdvances as unknown[],
+          measurementHistory: incoming.measurementHistory as Record<string, unknown[]>,
+          updatedAt: now,
+        })
+        .where(eq(atelierProState.userId, user.id));
+    } else {
+      await db.insert(atelierProState).values({
+        userId: user.id,
+        currency: incoming.currency,
+        orderMeta: incoming.orderMeta as Record<string, unknown>,
+        expenses: incoming.expenses as unknown[],
+        stockItems: incoming.stockItems as unknown[],
+        workerAdvances: incoming.workerAdvances as unknown[],
+        measurementHistory: incoming.measurementHistory as Record<string, unknown[]>,
+        updatedAt: now,
+      });
+    }
+
+    return {
+      ...incoming,
+      updatedAt: now.toISOString(),
+    };
+  } catch (error) {
+    dbError('Failed to save atelier pro state', error);
+  }
+}
+
+
 
