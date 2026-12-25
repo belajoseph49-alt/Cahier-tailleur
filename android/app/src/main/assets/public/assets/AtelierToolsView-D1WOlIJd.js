@@ -1,6 +1,6 @@
 import { n as __toESM } from "./rolldown-runtime-C78Zp_UF.js";
 import { Bt as CalendarDays, F as Scissors, Gt as Banknote, L as Ruler, Nt as ChevronRight, Pt as ChevronLeft, St as Download, U as Plus, Y as Minus, Zt as require_react, g as Trash2, h as TrendingUp, i as Wallet, m as TriangleAlert, q as Package, s as Users } from "./vendor-icons-CH3NcIQw.js";
-import { D as resolveOrderStage, O as triggerCsvDownload, S as getActiveCurrency, T as isStockLow, b as estimateFabricLength, c as formatMoney, d as ta, g as computeMonthlyFinance, h as computeDailyAtelierAlerts, m as buildOrdersCsv, p as buildExpensesCsv, s as formatDateDisplay, v as computeWorkerPayroll } from "./index-D-TZZTUX.js";
+import { D as resolveOrderStage, O as triggerCsvDownload, S as getActiveCurrency, T as isStockLow, b as estimateFabricLength, c as formatMoney, d as ta, g as computeMonthlyFinance, h as computeDailyAtelierAlerts, m as buildOrdersCsv, p as buildExpensesCsv, s as formatDateDisplay, v as computeWorkerPayroll } from "./index-DaFCxX-E.js";
 import { t as require_jsx_runtime } from "./vendor-react-GcDMGQRk.js";
 // src/components/AtelierToolsView.tsx
 var import_react = /* @__PURE__ */ __toESM(require_react(), 1);

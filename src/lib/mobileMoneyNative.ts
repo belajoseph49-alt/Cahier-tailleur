@@ -1,4 +1,4 @@
-import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
+import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 
 export interface NativeSmsMessage {
   sender: string;
@@ -24,11 +24,9 @@ interface MobileMoneySmsPluginInterface {
 const MobileMoneySms = registerPlugin<MobileMoneySmsPluginInterface>('MobileMoneySms');
 
 export function isNativeAndroidSmsSupported(): boolean {
-  try {
-    return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
-  } catch {
-    return false;
-  }
+  // READ_SMS / RECEIVE_SMS permissions are intentionally omitted from the Android APK
+  // so Google Play Protect allows direct sideload installation without blocking.
+  return false;
 }
 
 export async function ensureNativeSmsPermission(): Promise<boolean> {

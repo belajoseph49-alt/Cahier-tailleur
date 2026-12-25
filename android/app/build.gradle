@@ -1,9 +1,9 @@
 apply plugin: 'com.android.application'
 
 def envVersionCode = System.getenv("ANDROID_VERSION_CODE")
-def resolvedVersionCode = (envVersionCode && envVersionCode.isInteger()) ? envVersionCode.toInteger() : 4
+def resolvedVersionCode = (envVersionCode && envVersionCode.isInteger()) ? envVersionCode.toInteger() : 5
 def envVersionName = System.getenv("ANDROID_VERSION_NAME")
-def resolvedVersionName = (envVersionName && envVersionName.trim()) ? envVersionName.trim() : "2.2.0"
+def resolvedVersionName = (envVersionName && envVersionName.trim()) ? envVersionName.trim() : "2.2.1"
 
 def envKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
 def envKeystorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")

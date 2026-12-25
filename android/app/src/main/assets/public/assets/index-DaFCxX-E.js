@@ -1,4 +1,4 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/ModelCatalogModal-Dilnnlln.js","assets/rolldown-runtime-C78Zp_UF.js","assets/vendor-icons-CH3NcIQw.js","assets/vendor-react-GcDMGQRk.js","assets/AtelierToolsView-CgT1O60P.js","assets/AtelierProModal-DA21uL2Z.js"])))=>i.map(i=>d[i]);
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/ModelCatalogModal-DCBF4agW.js","assets/rolldown-runtime-C78Zp_UF.js","assets/vendor-icons-CH3NcIQw.js","assets/vendor-react-GcDMGQRk.js","assets/AtelierToolsView-D1WOlIJd.js","assets/AtelierProModal-DA574bmy.js"])))=>i.map(i=>d[i]);
 import { n as __toESM } from "./rolldown-runtime-C78Zp_UF.js";
 import { n as require_client, r as require_react_dom, t as require_jsx_runtime } from "./vendor-react-GcDMGQRk.js";
 import { $ as Menu, A as Share2, At as CircleCheck, B as ReceiptText, Bt as CalendarDays, C as Smartphone, Ct as Delete, D as ShieldCheck, Dt as Clock, E as Shield, Et as Coins, F as Scissors, Ft as ChevronDown, G as Pencil, H as Printer, Ht as CalendarCheck, I as Save, It as Check, J as Moon, Jt as ArrowUpRight, Kt as Ban, L as Ruler, Lt as ChartColumn, M as Settings2, Mt as ChevronUp, N as Send, Nt as ChevronRight, O as ShieldAlert, Ot as ClipboardList, P as Search, Q as MessageCircle, R as RotateCcw, Rt as Camera, S as Sparkles, St as Download, T as Shirt, Tt as Copy, U as Plus, Ut as CalendarCheck2, V as Radio, Vt as CalendarClock, W as Phone, Wt as Building2, Xt as ArrowLeft, Yt as ArrowRight, Z as MessageSquareText, Zt as require_react, _ as Target, _t as FileText, a as VolumeX, at as Lock, b as Store, c as User, ct as LoaderCircle, d as UserCheck, dt as Layers, et as Megaphone, f as Upload, ft as KeyRound, g as Trash2, h as TrendingUp, ht as Globe, i as Wallet, it as LogIn, j as Settings, jt as CircleAlert, k as Share, kt as CircleX, l as UserX, lt as Link2, m as TriangleAlert, mt as House, nt as Mail, o as Volume2, ot as LockOpen, p as Trophy, pt as ImagePlus, qt as Award, r as Wifi, rt as LogOut, s as Users, st as LocateFixed, t as X, tt as MapPin, u as UserPlus, ut as LayoutDashboard, v as Tag, vt as Eye, w as ShoppingBag, wt as CreditCard, xt as Ellipsis, y as Sun, yt as ExternalLink, z as RefreshCw, zt as CalendarPlus } from "./vendor-icons-CH3NcIQw.js";
@@ -25768,7 +25768,7 @@ var __vitePreload = function preload(baseModule, deps, importerUrl) {
 	});
 };
 // src/components/OrderFormModal.tsx
-var ModelCatalogModal = import_react.lazy(() => __vitePreload(() => import("./ModelCatalogModal-Dilnnlln.js").then((m) => ({ default: m.ModelCatalogModal })), __vite__mapDeps([0,1,2,3])));
+var ModelCatalogModal = import_react.lazy(() => __vitePreload(() => import("./ModelCatalogModal-DCBF4agW.js").then((m) => ({ default: m.ModelCatalogModal })), __vite__mapDeps([0,1,2,3])));
 function getFormDateLocale(lang) {
 	if (lang === "en" || lang === "pcm") return "en-US";
 	if (lang === "ar") return "ar";
@@ -32382,11 +32382,7 @@ registerPlugin("CapacitorHttp", { web: () => new CapacitorHttpPluginWeb() });
 // src/lib/mobileMoneyNative.ts
 var MobileMoneySms = registerPlugin("MobileMoneySms");
 function isNativeAndroidSmsSupported() {
-	try {
-		return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
-	} catch {
-		return false;
-	}
+	return false;
 }
 async function ensureNativeSmsPermission() {
 	if (!isNativeAndroidSmsSupported()) return false;
@@ -45169,8 +45165,8 @@ function AgentPortalView({ darkMode, onToggleDark, onBackToApp, onFeedback }) {
 // src/assets/images/atelier_hero_banner_1798102851715.jpg
 var atelier_hero_banner_1798102851715_default = "/assets/atelier_hero_banner_1798102851715-_iD59KL7.jpg";
 // src/App.tsx
-var AtelierToolsView = import_react.lazy(() => __vitePreload(() => import("./AtelierToolsView-CgT1O60P.js").then((m) => ({ default: m.AtelierToolsView })), __vite__mapDeps([4,1,2,3])));
-var AtelierProModal = import_react.lazy(() => __vitePreload(() => import("./AtelierProModal-DA21uL2Z.js").then((m) => ({ default: m.AtelierProModal })), __vite__mapDeps([5,1,2,3])));
+var AtelierToolsView = import_react.lazy(() => __vitePreload(() => import("./AtelierToolsView-D1WOlIJd.js").then((m) => ({ default: m.AtelierToolsView })), __vite__mapDeps([4,1,2,3])));
+var AtelierProModal = import_react.lazy(() => __vitePreload(() => import("./AtelierProModal-DA574bmy.js").then((m) => ({ default: m.AtelierProModal })), __vite__mapDeps([5,1,2,3])));
 var STORAGE_KEY = "cahier";
 var THEME_KEY = "cahier-theme";
 var PAYMENT_SETTINGS_KEY = "cahier-payment-settings";
