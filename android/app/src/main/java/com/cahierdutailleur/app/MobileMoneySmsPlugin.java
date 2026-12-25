@@ -107,6 +107,7 @@ public class MobileMoneySmsPlugin extends Plugin {
         instance.notifyListeners("smsReceived", payload, true);
     }
 
+    @Override
     @PluginMethod
     public void checkPermissions(PluginCall call) {
         JSObject ret = new JSObject();
@@ -115,6 +116,7 @@ public class MobileMoneySmsPlugin extends Plugin {
         call.resolve(ret);
     }
 
+    @Override
     @PluginMethod
     public void requestPermissions(PluginCall call) {
         if (getPermissionState("sms") == PermissionState.GRANTED) {
@@ -162,7 +164,8 @@ public class MobileMoneySmsPlugin extends Plugin {
             return;
         }
 
-        int limit = call.getInt("limit", 15);
+        Integer limitObj = call.getInt("limit", 15);
+        int limit = limitObj == null ? 15 : limitObj;
         if (limit < 1) limit = 1;
         if (limit > 50) limit = 50;
 
@@ -216,7 +219,7 @@ public class MobileMoneySmsPlugin extends Plugin {
                     matched++;
                 }
             }
-        } catch (Throwable err) {
+        } catch (Exception err) {
             call.reject("Impossible de lire les SMS récents.", err);
             return;
         }
