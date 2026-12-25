@@ -9146,6 +9146,9 @@ async function _getAndClearPendingRedirectStatus(resolver, auth) {
 	await persistence._remove(key);
 	return hasPendingRedirect;
 }
+async function _setPendingRedirectStatus(resolver, auth) {
+	return resolverPersistence(resolver)._set(pendingRedirectKey(auth), "true");
+}
 function _overrideRedirectResult(auth, result) {
 	redirectOutcomeMap.set(auth._key(), result);
 }
@@ -9171,6 +9174,107 @@ function pendingRedirectKey(auth) {
 * See the License for the specific language governing permissions and
 * limitations under the License.
 */
+/**
+* Authenticates a Firebase client using a full-page redirect flow.
+*
+* @remarks
+* To handle the results and errors for this operation, refer to {@link getRedirectResult}.
+* Follow the {@link https://firebase.google.com/docs/auth/web/redirect-best-practices
+* | best practices} when using {@link signInWithRedirect}.
+*
+* This method does not work in a Node.js environment or with {@link Auth} instances created with a
+* {@link @firebase/app#FirebaseServerApp}.
+*
+* @example
+* ```javascript
+* // Sign in using a redirect.
+* const provider = new FacebookAuthProvider();
+* // You can add additional scopes to the provider:
+* provider.addScope('user_birthday');
+* // Start a sign in process for an unauthenticated user.
+* await signInWithRedirect(auth, provider);
+* // This will trigger a full page redirect away from your app
+*
+* // After returning from the redirect when your app initializes you can obtain the result
+* const result = await getRedirectResult(auth);
+* if (result) {
+*   // This is the signed-in user
+*   const user = result.user;
+*   // This gives you a Facebook Access Token.
+*   const credential = provider.credentialFromResult(auth, result);
+*   const token = credential.accessToken;
+* }
+* // As this API can be used for sign-in, linking and reauthentication,
+* // check the operationType to determine what triggered this redirect
+* // operation.
+* const operationType = result.operationType;
+* ```
+*
+* @param auth - The {@link Auth} instance.
+* @param provider - The provider to authenticate. The provider has to be an {@link OAuthProvider}.
+* Non-OAuth providers like {@link EmailAuthProvider} will throw an error.
+* @param resolver - An instance of {@link PopupRedirectResolver}, optional
+* if already supplied to {@link initializeAuth} or provided by {@link getAuth}.
+*
+* @public
+*/
+function signInWithRedirect(auth, provider, resolver) {
+	return _signInWithRedirect(auth, provider, resolver);
+}
+async function _signInWithRedirect(auth, provider, resolver) {
+	if (_isFirebaseServerApp(auth.app)) return Promise.reject(_serverAppCurrentUserOperationNotSupportedError(auth));
+	const authInternal = _castAuth(auth);
+	_assertInstanceOf(auth, provider, FederatedAuthProvider);
+	await authInternal._initializationPromise;
+	const resolverInternal = _withDefaultResolver(authInternal, resolver);
+	await _setPendingRedirectStatus(resolverInternal, authInternal);
+	return resolverInternal._openRedirect(authInternal, provider, "signInViaRedirect");
+}
+/**
+* Returns a {@link UserCredential} from the redirect-based sign-in flow.
+*
+* @remarks
+* If sign-in succeeded, returns the signed in user. If sign-in was unsuccessful, fails with an
+* error. If no redirect operation was called, returns `null`.
+*
+* This method does not work in a Node.js environment or with {@link Auth} instances created with a
+* {@link @firebase/app#FirebaseServerApp}.
+*
+* @example
+* ```javascript
+* // Sign in using a redirect.
+* const provider = new FacebookAuthProvider();
+* // You can add additional scopes to the provider:
+* provider.addScope('user_birthday');
+* // Start a sign in process for an unauthenticated user.
+* await signInWithRedirect(auth, provider);
+* // This will trigger a full page redirect away from your app
+*
+* // After returning from the redirect when your app initializes you can obtain the result
+* const result = await getRedirectResult(auth);
+* if (result) {
+*   // This is the signed-in user
+*   const user = result.user;
+*   // This gives you a Facebook Access Token.
+*   const credential = provider.credentialFromResult(auth, result);
+*   const token = credential.accessToken;
+* }
+* // As this API can be used for sign-in, linking and reauthentication,
+* // check the operationType to determine what triggered this redirect
+* // operation.
+* const operationType = result.operationType;
+* ```
+*
+* @param auth - The {@link Auth} instance.
+* @param resolver - An instance of {@link PopupRedirectResolver}, optional
+* if already supplied to {@link initializeAuth} or provided by {@link getAuth}.
+*
+* @public
+*/
+async function getRedirectResult(auth, resolver) {
+	await _castAuth(auth)._initializationPromise;
+	return _getRedirectResult(auth, resolver, false);
+}
 async function _getRedirectResult(auth, resolverExtern, bypassAuthState = false) {
 	if (_isFirebaseServerApp(auth.app)) return Promise.reject(_serverAppCurrentUserOperationNotSupportedError(auth));
 	const authInternal = _castAuth(auth);
@@ -10159,4 +10263,4 @@ registerAuth("Browser");
 * limitations under the License.
 */
 registerVersion("firebase", "13.5.1", "app");
-export { signOut as a, initializeApp as c, signInWithPopup as i, getAuth as n, getApp as o, onAuthStateChanged as r, getApps as s, GoogleAuthProvider as t };
+export { signInWithPopup as a, getApp as c, onAuthStateChanged as i, getApps as l, getAuth as n, signInWithRedirect as o, getRedirectResult as r, signOut as s, GoogleAuthProvider as t, initializeApp as u };

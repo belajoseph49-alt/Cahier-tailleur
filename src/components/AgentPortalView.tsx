@@ -32,6 +32,7 @@ import {
   type AgentCompensationBreakdown,
 } from '../utils/agentCompensation';
 import { buildInstallUrl } from '../utils/installLink';
+import { apiFetch } from '../lib/apiBase';
 import { subscribeRealtimeStream } from '../lib/realtimeClient';
 
 interface AgentDashboardPayload {
@@ -123,7 +124,7 @@ export function AgentPortalView({
     async (token: string, mk: string, silent = false) => {
       if (!silent) setLoading(true);
       try {
-        const res = await fetch(
+        const res = await apiFetch(
           `/api/agent/dashboard?month=${encodeURIComponent(mk)}`,
           {
             headers: { Authorization: `Bearer ${token}` },
@@ -203,7 +204,7 @@ export function AgentPortalView({
     }
     setLoginBusy(true);
     try {
-      const res = await fetch('/api/agent/login', {
+      const res = await apiFetch('/api/agent/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ code: loginCode.trim().toUpperCase(), pin: loginPin.trim() }),
@@ -227,7 +228,7 @@ export function AgentPortalView({
 
   const handleLogout = async () => {
     if (agentToken) {
-      await fetch('/api/agent/logout', {
+      await apiFetch('/api/agent/logout', {
         method: 'POST',
         headers: { Authorization: `Bearer ${agentToken}` },
       }).catch(() => {});
@@ -259,7 +260,7 @@ export function AgentPortalView({
     }
     setCreating(true);
     try {
-      const res = await fetch('/api/agent/workshops', {
+      const res = await apiFetch('/api/agent/workshops', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

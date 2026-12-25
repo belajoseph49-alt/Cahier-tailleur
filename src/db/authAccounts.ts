@@ -71,7 +71,7 @@ export async function findUserByEmail(rawEmail: string) {
     .select()
     .from(users)
     .where(sql`lower(${users.email}) = ${email}`)
-    .orderBy(desc(users.updatedAt))
+    .orderBy(sql`(${users.pinHash} IS NOT NULL) DESC`, desc(users.updatedAt))
     .limit(1);
   return row ?? null;
 }

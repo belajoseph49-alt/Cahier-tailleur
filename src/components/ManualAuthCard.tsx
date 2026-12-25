@@ -10,6 +10,7 @@ import {
   Tag,
 } from 'lucide-react';
 import type { ManualSessionUser } from '../lib/firebase';
+import { apiFetch, isNativeCapacitorApp } from '../lib/apiBase';
 import { normalizeAgentCode } from '../utils/agentCompensation';
 import { t, type Lang } from '../utils/tailor';
 import { ts } from '../utils/i18nScreens';
@@ -132,15 +133,17 @@ export function ManualAuthCard({
   borderless = false,
   isReturningUser = true,
 }: ManualAuthCardProps) {
-  const [pinRevealed, setPinRevealed] = useState(isReturningUser || defaultMode === 'pin');
+  const nativeApk = isNativeCapacitorApp();
+  // Always keep Code PIN visible so tailors reinstalling or updating the APK can reconnect immediately.
+  const [pinRevealed, setPinRevealed] = useState(true);
   const [mode, setMode] = useState<AuthMode>(
-    isReturningUser ? defaultMode : defaultMode === 'pin' ? 'google' : defaultMode,
+    nativeApk ? 'pin' : isReturningUser ? defaultMode : defaultMode,
   );
   useEffect(() => {
-    if (isReturningUser) {
+    if (isReturningUser || nativeApk) {
       setPinRevealed(true);
     }
-  }, [isReturningUser]);
+  }, [isReturningUser, nativeApk]);
   const [email, setEmail] = useState(initialEmail);
   useEffect(() => {
     if (initialEmail) {
@@ -219,7 +222,7 @@ export function ManualAuthCard({
     setBusy(true);
     try {
       const cleanRef = normalizeAgentCode(referralCode);
-      const res = await fetch('/api/auth/login-pin', {
+      const res = await apiFetch('/api/auth/login-pin', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -228,13 +231,20 @@ export function ManualAuthCard({
           ...(cleanRef ? { referralCode: cleanRef } : {}),
         }),
       });
-      const body = (await res.json().catch(() => ({}))) as {
-        token?: string;
-        user?: ManualSessionUser;
-        error?: string;
-      };
+      const contentType = res.headers.get('content-type') || '';
+      const body = contentType.includes('application/json')
+        ? ((await res.json().catch(() => ({}))) as {
+            token?: string;
+            user?: ManualSessionUser;
+            error?: string;
+          })
+        : {};
       if (!res.ok || !body.token || !body.user) {
-        setError(body.error || ts(lang, 'networkError'));
+        if (!contentType.includes('application/json') || res.status === 404 || res.status >= 502) {
+          setError(ts(lang, 'authServerUnavailableErr'));
+        } else {
+          setError(body.error || ts(lang, 'networkError'));
+        }
         return;
       }
       await onManualSession(body.token, body.user);
@@ -253,7 +263,7 @@ export function ManualAuthCard({
     }
     setBusy(true);
     try {
-      const res = await fetch('/api/auth/request-code', {
+      const res = await apiFetch('/api/auth/request-code', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -261,13 +271,20 @@ export function ManualAuthCard({
           purpose: setPinOnCodeLogin ? 'pin_reset' : 'login',
         }),
       });
-      const body = (await res.json().catch(() => ({}))) as {
-        delivery?: 'email' | 'manual_required';
-        message?: string;
-        error?: string;
-      };
-      if (!res.ok) {
-        setError(body.error || ts(lang, 'networkError'));
+      const contentType = res.headers.get('content-type') || '';
+      const body = contentType.includes('application/json')
+        ? ((await res.json().catch(() => ({}))) as {
+            delivery?: 'email' | 'manual_required';
+            message?: string;
+            error?: string;
+          })
+        : {};
+      if (!res.ok || !contentType.includes('application/json')) {
+        if (!contentType.includes('application/json') || res.status === 404 || res.status >= 502) {
+          setError(ts(lang, 'authServerUnavailableErr'));
+        } else {
+          setError(body.error || ts(lang, 'networkError'));
+        }
         return;
       }
       setCodeRequested(true);
@@ -309,7 +326,7 @@ export function ManualAuthCard({
           // ignore
         }
       }
-      const res = await fetch('/api/auth/verify-code', {
+      const res = await apiFetch('/api/auth/verify-code', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -320,14 +337,21 @@ export function ManualAuthCard({
           ...(cleanRef ? { referralCode: cleanRef } : {}),
         }),
       });
-      const body = (await res.json().catch(() => ({}))) as {
-        token?: string;
-        user?: ManualSessionUser;
-        pinUpdated?: boolean;
-        error?: string;
-      };
+      const contentType = res.headers.get('content-type') || '';
+      const body = contentType.includes('application/json')
+        ? ((await res.json().catch(() => ({}))) as {
+            token?: string;
+            user?: ManualSessionUser;
+            pinUpdated?: boolean;
+            error?: string;
+          })
+        : {};
       if (!res.ok || !body.token || !body.user) {
-        setError(body.error || ts(lang, 'authNeedCode6Err'));
+        if (!contentType.includes('application/json') || res.status === 404 || res.status >= 502) {
+          setError(ts(lang, 'authServerUnavailableErr'));
+        } else {
+          setError(body.error || ts(lang, 'authNeedCode6Err'));
+        }
         return;
       }
       await onManualSession(body.token, body.user, Boolean(body.pinUpdated));
@@ -742,10 +766,42 @@ export function ManualAuthCard({
 
       {mode === 'google' && (
         <div className="space-y-4">
-          <p className="text-sm text-[#4e5953] dark:text-[#a9b5ae] leading-relaxed">
-            {ts(lang, 'authGoogleDesc')}
-          </p>
-          {showWorkshopWhatsApp && (
+          {nativeApk ? (
+            <div className="rounded-xl border border-[#e3d4b5] dark:border-[#4b3e24] bg-[#f7f1e3] dark:bg-[#262116] px-3.5 py-3 space-y-3">
+              <p className="text-sm text-[#101613] dark:text-[#f1f4f2] leading-relaxed">
+                {ts(lang, 'authApkGoogleHint')}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('pin');
+                    resetMessages();
+                  }}
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Lock className="w-3.5 h-3.5" />
+                  <span>{ts(lang, 'authCodePin')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('code');
+                    resetMessages();
+                  }}
+                  className="min-h-[40px] px-4 py-2 rounded-xl border border-[#d6ddd8] dark:border-[#2a3630] bg-white dark:bg-[#19211d] text-[#101613] dark:text-[#f1f4f2] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <KeyRound className="w-3.5 h-3.5" />
+                  <span>{ts(lang, 'authCodeEmail')}</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <p className="text-sm text-[#4e5953] dark:text-[#a9b5ae] leading-relaxed">
+              {ts(lang, 'authGoogleDesc')}
+            </p>
+          )}
+          {showWorkshopWhatsApp && !nativeApk && (
             <div className="grid grid-cols-1 sm:grid-cols-2 items-end gap-3">
               <label className="block space-y-1.5">
                 <span className="text-xs font-semibold uppercase tracking-wider text-[#5b665f] dark:text-[#a9b5ae]">
@@ -778,52 +834,57 @@ export function ManualAuthCard({
               {referralInputBlock}
             </div>
           )}
-          <button
-            type="button"
-            onClick={() => {
-              if (!acceptedTerms) {
-                setError(ts(lang, 'authAcceptTermsErr'));
-                return;
-              }
-              if (signupWhatsApp.trim()) {
-                try {
-                  localStorage.setItem('ct_pending_signup_whatsapp', signupWhatsApp.trim());
-                } catch {
-                  // ignore
+          {!nativeApk && (
+            <button
+              type="button"
+              onClick={() => {
+                resetMessages();
+                if (!acceptedTerms) {
+                  setError(ts(lang, 'authAcceptTermsErr'));
+                  return;
                 }
-              }
-              const cleanRef = normalizeAgentCode(referralCode);
-              if (cleanRef) {
-                try {
-                  localStorage.setItem('ct_referral_agent_code', cleanRef);
-                } catch {
-                  // ignore
+                if (signupWhatsApp.trim()) {
+                  try {
+                    localStorage.setItem('ct_pending_signup_whatsapp', signupWhatsApp.trim());
+                  } catch {
+                    // ignore
+                  }
                 }
-              }
-              void onGoogleSignIn();
-            }}
-            className="w-full min-h-[48px] px-6 py-2.5 rounded-xl border border-[#d6ddd8] dark:border-[#2a3630] bg-white hover:bg-[#f6f8f6] dark:bg-[#19211d] dark:hover:bg-[#212b26] text-[#101613] dark:text-[#f1f4f2] text-sm font-semibold flex items-center justify-center gap-2.5 shadow-xs transition-all whitespace-nowrap cursor-pointer"
-          >
-            <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0" aria-hidden="true">
-              <path
-                fill="#4285F4"
-                d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
-              />
-              <path
-                fill="#34A853"
-                d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
-              />
-              <path
-                fill="#FBBC05"
-                d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
-              />
-              <path
-                fill="#EA4335"
-                d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
-              />
-            </svg>
-            <span>{t(lang, 'Connexion Google')}</span>
-          </button>
+                const cleanRef = normalizeAgentCode(referralCode);
+                if (cleanRef) {
+                  try {
+                    localStorage.setItem('ct_referral_agent_code', cleanRef);
+                  } catch {
+                    // ignore
+                  }
+                }
+                void onGoogleSignIn().catch(() => {
+                  setError(ts(lang, 'authGoogleFailedErr'));
+                });
+              }}
+              className="w-full min-h-[48px] px-6 py-2.5 rounded-xl border border-[#d6ddd8] dark:border-[#2a3630] bg-white hover:bg-[#f6f8f6] dark:bg-[#19211d] dark:hover:bg-[#212b26] text-[#101613] dark:text-[#f1f4f2] text-sm font-semibold flex items-center justify-center gap-2.5 shadow-xs transition-all whitespace-nowrap cursor-pointer"
+            >
+              <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0" aria-hidden="true">
+                <path
+                  fill="#4285F4"
+                  d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+                />
+              </svg>
+              <span>{t(lang, 'Connexion Google')}</span>
+            </button>
+          )}
         </div>
       )}
 

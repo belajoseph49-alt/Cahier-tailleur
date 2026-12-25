@@ -1,4 +1,5 @@
 import { parseSseFrames, type RealtimeEventPayload } from './realtimeBus';
+import { resolveApiUrl } from './apiBase';
 
 export interface SubscribeRealtimeOptions {
   url: string;
@@ -9,8 +10,8 @@ export interface SubscribeRealtimeOptions {
 
 /**
  * Connects to an authenticated Server-Sent Events (SSE) endpoint using fetch streaming
- * (keeping Bearer tokens in Authorization headers rather than query strings) with
- * automatic exponential-backoff reconnection.
+ * (keeping Bearer tokens in Authorization headers or HttpOnly cookies rather than query strings)
+ * with automatic exponential-backoff reconnection.
  */
 export function subscribeRealtimeStream(options: SubscribeRealtimeOptions): () => void {
   let closed = false;
@@ -39,8 +40,9 @@ export function subscribeRealtimeStream(options: SubscribeRealtimeOptions): () =
       }
 
       controller = new AbortController();
-      const response = await fetch(options.url, {
+      const response = await fetch(resolveApiUrl(options.url), {
         method: 'GET',
+        credentials: 'include',
         headers: {
           ...headers,
           Accept: 'text/event-stream',

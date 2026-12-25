@@ -40,12 +40,15 @@ import {
   auth,
   authFetch,
   clearManualSession,
+  completeGoogleRedirectIfNeeded,
   getAuthHeaders,
   logOut,
+  restoreCookieSession,
   setManualSession,
   signInWithGoogle,
   type ManualSessionUser,
 } from './lib/firebase';
+import { apiFetch, isNativeCapacitorApp } from './lib/apiBase';
 import { subscribeRealtimeStream } from './lib/realtimeClient';
 import {
   addDaysISO,
@@ -565,7 +568,7 @@ export default function App() {
     if (!isOnline) return;
     let cancelled = false;
     const fetchLatest = () => {
-      fetch('/api/announcements/latest', { cache: 'no-store' })
+      apiFetch('/api/announcements/latest', { cache: 'no-store' })
         .then((res) => (res.ok ? res.json() : null))
         .then((payload: { announcement?: AppAnnouncementRecord | null } | null) => {
           if (cancelled || !payload) return;
@@ -599,7 +602,7 @@ export default function App() {
   useEffect(() => {
     if (!isOnline) return;
     let cancelled = false;
-    fetch('/api/payment-settings')
+    apiFetch('/api/payment-settings')
       .then((res) => (res.ok ? res.json() : null))
       .then((payload: { paymentSettings?: PaymentSettings } | null) => {
         if (cancelled || !payload?.paymentSettings) return;
@@ -660,7 +663,7 @@ export default function App() {
 
   const refreshAppDistribution = useCallback(async () => {
     try {
-      const res = await fetch('/api/app-distribution', { cache: 'no-store' });
+      const res = await apiFetch('/api/app-distribution', { cache: 'no-store' });
       if (!res.ok) return;
       const payload = (await res.json()) as { apkUrl?: string | null };
       if (typeof payload?.apkUrl === 'string' && payload.apkUrl.trim()) {
@@ -968,10 +971,14 @@ export default function App() {
   );
 
   useEffect(() => {
+    let active = true;
+    void completeGoogleRedirectIfNeeded();
+
     const unsub = onAuthStateChanged(auth, (nextUser) => {
+      if (!active) return;
       setFirebaseUser(nextUser);
-      setAuthReady(true);
       if (nextUser) {
+        setAuthReady(true);
         clearManualSession();
         setManualUser(null);
         setAuthModalOpen(false);
@@ -988,14 +995,41 @@ export default function App() {
           void loadCloudData();
         }
       } else if (!manualUserRef.current) {
-        setHasPin(false);
-        setPinUpdatedAt(null);
-        const local = readLocalData();
-        setData(local);
-        setLocalSnapshotCount(local.cmd.length);
+        // Attempt to restore a persistent HttpOnly PIN/code session cookie across app restarts
+        void restoreCookieSession().then((restored) => {
+          if (!active) return;
+          setAuthReady(true);
+          if (restored) {
+            setManualUser(restored);
+            setAuthModalOpen(false);
+            if (restored.email) {
+              try {
+                localStorage.setItem('ct_registered_email', restored.email.trim().toLowerCase());
+              } catch {
+                // ignore
+              }
+            }
+            if (readSyncQueue().length > 0 && navigator.onLine) {
+              void flushSyncQueue(true);
+            } else {
+              void loadCloudData();
+            }
+          } else {
+            setHasPin(false);
+            setPinUpdatedAt(null);
+            const local = readLocalData();
+            setData(local);
+            setLocalSnapshotCount(local.cmd.length);
+          }
+        });
+      } else {
+        setAuthReady(true);
       }
     });
-    return () => unsub();
+    return () => {
+      active = false;
+      unsub();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -1981,10 +2015,24 @@ export default function App() {
 
   const handleSignIn = async () => {
     try {
-      await signInWithGoogle();
-      setAuthModalOpen(false);
-    } catch {
-      showToast(t(lang, 'Erreur de sauvegarde'), true);
+      const result = await signInWithGoogle();
+      if (result) {
+        setAuthModalOpen(false);
+      }
+    } catch (error) {
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code || '')
+          : '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        return;
+      }
+      if (code === 'auth/webview-not-supported') {
+        setAuthModalOpen(true);
+        showToast(ts(lang, 'authApkGoogleHint'), true);
+        return;
+      }
+      showToast(ts(lang, 'authGoogleFailedErr'), true);
     }
   };
 
@@ -4061,18 +4109,23 @@ export default function App() {
                       savedRegisteredEmail = '';
                     }
                     const isReturningUser = Boolean(savedRegisteredEmail.trim());
+                    const nativeApk = isNativeCapacitorApp();
                     return (
                       <ManualAuthCard
                         lang={lang}
                         borderless
-                        isReturningUser={isReturningUser}
-                        title={isReturningUser ? ts(lang, 'authWelcomeBack') : ts(lang, 'authSignupLogin')}
+                        isReturningUser={isReturningUser || nativeApk}
+                        title={
+                          isReturningUser || nativeApk
+                            ? ts(lang, 'authWelcomeBack')
+                            : ts(lang, 'authSignupLogin')
+                        }
                         subtitle={
-                          isReturningUser
+                          isReturningUser || nativeApk
                             ? ts(lang, 'authReturningSub')
                             : ts(lang, 'authNewUserSub')
                         }
-                        defaultMode={isReturningUser ? 'pin' : 'google'}
+                        defaultMode={nativeApk || isReturningUser ? 'pin' : 'google'}
                         initialEmail={installIntent.prefillEmail || savedRegisteredEmail}
                         initialReferralCode={installIntent.referralCode || storedReferralCode}
                         onGoogleSignIn={handleSignIn}

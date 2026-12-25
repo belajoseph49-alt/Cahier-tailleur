@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertCircle, ExternalLink, Loader2, RefreshCw, X } from 'lucide-react';
 import { DEFAULT_APK_FILENAME } from '../utils/installLink';
+import { apiFetch, resolveApiUrl } from '../lib/apiBase';
 import { ts } from '../utils/i18nScreens';
 import type { Lang } from '../utils/tailor';
 
@@ -66,11 +67,11 @@ export function ApkDownloadLink({
 
     setChecking(true);
     try {
-      const res = await fetch('/api/app-distribution?fresh=1', { cache: 'no-store' });
+      const res = await apiFetch('/api/app-distribution?fresh=1', { cache: 'no-store' });
       const data = (res.ok ? await res.json() : {}) as DistributionCheckResponse;
 
       if (data.available) {
-        const downloadHref = data.downloadUrl || '/api/app-distribution/download';
+        const downloadHref = resolveApiUrl(data.downloadUrl || '/api/app-distribution/download');
         triggerSameOriginApkDownload(downloadHref);
         setGuideOpen(false);
         onStarted?.();

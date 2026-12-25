@@ -163,12 +163,64 @@ function rowToSubscriptionRecord(
 
 export async function getOrCreateUser(uid: string, email: string) {
   try {
+    const cleanEmail = normalizeAdminEmail(email);
+    const now = new Date();
+
+    const [byUid] = await db
+      .select()
+      .from(users)
+      .where(eq(users.uid, uid))
+      .limit(1);
+    if (byUid) {
+      if (cleanEmail && normalizeAdminEmail(byUid.email) !== cleanEmail) {
+        const [updated] = await db
+          .update(users)
+          .set({ email: cleanEmail, updatedAt: now })
+          .where(eq(users.id, byUid.id))
+          .returning();
+        return updated ?? byUid;
+      }
+      return byUid;
+    }
+
+    // If a verified Google/Firebase user signs in with an email that already belongs
+    // to a pre-provisioned account (created via PIN/code/agent/admin), link that account
+    // instead of creating an empty duplicate row that hides orders and PIN.
+    const isManualProvisionedUid =
+      uid.startsWith('pin:') || uid.startsWith('agent:') || uid.startsWith('admin:');
+    if (cleanEmail && !isManualProvisionedUid) {
+      const [existingByEmail] = await db
+        .select()
+        .from(users)
+        .where(sql`lower(${users.email}) = ${cleanEmail}`)
+        .orderBy(sql`(${users.pinHash} IS NOT NULL) DESC`, desc(users.updatedAt))
+        .limit(1);
+      if (
+        existingByEmail &&
+        (existingByEmail.uid.startsWith('pin:') ||
+          existingByEmail.uid.startsWith('agent:') ||
+          existingByEmail.uid.startsWith('admin:'))
+      ) {
+        const [linked] = await db
+          .update(users)
+          .set({
+            uid,
+            email: cleanEmail,
+            emailVerifiedAt: existingByEmail.emailVerifiedAt ?? now,
+            updatedAt: now,
+          })
+          .where(eq(users.id, existingByEmail.id))
+          .returning();
+        if (linked) return linked;
+      }
+    }
+
     const [user] = await db
       .insert(users)
-      .values({ uid, email })
+      .values({ uid, email: cleanEmail || email })
       .onConflictDoUpdate({
         target: users.uid,
-        set: { email, updatedAt: new Date() },
+        set: { email: cleanEmail || email, updatedAt: now },
       })
       .returning();
     return user;

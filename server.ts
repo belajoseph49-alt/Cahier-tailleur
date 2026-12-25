@@ -6,7 +6,10 @@ import path from 'path';
 import { Readable } from 'stream';
 import { fileURLToPath } from 'url';
 import {
+  SESSION_COOKIE_NAME,
+  extractCookieValue,
   isAdminUser,
+  isAllowedCorsOrigin,
   requireAdmin,
   requireAuth,
   requireOwner,
@@ -79,6 +82,8 @@ import {
   verifyUserPinLogin,
 } from './src/db/authAccounts.ts';
 import {
+  SESSION_TTL_MS,
+  isManualSessionToken,
   isValidAuthCodeFormat,
   isValidPinFormat,
 } from './src/utils/authCrypto.ts';
@@ -135,7 +140,81 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+app.set('trust proxy', 1);
 const PORT = Number(process.env['PORT'] || 3000);
+
+function isSecureRequest(req: express.Request): boolean {
+  if (req.secure) return true;
+  const xfProto = req.headers['x-forwarded-proto'];
+  if (typeof xfProto === 'string' && xfProto.split(',')[0].trim().toLowerCase() === 'https') {
+    return true;
+  }
+  const origin = typeof req.headers.origin === 'string' ? req.headers.origin.toLowerCase() : '';
+  return origin.startsWith('https://');
+}
+
+function setManualSessionCookie(
+  req: express.Request,
+  res: express.Response,
+  token: string,
+): void {
+  const secure = isSecureRequest(req);
+  const maxAgeSec = Math.floor(SESSION_TTL_MS / 1000);
+  const parts = [
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
+    'Path=/',
+    'HttpOnly',
+    `Max-Age=${maxAgeSec}`,
+    secure ? 'SameSite=None' : 'SameSite=Lax',
+  ];
+  if (secure) {
+    parts.push('Secure');
+  }
+  res.append('Set-Cookie', parts.join('; '));
+}
+
+function clearManualSessionCookie(req: express.Request, res: express.Response): void {
+  const secure = isSecureRequest(req);
+  const parts = [
+    `${SESSION_COOKIE_NAME}=`,
+    'Path=/',
+    'HttpOnly',
+    'Max-Age=0',
+    secure ? 'SameSite=None' : 'SameSite=Lax',
+  ];
+  if (secure) {
+    parts.push('Secure');
+  }
+  res.append('Set-Cookie', parts.join('; '));
+}
+
+// Strict origin-allowlisted CORS for installed Capacitor Android/iOS APKs (never wildcard *)
+app.use('/api', (req, res, next) => {
+  const origin = typeof req.headers.origin === 'string' ? req.headers.origin : '';
+  if (origin && isAllowedCorsOrigin(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader(
+      'Access-Control-Allow-Methods',
+      'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+    );
+    res.setHeader(
+      'Access-Control-Allow-Headers',
+      'Authorization, Content-Type, X-Referral-Code, X-Requested-With, Cache-Control',
+    );
+    res.setHeader('Access-Control-Max-Age', '86400');
+  }
+  if (req.method === 'OPTIONS') {
+    if (!origin || isAllowedCorsOrigin(origin)) {
+      res.status(204).end();
+      return;
+    }
+    res.status(403).end();
+    return;
+  }
+  next();
+});
 
 app.use(express.json({ limit: '4mb' }));
 
@@ -702,6 +781,7 @@ app.post('/api/auth/login-pin', async (req, res) => {
             role: result.role,
           });
 
+    setManualSessionCookie(req, res, result.token);
     res.json({
       token: result.token,
       expiresAt: result.expiresAt,
@@ -866,6 +946,7 @@ app.post('/api/auth/verify-code', async (req, res) => {
       role: 'owner',
     });
 
+    setManualSessionCookie(req, res, result.token);
     res.json({
       token: result.token,
       expiresAt: result.expiresAt,
@@ -923,11 +1004,23 @@ app.put('/api/auth/pin', requireAuth, requireOwner, async (req: AuthRequest, res
   }
 });
 
-app.post('/api/auth/logout', requireAuth, async (req: AuthRequest, res) => {
+app.post('/api/auth/logout', async (req: AuthRequest, res) => {
   try {
-    if (req.rawToken && req.user?.authMethod !== 'firebase') {
-      await revokeManualSessionToken(req.rawToken);
+    const authHeader = req.headers.authorization;
+    const bearer =
+      authHeader && authHeader.startsWith('Bearer ')
+        ? authHeader.slice('Bearer '.length).trim()
+        : '';
+    const cookieToken = extractCookieValue(req.headers.cookie, SESSION_COOKIE_NAME) ?? '';
+    const manualToken = isManualSessionToken(bearer)
+      ? bearer
+      : isManualSessionToken(cookieToken)
+        ? cookieToken
+        : '';
+    if (manualToken) {
+      await revokeManualSessionToken(manualToken).catch(() => {});
     }
+    clearManualSessionCookie(req, res);
     res.json({ ok: true });
   } catch (error) {
     console.error('POST /api/auth/logout failed:', error);

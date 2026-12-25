@@ -1,8 +1,8 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/ModelCatalogModal-DCBF4agW.js","assets/rolldown-runtime-C78Zp_UF.js","assets/vendor-icons-CH3NcIQw.js","assets/vendor-react-GcDMGQRk.js","assets/AtelierToolsView-D1WOlIJd.js","assets/AtelierProModal-DA574bmy.js"])))=>i.map(i=>d[i]);
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/ModelCatalogModal-DDaNo9e3.js","assets/rolldown-runtime-C78Zp_UF.js","assets/vendor-icons-CH3NcIQw.js","assets/vendor-react-GcDMGQRk.js","assets/AtelierToolsView-9sFX3cPI.js","assets/AtelierProModal-zJ83XdKP.js"])))=>i.map(i=>d[i]);
 import { n as __toESM } from "./rolldown-runtime-C78Zp_UF.js";
 import { n as require_client, r as require_react_dom, t as require_jsx_runtime } from "./vendor-react-GcDMGQRk.js";
 import { $ as Menu, A as Share2, At as CircleCheck, B as ReceiptText, Bt as CalendarDays, C as Smartphone, Ct as Delete, D as ShieldCheck, Dt as Clock, E as Shield, Et as Coins, F as Scissors, Ft as ChevronDown, G as Pencil, H as Printer, Ht as CalendarCheck, I as Save, It as Check, J as Moon, Jt as ArrowUpRight, Kt as Ban, L as Ruler, Lt as ChartColumn, M as Settings2, Mt as ChevronUp, N as Send, Nt as ChevronRight, O as ShieldAlert, Ot as ClipboardList, P as Search, Q as MessageCircle, R as RotateCcw, Rt as Camera, S as Sparkles, St as Download, T as Shirt, Tt as Copy, U as Plus, Ut as CalendarCheck2, V as Radio, Vt as CalendarClock, W as Phone, Wt as Building2, Xt as ArrowLeft, Yt as ArrowRight, Z as MessageSquareText, Zt as require_react, _ as Target, _t as FileText, a as VolumeX, at as Lock, b as Store, c as User, ct as LoaderCircle, d as UserCheck, dt as Layers, et as Megaphone, f as Upload, ft as KeyRound, g as Trash2, h as TrendingUp, ht as Globe, i as Wallet, it as LogIn, j as Settings, jt as CircleAlert, k as Share, kt as CircleX, l as UserX, lt as Link2, m as TriangleAlert, mt as House, nt as Mail, o as Volume2, ot as LockOpen, p as Trophy, pt as ImagePlus, qt as Award, r as Wifi, rt as LogOut, s as Users, st as LocateFixed, t as X, tt as MapPin, u as UserPlus, ut as LayoutDashboard, v as Tag, vt as Eye, w as ShoppingBag, wt as CreditCard, xt as Ellipsis, y as Sun, yt as ExternalLink, z as RefreshCw, zt as CalendarPlus } from "./vendor-icons-CH3NcIQw.js";
-import { a as signOut, c as initializeApp, i as signInWithPopup, n as getAuth, o as getApp, r as onAuthStateChanged, s as getApps, t as GoogleAuthProvider } from "./vendor-firebase-CDPofC-b.js";
+import { a as signInWithPopup, c as getApp, i as onAuthStateChanged, l as getApps, n as getAuth, o as signInWithRedirect, r as getRedirectResult, s as signOut, t as GoogleAuthProvider, u as initializeApp } from "./vendor-firebase-h85SUuog.js";
 // \0vite/modulepreload-polyfill.js
 (function polyfill() {
 	const relList = document.createElement("link").relList;
@@ -317,6 +317,50 @@ function installGlobalUiFeedback() {
 		listenersInstalled = false;
 	};
 }
+function sanitizeApiOrigin(raw) {
+	if (typeof raw !== "string") return "";
+	const trimmed = raw.trim();
+	if (!trimmed) return "";
+	try {
+		const parsed = new URL(trimmed);
+		if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return "";
+		if (parsed.protocol === "http:" && parsed.hostname !== "localhost" && parsed.hostname !== "127.0.0.1") return "";
+		return parsed.origin.replace(/\/+$/, "");
+	} catch {
+		return "";
+	}
+}
+function isNativeCapacitorApp(win = typeof window !== "undefined" ? window : void 0) {
+	if (!win) return false;
+	try {
+		if (typeof win.Capacitor?.isNativePlatform === "function" && win.Capacitor.isNativePlatform()) return true;
+	} catch {}
+	const loc = win.location;
+	if (!loc) return false;
+	const proto = (loc.protocol || "").toLowerCase();
+	const host = (loc.hostname || "").toLowerCase();
+	const port = loc.port || "";
+	if (proto === "capacitor:" || proto === "ionic:" || proto === "file:") return true;
+	if (proto === "https:" && host === "localhost" && !port) return true;
+	return false;
+}
+function resolveApiBaseUrl(options) {
+	const envOrigin = sanitizeApiOrigin(options?.envApiBaseUrl ?? (typeof import.meta !== "undefined" ? void 0 : ""));
+	if (!(typeof options?.isNative === "boolean" ? options.isNative : isNativeCapacitorApp(options?.location ? { location: options.location } : void 0))) return "";
+	return envOrigin || "https://ais-pre-q7oxf5tzg237otq5qn27dv-630167341032.europe-west2.run.app";
+}
+function resolveApiUrl(path, options) {
+	if (/^https?:\/\//i.test(path)) return path;
+	const base = resolveApiBaseUrl(options);
+	if (!base) return path;
+	return `${base}${path.startsWith("/") ? path : `/${path}`}`;
+}
+function apiFetch(input, init = {}) {
+	return fetch(resolveApiUrl(input), {
+		credentials: "include",
+		...init
+	});
+}
 // src/lib/firebase.ts
 var app = getApps().length ? getApp() : initializeApp({
 	projectId: "automatic-primer-h4flp",
@@ -334,20 +378,75 @@ var auth = getAuth(app);
 var googleAuthProvider = new GoogleAuthProvider();
 googleAuthProvider.setCustomParameters({ prompt: "select_account" });
 var manualSessionToken = null;
-function setManualSession(token, user) {
+var manualSessionUser = null;
+var manualSessionCookieBacked = false;
+function setManualSession(token, user, cookieBacked = false) {
 	manualSessionToken = token;
+	manualSessionUser = user;
+	manualSessionCookieBacked = cookieBacked || Boolean(token && user);
 }
 function clearManualSession() {
 	manualSessionToken = null;
+	manualSessionUser = null;
+	manualSessionCookieBacked = false;
 }
-var signInWithGoogle = () => signInWithPopup(auth, googleAuthProvider);
+async function signInWithGoogle() {
+	if (isNativeCapacitorApp()) {
+		const err = /* @__PURE__ */ new Error("Google sign-in is not supported in embedded Android WebView.");
+		err.code = "auth/webview-not-supported";
+		throw err;
+	}
+	try {
+		return await signInWithPopup(auth, googleAuthProvider);
+	} catch (error) {
+		const code = typeof error === "object" && error !== null && "code" in error ? String(error.code || "") : "";
+		if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+			await signInWithRedirect(auth, googleAuthProvider);
+			return null;
+		}
+		throw error;
+	}
+}
+async function completeGoogleRedirectIfNeeded() {
+	if (isNativeCapacitorApp()) return null;
+	try {
+		return await getRedirectResult(auth);
+	} catch {
+		return null;
+	}
+}
+async function restoreCookieSession() {
+	if (auth.currentUser || manualSessionUser) return manualSessionUser;
+	try {
+		const res = await apiFetch("/api/auth/me", {
+			method: "GET",
+			cache: "no-store"
+		});
+		if (!res.ok) return null;
+		const body = await res.json().catch(() => null);
+		if (!body?.uid || !body?.email) return null;
+		const restored = {
+			uid: body.uid,
+			email: body.email,
+			authMethod: body.authMethod === "code" ? "code" : "pin",
+			isAdmin: Boolean(body.isAdmin),
+			role: body.role === "employee" ? "employee" : "owner",
+			...typeof body.employeeId === "number" ? { employeeId: body.employeeId } : {},
+			...typeof body.employeeName === "string" ? { employeeName: body.employeeName } : {}
+		};
+		setManualSession(null, restored, true);
+		return restored;
+	} catch {
+		return null;
+	}
+}
 async function logOut() {
 	const token = manualSessionToken;
-	if (token) {
+	if (Boolean(token || manualSessionCookieBacked)) {
 		try {
-			await fetch("/api/auth/logout", {
+			await apiFetch("/api/auth/logout", {
 				method: "POST",
-				headers: { Authorization: `Bearer ${token}` }
+				headers: token ? { Authorization: `Bearer ${token}` } : void 0
 			});
 		} catch {}
 		clearManualSession();
@@ -359,15 +458,17 @@ async function getAuthHeaders() {
 	const firebaseUser = auth.currentUser;
 	if (firebaseUser) return { Authorization: `Bearer ${await firebaseUser.getIdToken()}` };
 	if (manualSessionToken) return { Authorization: `Bearer ${manualSessionToken}` };
+	if (manualSessionCookieBacked && manualSessionUser) return {};
 	return null;
 }
 async function authFetch(input, init = {}) {
 	const authHeaders = await getAuthHeaders();
 	if (!authHeaders) throw new Error("User must be signed in.");
 	const headers = new Headers(init.headers);
-	headers.set("Authorization", authHeaders.Authorization);
+	if (authHeaders.Authorization) headers.set("Authorization", authHeaders.Authorization);
 	if (typeof init.body === "string" && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
-	return fetch(input, {
+	return fetch(resolveApiUrl(input), {
+		credentials: "include",
 		...init,
 		headers
 	});
@@ -399,8 +500,8 @@ function parseSseFrames(buffer) {
 // src/lib/realtimeClient.ts
 /**
 * Connects to an authenticated Server-Sent Events (SSE) endpoint using fetch streaming
-* (keeping Bearer tokens in Authorization headers rather than query strings) with
-* automatic exponential-backoff reconnection.
+* (keeping Bearer tokens in Authorization headers or HttpOnly cookies rather than query strings)
+* with automatic exponential-backoff reconnection.
 */
 function subscribeRealtimeStream(options) {
 	let closed = false;
@@ -426,8 +527,9 @@ function subscribeRealtimeStream(options) {
 				return;
 			}
 			controller = new AbortController();
-			const response = await fetch(options.url, {
+			const response = await fetch(resolveApiUrl(options.url), {
 				method: "GET",
+				credentials: "include",
 				headers: {
 					...headers,
 					Accept: "text/event-stream",
@@ -21898,6 +22000,66 @@ var SCREEN_DIC = {
 		"Inicio de sesión",
 		"Kontoanmeldung",
 		"账号登录"
+	],
+	authApkGoogleHint: [
+		"Dans l’application Android installée, reconnectez-vous directement avec votre Code PIN ou votre Code e-mail à 6 chiffres.",
+		"In the installed Android app, sign back in directly with your PIN code or 6-digit email code.",
+		"في تطبيق أندرويد المثبت، أعد تسجيل الدخول مباشرةً باستخدام رمز PIN أو رمز البريد الإلكتروني المكوّن من 6 أرقام.",
+		"E porogaraam Android, seŋo kadi e kood PIN maa walla kood iimeel.",
+		"Ci app Android bi, konektewaat ak sa kood PIN walla kood e-mail 6 chiffres.",
+		"Nɔ Android app, konekte ak PIN wɛ̀ kɔd e-mail.",
+		"Mà Android app, konekte ak PIN kɛ̀ kɔd e-mail.",
+		"É Android app, konekte a PIN nge kôd e-mail.",
+		"For the installed Android app, sign back in directly with your PIN code or 6-digit email code.",
+		"É Android app, konekte a PIN nge kôd e-mail.",
+		"Nɔ Android app, konekte ak PIN wɛ̀ kɔd e-mail.",
+		"Mà Android app, konekte ak PIN kɛ̀ kɔd e-mail.",
+		"A cikin manhajar Android, sake shiga kai tsaye da lambar PIN ko lambar imel mai lamba 6.",
+		"Kwenye programu ya Android, ingia tena moja kwa moja kwa msimbo wa PIN au msimbo wa barua pepe.",
+		"Nínú ààpù Android yìí, wọlé padà tààrà pẹ̀lú kóòdù PIN tàbí kóòdù ímeèlì.",
+		"En la app de Android instalada, inicia sesión directamente con tu código PIN o código de correo de 6 dígitos.",
+		"In der installierten Android-App melde dich direkt mit deinem PIN-Code oder 6-stelligen E-Mail-Code an.",
+		"在已安装的安卓应用中，请直接使用 PIN 码或 6 位邮箱验证码重新登录。"
+	],
+	authGoogleFailedErr: [
+		"La connexion Google est bloquée dans cette application. Utilisez votre Code PIN ou demandez un Code e-mail à 6 chiffres.",
+		"Google sign-in is blocked in this app view. Use your PIN code or request a 6-digit email code.",
+		"تم حظر تسجيل الدخول عبر Google في هذا التطبيق. استخدم رمز PIN أو اطلب رمز بريد إلكتروني من 6 أرقام.",
+		"Seŋaade Google daɗaama ɗoo. Huutoro kood PIN maa walla naamndo kood iimeel.",
+		"Koneksiyoŋ Google dañu ko tëj fii. Jëfandikool sa kood PIN walla laaj kood e-mail.",
+		"Google i tɛŋ nɔ app. Bɔ PIN wɛ̀ kɔd e-mail.",
+		"Google kà’ yib mà app. Bɔ PIN kɛ̀ kɔd e-mail.",
+		"Google é bôñ ki é app. Belan PIN nge kôd e-mail.",
+		"Google sign-in is blocked inside this app. Use your PIN code or request a 6-digit email code.",
+		"Google é bôñ ki é app. Belan PIN nge kôd e-mail.",
+		"Google e tɛŋa nɔ app. Bɔ PIN wɛ̀ kɔd e-mail.",
+		"Google kà’ yib mà app. Bɔ PIN kɛ̀ kɔd e-mail.",
+		"An toshe shiga da Google a cikin wannan app. Yi amfani da PIN ko nemi lambar imel.",
+		"Kuingia kwa Google kumezuiwa hapa. Tumia PIN yako au omba msimbo wa barua pepe.",
+		"Ìwọlé Google kò ṣiṣẹ́ nínú ààpù yìí. Lo kóòdù PIN rẹ tàbí béèrè kóòdù ímeèlì.",
+		"El acceso con Google está bloqueado en esta app. Usa tu código PIN o solicita un código por correo.",
+		"Die Google-Anmeldung wird in dieser App blockiert. Nutze deinen PIN-Code oder fordere einen E-Mail-Code an.",
+		"Google 登录在此应用内被拦截。请使用 PIN 码或申请 6 位邮箱验证码登录。"
+	],
+	authServerUnavailableErr: [
+		"Serveur temporairement indisponible. Vérifiez votre connexion Internet ou réessayez dans un instant.",
+		"Server temporarily unavailable. Check your internet connection or try again in a moment.",
+		"الخادم غير متاح مؤقتًا. تحقق من اتصالك بالإنترنت أو حاول مرة أخرى بعد قليل.",
+		"Sarwiser heɓaaka jooni. Ƴeew internet maa walla eto kadi.",
+		"Sërwër bi amul léegi. Xoolal sa internet walla jéemaat.",
+		"Sɛrvɛr i sɛŋ. Bɛŋ internet wɛ̀ tɔŋ kadi.",
+		"Sɛrvɛr kà’ lɔ. Kɛŋ internet kɛ̀ yib kadi.",
+		"Sɛrvɛr é né ki. Yene internet nge bôñ fɛ.",
+		"Server temporarily unavailable. Check your internet connection or try again shortly.",
+		"Sɛrvɛr é né ki. Yene internet nge bôñ fɛ.",
+		"Sɛrvɛr e sɛŋa. Bɛŋ internet wɛ̀ tɔŋ kadi.",
+		"Sɛrvɛr kà’ lɔ. Kɛŋ internet kɛ̀ yib kadi.",
+		"Sabar ba ta samuwa a yanzu. Duba intanet ɗinka ko sake gwadawa anjima.",
+		"Seva haipatikani kwa sasa. Kagua mtandao wako au jaribu tena baada ya muda mfupi.",
+		"Sáfà kò sí ní báyìí. Ṣàyẹ̀wò íńtánẹ́ẹ̀tì rẹ tàbí gbìyànjú lẹ́ẹ̀kan sí i.",
+		"Servidor no disponible temporalmente. Revisa tu conexión a Internet o inténtalo de nuevo en un momento.",
+		"Server vorübergehend nicht erreichbar. Prüfe deine Internetverbindung oder versuche es gleich erneut.",
+		"服务器暂时不可用。请检查网络连接或稍后重试。"
 	]
 };
 function ts(lang, key) {
@@ -22224,10 +22386,10 @@ function ApkDownloadLink({ lang = "fr", apkUrl, className, children, onStarted, 
 		}
 		setChecking(true);
 		try {
-			const res = await fetch("/api/app-distribution?fresh=1", { cache: "no-store" });
+			const res = await apiFetch("/api/app-distribution?fresh=1", { cache: "no-store" });
 			const data = res.ok ? await res.json() : {};
 			if (data.available) {
-				triggerSameOriginApkDownload(data.downloadUrl || "/api/app-distribution/download");
+				triggerSameOriginApkDownload(resolveApiUrl(data.downloadUrl || "/api/app-distribution/download"));
 				setGuideOpen(false);
 				onStarted?.();
 				return;
@@ -25768,7 +25930,7 @@ var __vitePreload = function preload(baseModule, deps, importerUrl) {
 	});
 };
 // src/components/OrderFormModal.tsx
-var ModelCatalogModal = import_react.lazy(() => __vitePreload(() => import("./ModelCatalogModal-DCBF4agW.js").then((m) => ({ default: m.ModelCatalogModal })), __vite__mapDeps([0,1,2,3])));
+var ModelCatalogModal = import_react.lazy(() => __vitePreload(() => import("./ModelCatalogModal-DDaNo9e3.js").then((m) => ({ default: m.ModelCatalogModal })), __vite__mapDeps([0,1,2,3])));
 function getFormDateLocale(lang) {
 	if (lang === "en" || lang === "pcm") return "en-US";
 	if (lang === "ar") return "ar";
@@ -29740,11 +29902,12 @@ function PinDigitsInput({ value, onChange, label, autoFocus = false, disabled = 
 	});
 }
 function ManualAuthCard({ lang, title, subtitle, defaultMode = "pin", onGoogleSignIn, onManualSession, onOpenPrivacy, compact = false, initialEmail = "", initialReferralCode = "", showWorkshopWhatsApp = true, borderless = false, isReturningUser = true }) {
-	const [pinRevealed, setPinRevealed] = import_react.useState(isReturningUser || defaultMode === "pin");
-	const [mode, setMode] = import_react.useState(isReturningUser ? defaultMode : defaultMode === "pin" ? "google" : defaultMode);
+	const nativeApk = isNativeCapacitorApp();
+	const [pinRevealed, setPinRevealed] = import_react.useState(true);
+	const [mode, setMode] = import_react.useState(nativeApk ? "pin" : isReturningUser ? defaultMode : defaultMode);
 	import_react.useEffect(() => {
-		if (isReturningUser) setPinRevealed(true);
-	}, [isReturningUser]);
+		if (isReturningUser || nativeApk) setPinRevealed(true);
+	}, [isReturningUser, nativeApk]);
 	const [email, setEmail] = import_react.useState(initialEmail);
 	import_react.useEffect(() => {
 		if (initialEmail) setEmail(initialEmail);
@@ -29811,7 +29974,7 @@ function ManualAuthCard({ lang, title, subtitle, defaultMode = "pin", onGoogleSi
 		setBusy(true);
 		try {
 			const cleanRef = normalizeAgentCode(referralCode);
-			const res = await fetch("/api/auth/login-pin", {
+			const res = await apiFetch("/api/auth/login-pin", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({
@@ -29820,9 +29983,11 @@ function ManualAuthCard({ lang, title, subtitle, defaultMode = "pin", onGoogleSi
 					...cleanRef ? { referralCode: cleanRef } : {}
 				})
 			});
-			const body = await res.json().catch(() => ({}));
+			const contentType = res.headers.get("content-type") || "";
+			const body = contentType.includes("application/json") ? await res.json().catch(() => ({})) : {};
 			if (!res.ok || !body.token || !body.user) {
-				setError(body.error || ts(lang, "networkError"));
+				if (!contentType.includes("application/json") || res.status === 404 || res.status >= 502) setError(ts(lang, "authServerUnavailableErr"));
+				else setError(body.error || ts(lang, "networkError"));
 				return;
 			}
 			await onManualSession(body.token, body.user);
@@ -29840,7 +30005,7 @@ function ManualAuthCard({ lang, title, subtitle, defaultMode = "pin", onGoogleSi
 		}
 		setBusy(true);
 		try {
-			const res = await fetch("/api/auth/request-code", {
+			const res = await apiFetch("/api/auth/request-code", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({
@@ -29848,9 +30013,11 @@ function ManualAuthCard({ lang, title, subtitle, defaultMode = "pin", onGoogleSi
 					purpose: setPinOnCodeLogin ? "pin_reset" : "login"
 				})
 			});
-			const body = await res.json().catch(() => ({}));
-			if (!res.ok) {
-				setError(body.error || ts(lang, "networkError"));
+			const contentType = res.headers.get("content-type") || "";
+			const body = contentType.includes("application/json") ? await res.json().catch(() => ({})) : {};
+			if (!res.ok || !contentType.includes("application/json")) {
+				if (!contentType.includes("application/json") || res.status === 404 || res.status >= 502) setError(ts(lang, "authServerUnavailableErr"));
+				else setError(body.error || ts(lang, "networkError"));
 				return;
 			}
 			setCodeRequested(true);
@@ -29887,7 +30054,7 @@ function ManualAuthCard({ lang, title, subtitle, defaultMode = "pin", onGoogleSi
 			if (cleanWhatsApp) try {
 				localStorage.setItem("ct_pending_signup_whatsapp", cleanWhatsApp);
 			} catch {}
-			const res = await fetch("/api/auth/verify-code", {
+			const res = await apiFetch("/api/auth/verify-code", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({
@@ -29898,9 +30065,11 @@ function ManualAuthCard({ lang, title, subtitle, defaultMode = "pin", onGoogleSi
 					...cleanRef ? { referralCode: cleanRef } : {}
 				})
 			});
-			const body = await res.json().catch(() => ({}));
+			const contentType = res.headers.get("content-type") || "";
+			const body = contentType.includes("application/json") ? await res.json().catch(() => ({})) : {};
 			if (!res.ok || !body.token || !body.user) {
-				setError(body.error || ts(lang, "authNeedCode6Err"));
+				if (!contentType.includes("application/json") || res.status === 404 || res.status >= 502) setError(ts(lang, "authServerUnavailableErr"));
+				else setError(body.error || ts(lang, "authNeedCode6Err"));
 				return;
 			}
 			await onManualSession(body.token, body.user, Boolean(body.pinUpdated));
@@ -30269,11 +30438,36 @@ function ManualAuthCard({ lang, title, subtitle, defaultMode = "pin", onGoogleSi
 			mode === "google" && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "space-y-4",
 				children: [
-					/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+					nativeApk ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "rounded-xl border border-[#e3d4b5] dark:border-[#4b3e24] bg-[#f7f1e3] dark:bg-[#262116] px-3.5 py-3 space-y-3",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "text-sm text-[#101613] dark:text-[#f1f4f2] leading-relaxed",
+							children: ts(lang, "authApkGoogleHint")
+						}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex flex-wrap gap-2",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "button",
+								onClick: () => {
+									setMode("pin");
+									resetMessages();
+								},
+								className: "min-h-[40px] px-4 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Lock, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: ts(lang, "authCodePin") })]
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "button",
+								onClick: () => {
+									setMode("code");
+									resetMessages();
+								},
+								className: "min-h-[40px] px-4 py-2 rounded-xl border border-[#d6ddd8] dark:border-[#2a3630] bg-white dark:bg-[#19211d] text-[#101613] dark:text-[#f1f4f2] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(KeyRound, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: ts(lang, "authCodeEmail") })]
+							})]
+						})]
+					}) : /* @__PURE__ */ import_jsx_runtime.jsx("p", {
 						className: "text-sm text-[#4e5953] dark:text-[#a9b5ae] leading-relaxed",
 						children: ts(lang, "authGoogleDesc")
 					}),
-					showWorkshopWhatsApp && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					showWorkshopWhatsApp && !nativeApk && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "grid grid-cols-1 sm:grid-cols-2 items-end gap-3",
 						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("label", {
 							className: "block space-y-1.5",
@@ -30303,9 +30497,10 @@ function ManualAuthCard({ lang, title, subtitle, defaultMode = "pin", onGoogleSi
 							})]
 						}), referralInputBlock]
 					}),
-					/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+					!nativeApk && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 						type: "button",
 						onClick: () => {
+							resetMessages();
 							if (!acceptedTerms) {
 								setError(ts(lang, "authAcceptTermsErr"));
 								return;
@@ -30317,7 +30512,9 @@ function ManualAuthCard({ lang, title, subtitle, defaultMode = "pin", onGoogleSi
 							if (cleanRef) try {
 								localStorage.setItem("ct_referral_agent_code", cleanRef);
 							} catch {}
-							onGoogleSignIn();
+							onGoogleSignIn().catch(() => {
+								setError(ts(lang, "authGoogleFailedErr"));
+							});
 						},
 						className: "w-full min-h-[48px] px-6 py-2.5 rounded-xl border border-[#d6ddd8] dark:border-[#2a3630] bg-white hover:bg-[#f6f8f6] dark:bg-[#19211d] dark:hover:bg-[#212b26] text-[#101613] dark:text-[#f1f4f2] text-sm font-semibold flex items-center justify-center gap-2.5 shadow-xs transition-all whitespace-nowrap cursor-pointer",
 						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("svg", {
@@ -44360,7 +44557,7 @@ function AgentPortalView({ darkMode, onToggleDark, onBackToApp, onFeedback }) {
 	const loadDashboard = import_react.useCallback(async (token, mk, silent = false) => {
 		if (!silent) setLoading(true);
 		try {
-			const res = await fetch(`/api/agent/dashboard?month=${encodeURIComponent(mk)}`, { headers: { Authorization: `Bearer ${token}` } });
+			const res = await apiFetch(`/api/agent/dashboard?month=${encodeURIComponent(mk)}`, { headers: { Authorization: `Bearer ${token}` } });
 			if (res.status === 401) {
 				setAgentToken(null);
 				setDashboard(null);
@@ -44424,7 +44621,7 @@ function AgentPortalView({ darkMode, onToggleDark, onBackToApp, onFeedback }) {
 		}
 		setLoginBusy(true);
 		try {
-			const res = await fetch("/api/agent/login", {
+			const res = await apiFetch("/api/agent/login", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({
@@ -44446,7 +44643,7 @@ function AgentPortalView({ darkMode, onToggleDark, onBackToApp, onFeedback }) {
 		}
 	};
 	const handleLogout = async () => {
-		if (agentToken) await fetch("/api/agent/logout", {
+		if (agentToken) await apiFetch("/api/agent/logout", {
 			method: "POST",
 			headers: { Authorization: `Bearer ${agentToken}` }
 		}).catch(() => {});
@@ -44476,7 +44673,7 @@ function AgentPortalView({ darkMode, onToggleDark, onBackToApp, onFeedback }) {
 		}
 		setCreating(true);
 		try {
-			const res = await fetch("/api/agent/workshops", {
+			const res = await apiFetch("/api/agent/workshops", {
 				method: "POST",
 				headers: {
 					"Content-Type": "application/json",
@@ -45165,8 +45362,8 @@ function AgentPortalView({ darkMode, onToggleDark, onBackToApp, onFeedback }) {
 // src/assets/images/atelier_hero_banner_1798102851715.jpg
 var atelier_hero_banner_1798102851715_default = "/assets/atelier_hero_banner_1798102851715-_iD59KL7.jpg";
 // src/App.tsx
-var AtelierToolsView = import_react.lazy(() => __vitePreload(() => import("./AtelierToolsView-D1WOlIJd.js").then((m) => ({ default: m.AtelierToolsView })), __vite__mapDeps([4,1,2,3])));
-var AtelierProModal = import_react.lazy(() => __vitePreload(() => import("./AtelierProModal-DA574bmy.js").then((m) => ({ default: m.AtelierProModal })), __vite__mapDeps([5,1,2,3])));
+var AtelierToolsView = import_react.lazy(() => __vitePreload(() => import("./AtelierToolsView-9sFX3cPI.js").then((m) => ({ default: m.AtelierToolsView })), __vite__mapDeps([4,1,2,3])));
+var AtelierProModal = import_react.lazy(() => __vitePreload(() => import("./AtelierProModal-zJ83XdKP.js").then((m) => ({ default: m.AtelierProModal })), __vite__mapDeps([5,1,2,3])));
 var STORAGE_KEY = "cahier";
 var THEME_KEY = "cahier-theme";
 var PAYMENT_SETTINGS_KEY = "cahier-payment-settings";
@@ -45488,7 +45685,7 @@ function App() {
 		if (!isOnline) return;
 		let cancelled = false;
 		const fetchLatest = () => {
-			fetch("/api/announcements/latest", { cache: "no-store" }).then((res) => res.ok ? res.json() : null).then((payload) => {
+			apiFetch("/api/announcements/latest", { cache: "no-store" }).then((res) => res.ok ? res.json() : null).then((payload) => {
 				if (cancelled || !payload) return;
 				setLatestAnnouncement(payload.announcement ?? null);
 			}).catch(() => {});
@@ -45513,7 +45710,7 @@ function App() {
 	import_react.useEffect(() => {
 		if (!isOnline) return;
 		let cancelled = false;
-		fetch("/api/payment-settings").then((res) => res.ok ? res.json() : null).then((payload) => {
+		apiFetch("/api/payment-settings").then((res) => res.ok ? res.json() : null).then((payload) => {
 			if (cancelled || !payload?.paymentSettings) return;
 			const next = {
 				...DEFAULT_PAYMENT_SETTINGS,
@@ -45543,7 +45740,7 @@ function App() {
 	}, [isEmployee, tab]);
 	const refreshAppDistribution = import_react.useCallback(async () => {
 		try {
-			const res = await fetch("/api/app-distribution", { cache: "no-store" });
+			const res = await apiFetch("/api/app-distribution", { cache: "no-store" });
 			if (!res.ok) return;
 			const payload = await res.json();
 			if (typeof payload?.apkUrl === "string" && payload.apkUrl.trim()) setApkUrl(payload.apkUrl.trim());
@@ -45759,10 +45956,13 @@ function App() {
 		user
 	]);
 	import_react.useEffect(() => {
+		let active = true;
+		completeGoogleRedirectIfNeeded();
 		const unsub = onAuthStateChanged(auth, (nextUser) => {
+			if (!active) return;
 			setFirebaseUser(nextUser);
-			setAuthReady(true);
 			if (nextUser) {
+				setAuthReady(true);
 				clearManualSession();
 				setManualUser(null);
 				setAuthModalOpen(false);
@@ -45771,15 +45971,31 @@ function App() {
 				} catch {}
 				if (readSyncQueue().length > 0 && navigator.onLine) flushSyncQueue(true);
 				else loadCloudData();
-			} else if (!manualUserRef.current) {
-				setHasPin(false);
-				setPinUpdatedAt(null);
-				const local = readLocalData();
-				setData(local);
-				setLocalSnapshotCount(local.cmd.length);
-			}
+			} else if (!manualUserRef.current) restoreCookieSession().then((restored) => {
+				if (!active) return;
+				setAuthReady(true);
+				if (restored) {
+					setManualUser(restored);
+					setAuthModalOpen(false);
+					if (restored.email) try {
+						localStorage.setItem("ct_registered_email", restored.email.trim().toLowerCase());
+					} catch {}
+					if (readSyncQueue().length > 0 && navigator.onLine) flushSyncQueue(true);
+					else loadCloudData();
+				} else {
+					setHasPin(false);
+					setPinUpdatedAt(null);
+					const local = readLocalData();
+					setData(local);
+					setLocalSnapshotCount(local.cmd.length);
+				}
+			});
+			else setAuthReady(true);
 		});
-		return () => unsub();
+		return () => {
+			active = false;
+			unsub();
+		};
 	}, []);
 	import_react.useEffect(() => {
 		if (isOnline && user && readSyncQueue().length > 0) flushSyncQueue(false);
@@ -46606,10 +46822,16 @@ function App() {
 	};
 	const handleSignIn = async () => {
 		try {
-			await signInWithGoogle();
-			setAuthModalOpen(false);
-		} catch {
-			showToast(t(lang, "Erreur de sauvegarde"), true);
+			if (await signInWithGoogle()) setAuthModalOpen(false);
+		} catch (error) {
+			const code = typeof error === "object" && error !== null && "code" in error ? String(error.code || "") : "";
+			if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return;
+			if (code === "auth/webview-not-supported") {
+				setAuthModalOpen(true);
+				showToast(ts(lang, "authApkGoogleHint"), true);
+				return;
+			}
+			showToast(ts(lang, "authGoogleFailedErr"), true);
 		}
 	};
 	const handleManualSession = async (token, sessionUser, pinUpdated) => {
@@ -48319,13 +48541,14 @@ function App() {
 											savedRegisteredEmail = "";
 										}
 										const isReturningUser = Boolean(savedRegisteredEmail.trim());
+										const nativeApk = isNativeCapacitorApp();
 										return /* @__PURE__ */ import_jsx_runtime.jsx(ManualAuthCard, {
 											lang,
 											borderless: true,
-											isReturningUser,
-											title: isReturningUser ? ts(lang, "authWelcomeBack") : ts(lang, "authSignupLogin"),
-											subtitle: isReturningUser ? ts(lang, "authReturningSub") : ts(lang, "authNewUserSub"),
-											defaultMode: isReturningUser ? "pin" : "google",
+											isReturningUser: isReturningUser || nativeApk,
+											title: isReturningUser || nativeApk ? ts(lang, "authWelcomeBack") : ts(lang, "authSignupLogin"),
+											subtitle: isReturningUser || nativeApk ? ts(lang, "authReturningSub") : ts(lang, "authNewUserSub"),
+											defaultMode: nativeApk || isReturningUser ? "pin" : "google",
 											initialEmail: installIntent.prefillEmail || savedRegisteredEmail,
 											initialReferralCode: installIntent.referralCode || storedReferralCode,
 											onGoogleSignIn: handleSignIn,
@@ -48516,7 +48739,7 @@ var RELOAD_GUARD_KEY = "ct_reloaded_for_version_v1";
 var UPDATE_CHECK_INTERVAL_MS = 3e5;
 async function fetchServerVersion() {
 	try {
-		const res = await fetch("/api/app-version", {
+		const res = await apiFetch("/api/app-version", {
 			cache: "no-store",
 			headers: { Accept: "application/json" }
 		});
@@ -48537,6 +48760,7 @@ async function clearRuntimeCaches() {
 var updaterStarted = false;
 function startAutoAppUpdater() {
 	if (updaterStarted || typeof window === "undefined") return;
+	if (isNativeCapacitorApp()) return;
 	updaterStarted = true;
 	let swRegistration;
 	let reloading = false;
@@ -48619,4 +48843,4 @@ console.error = (...args) => {
 startAutoAppUpdater();
 installGlobalUiFeedback();
 import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */ import_jsx_runtime.jsx(App, {}));
-export { getStageProgressPercent as C, resolveOrderStage as D, readMeasurementHistory as E, triggerCsvDownload as O, getActiveCurrency as S, isStockLow as T, computeNetOrderTotal as _, ts as a, estimateFabricLength as b, formatMoney as c, ta as d, WORKFLOW_STAGES as f, computeMonthlyFinance as g, computeDailyAtelierAlerts as h, shareModelImage as i, playUiSound as k, isSafeImageDataUrl as l, buildOrdersCsv as m, filterSavedModels as n, tf as o, buildExpensesCsv as p, inferModelCategoryFromHabit as r, formatDateDisplay as s, compressImageFileToDataUrl as t, normalizeWhatsAppPhone as u, computeWorkerPayroll as v, isSafeAudioDataUrl as w, generateTrackingCode as x, encodeCode39Bars as y };
+export { playUiSound as A, getStageProgressPercent as C, resolveOrderStage as D, readMeasurementHistory as E, triggerCsvDownload as O, getActiveCurrency as S, isStockLow as T, computeNetOrderTotal as _, ts as a, estimateFabricLength as b, formatMoney as c, ta as d, WORKFLOW_STAGES as f, computeMonthlyFinance as g, computeDailyAtelierAlerts as h, shareModelImage as i, apiFetch as k, isSafeImageDataUrl as l, buildOrdersCsv as m, filterSavedModels as n, tf as o, buildExpensesCsv as p, inferModelCategoryFromHabit as r, formatDateDisplay as s, compressImageFileToDataUrl as t, normalizeWhatsAppPhone as u, computeWorkerPayroll as v, isSafeAudioDataUrl as w, generateTrackingCode as x, encodeCode39Bars as y };

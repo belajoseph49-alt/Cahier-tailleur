@@ -3,6 +3,8 @@
  * Safe to import from both client components and server.ts (no binary/image imports).
  */
 
+import { apiFetch } from '../lib/apiBase';
+
 export type ModelWebStyleId =
   | 'all'
   | 'africain'
@@ -241,7 +243,7 @@ export async function searchRealWebModels(
   const params = new URLSearchParams();
   if (query.trim()) params.set('q', query.trim());
   if (style !== 'all') params.set('style', style);
-  const res = await fetch(`/api/models/search?${params.toString()}`);
+  const res = await apiFetch(`/api/models/search?${params.toString()}`);
   if (!res.ok) {
     throw new Error('search_failed');
   }
@@ -249,7 +251,7 @@ export async function searchRealWebModels(
 }
 
 export async function importWebModelImage(url: string): Promise<string> {
-  const res = await fetch('/api/models/import', {
+  const res = await apiFetch('/api/models/import', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ url }),

@@ -1,5 +1,6 @@
 import { registerSW } from 'virtual:pwa-register';
 import { shouldReloadForNewVersion } from './appVersionCheck';
+import { apiFetch, isNativeCapacitorApp } from '../lib/apiBase';
 
 const VERSION_STORAGE_KEY = 'ct_active_app_version_v1';
 const RELOAD_GUARD_KEY = 'ct_reloaded_for_version_v1';
@@ -7,7 +8,7 @@ const UPDATE_CHECK_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
 
 async function fetchServerVersion(): Promise<string | null> {
   try {
-    const res = await fetch('/api/app-version', {
+    const res = await apiFetch('/api/app-version', {
       cache: 'no-store',
       headers: { Accept: 'application/json' },
     });
@@ -37,6 +38,9 @@ let updaterStarted = false;
 
 export function startAutoAppUpdater(): void {
   if (updaterStarted || typeof window === 'undefined') return;
+  // Native Capacitor APK bundles its own static assets and updates via APK installation;
+  // reloading https://localhost on web version changes would reset in-memory state unnecessarily.
+  if (isNativeCapacitorApp()) return;
   updaterStarted = true;
 
   let swRegistration: ServiceWorkerRegistration | undefined;
