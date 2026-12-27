@@ -345,7 +345,7 @@ export async function verifyUserPinLogin(
       .set({
         pinFailedAttempts: 0,
         pinLockedUntil: null,
-        emailVerifiedAt: user.emailVerifiedAt ?? now,
+        // Un PIN ne prouve pas la possession de l'adresse e-mail.
         updatedAt: now,
       })
       .where(eq(users.id, user.id));

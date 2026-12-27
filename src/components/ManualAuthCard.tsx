@@ -796,11 +796,12 @@ export function ManualAuthCard({
                 </button>
               </div>
             </div>
-          ) : (
+          ) : showWorkshopWhatsApp ? (
+            // L'invitation à s'inscrire ne concerne pas la connexion administrateur.
             <p className="text-sm text-[#4e5953] dark:text-[#a9b5ae] leading-relaxed">
               {ts(lang, 'authGoogleDesc')}
             </p>
-          )}
+          ) : null}
           {showWorkshopWhatsApp && !nativeApk && (
             <div className="grid grid-cols-1 sm:grid-cols-2 items-end gap-3">
               <label className="block space-y-1.5">

@@ -79,6 +79,7 @@ import {
   revokeManualSessionToken,
   setPinForUserByUid,
   updateEmployeeForOwnerUid,
+  verifyManualSessionToken,
   verifyUserPinLogin,
 } from './src/db/authAccounts.ts';
 import {
@@ -770,16 +771,10 @@ app.post('/api/auth/login-pin', async (req, res) => {
       }
     }
 
-    const admin =
-      result.role === 'employee'
-        ? false
-        : await isAdminUser({
-            uid: result.uid,
-            email: result.email,
-            email_verified: true,
-            authMethod: 'pin',
-            role: result.role,
-          });
+    // Même identité que celle que verront les routes protégées (e-mail vérifié ou non).
+    const identity =
+      result.role === 'employee' ? null : await verifyManualSessionToken(result.token);
+    const admin = identity ? await isAdminUser(identity) : false;
 
     setManualSessionCookie(req, res, result.token);
     res.json({

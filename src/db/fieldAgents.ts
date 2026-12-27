@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { and, desc, eq, gt, isNull, lte, sql } from 'drizzle-orm';
 import { db } from './index.ts';
 import { agentSessions, fieldAgents, users } from './schema.ts';
+import { INITIAL_ADMIN_EMAIL, getEnvAdminEmails, isEmailInAdminTable } from './atelier.ts';
 import {
   PIN_LOCKOUT_MS,
   PIN_MAX_ATTEMPTS,
@@ -578,7 +579,12 @@ export async function agentCreateTailorWorkshop(
     .from(users)
     .where(sql`lower(${users.email}) = ${email}`)
     .limit(1);
-  if (existing) {
+  // Un agent ne doit jamais pouvoir ouvrir un compte sur l'adresse d'un administrateur.
+  const reservedForAdmin =
+    email === INITIAL_ADMIN_EMAIL ||
+    getEnvAdminEmails().has(email) ||
+    (await isEmailInAdminTable(email));
+  if (existing || reservedForAdmin) {
     return { status: 'exists' };
   }
 
@@ -597,7 +603,9 @@ export async function agentCreateTailorWorkshop(
     lang,
     pinHash,
     pinUpdatedAt: pinHash ? now : null,
-    emailVerifiedAt: now,
+    // L'agent saisit l'adresse : elle n'est pas prouvée tant que le titulaire
+    // ne s'est pas connecté avec Google ou un code reçu par e-mail.
+    emailVerifiedAt: null,
     trialStartedAt: now,
     recruitedByAgentId: agentId,
     recruitedAt: now,
