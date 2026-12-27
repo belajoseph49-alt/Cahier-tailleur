@@ -91,7 +91,7 @@ jobs:
 
       - name: Build web assets
         env:
-          VITE_API_BASE_URL: ${{ vars.API_BASE_URL || secrets.API_BASE_URL || 'https://ais-pre-q7oxf5tzg237otq5qn27dv-630167341032.europe-west2.run.app' }}
+          VITE_API_BASE_URL: ${{ vars.API_BASE_URL || secrets.API_BASE_URL || 'https://cahier-du-tailleur.ai.studio' }}
         run: npm run build
 
       - name: Sync Capacitor Android project

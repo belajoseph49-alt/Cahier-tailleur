@@ -22,6 +22,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { authFetch } from '../lib/firebase';
+import { isNativeCapacitorApp } from '../lib/apiBase';
 import {
   buildInstallShareMessage,
   buildInstallUrl,
@@ -631,18 +632,24 @@ export function SettingsView({
                 </>
               ) : (
                 <>
-                  <button
-                    type="button"
-                    onClick={() => void onSignIn()}
-                    className="min-h-[42px] px-5 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shadow-xs"
-                  >
-                    <LogIn className="w-4 h-4" />
-                    <span>{t(lang, 'Connexion Google')}</span>
-                  </button>
+                  {!isNativeCapacitorApp() && (
+                    <button
+                      type="button"
+                      onClick={() => void onSignIn()}
+                      className="min-h-[42px] px-5 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shadow-xs"
+                    >
+                      <LogIn className="w-4 h-4" />
+                      <span>{t(lang, 'Connexion Google')}</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={onOpenAuthModal}
-                    className="min-h-[42px] px-4 py-2 rounded-xl border border-[#e3d4b5] dark:border-[#4b3e24] bg-[#fbf6ea] dark:bg-[#241f14] text-sm font-semibold text-[#8c641c] dark:text-[#d8b268] hover:bg-[#f4e9cf] dark:hover:bg-[#312919] flex items-center gap-2 transition-colors whitespace-nowrap"
+                    className={
+                      isNativeCapacitorApp()
+                        ? 'min-h-[42px] px-5 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shadow-xs'
+                        : 'min-h-[42px] px-4 py-2 rounded-xl border border-[#e3d4b5] dark:border-[#4b3e24] bg-[#fbf6ea] dark:bg-[#241f14] text-sm font-semibold text-[#8c641c] dark:text-[#d8b268] hover:bg-[#f4e9cf] dark:hover:bg-[#312919] flex items-center gap-2 transition-colors whitespace-nowrap'
+                    }
                   >
                     <KeyRound className="w-4 h-4" />
                     <span>{ts(lang, 'pin4CodeBtn')}</span>

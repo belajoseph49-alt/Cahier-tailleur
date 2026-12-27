@@ -1,5 +1,5 @@
 export const DEFAULT_REMOTE_API_ORIGIN =
-  'https://ais-pre-q7oxf5tzg237otq5qn27dv-630167341032.europe-west2.run.app';
+  'https://cahier-du-tailleur.ai.studio';
 
 export interface LocationLike {
   protocol?: string;

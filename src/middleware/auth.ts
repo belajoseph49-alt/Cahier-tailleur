@@ -22,6 +22,10 @@ const DEFAULT_ALLOWED_ORIGINS = [
   'http://127.0.0.1:3000',
   'capacitor://localhost',
   'ionic://localhost',
+  'https://cahier-du-tailleur.com',
+  'https://www.cahier-du-tailleur.com',
+  'https://cahier-du-tailleur.ai.studio',
+  'https://cahier-du-tailleur-503810296269.europe-west2.run.app',
   'https://ais-pre-q7oxf5tzg237otq5qn27dv-630167341032.europe-west2.run.app',
 ];
 

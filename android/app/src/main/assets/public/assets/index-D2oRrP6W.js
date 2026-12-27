@@ -1,8 +1,8 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/ModelCatalogModal-DDaNo9e3.js","assets/rolldown-runtime-C78Zp_UF.js","assets/vendor-icons-CH3NcIQw.js","assets/vendor-react-GcDMGQRk.js","assets/AtelierToolsView-9sFX3cPI.js","assets/AtelierProModal-zJ83XdKP.js"])))=>i.map(i=>d[i]);
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/ModelCatalogModal-5elHRX6r.js","assets/rolldown-runtime-C78Zp_UF.js","assets/vendor-icons-CH3NcIQw.js","assets/vendor-react-GcDMGQRk.js","assets/AtelierToolsView-C2LPzYFk.js","assets/AtelierProModal-B7FP1sI9.js"])))=>i.map(i=>d[i]);
 import { n as __toESM } from "./rolldown-runtime-C78Zp_UF.js";
 import { n as require_client, r as require_react_dom, t as require_jsx_runtime } from "./vendor-react-GcDMGQRk.js";
 import { $ as Menu, A as Share2, At as CircleCheck, B as ReceiptText, Bt as CalendarDays, C as Smartphone, Ct as Delete, D as ShieldCheck, Dt as Clock, E as Shield, Et as Coins, F as Scissors, Ft as ChevronDown, G as Pencil, H as Printer, Ht as CalendarCheck, I as Save, It as Check, J as Moon, Jt as ArrowUpRight, Kt as Ban, L as Ruler, Lt as ChartColumn, M as Settings2, Mt as ChevronUp, N as Send, Nt as ChevronRight, O as ShieldAlert, Ot as ClipboardList, P as Search, Q as MessageCircle, R as RotateCcw, Rt as Camera, S as Sparkles, St as Download, T as Shirt, Tt as Copy, U as Plus, Ut as CalendarCheck2, V as Radio, Vt as CalendarClock, W as Phone, Wt as Building2, Xt as ArrowLeft, Yt as ArrowRight, Z as MessageSquareText, Zt as require_react, _ as Target, _t as FileText, a as VolumeX, at as Lock, b as Store, c as User, ct as LoaderCircle, d as UserCheck, dt as Layers, et as Megaphone, f as Upload, ft as KeyRound, g as Trash2, h as TrendingUp, ht as Globe, i as Wallet, it as LogIn, j as Settings, jt as CircleAlert, k as Share, kt as CircleX, l as UserX, lt as Link2, m as TriangleAlert, mt as House, nt as Mail, o as Volume2, ot as LockOpen, p as Trophy, pt as ImagePlus, qt as Award, r as Wifi, rt as LogOut, s as Users, st as LocateFixed, t as X, tt as MapPin, u as UserPlus, ut as LayoutDashboard, v as Tag, vt as Eye, w as ShoppingBag, wt as CreditCard, xt as Ellipsis, y as Sun, yt as ExternalLink, z as RefreshCw, zt as CalendarPlus } from "./vendor-icons-CH3NcIQw.js";
-import { a as signInWithPopup, c as getApp, i as onAuthStateChanged, l as getApps, n as getAuth, o as signInWithRedirect, r as getRedirectResult, s as signOut, t as GoogleAuthProvider, u as initializeApp } from "./vendor-firebase-h85SUuog.js";
+import { a as signOut, c as initializeApp, i as signInWithPopup, n as getAuth, o as getApp, r as onAuthStateChanged, s as getApps, t as GoogleAuthProvider } from "./vendor-firebase-CDPofC-b.js";
 // \0vite/modulepreload-polyfill.js
 (function polyfill() {
 	const relList = document.createElement("link").relList;
@@ -347,7 +347,7 @@ function isNativeCapacitorApp(win = typeof window !== "undefined" ? window : voi
 function resolveApiBaseUrl(options) {
 	const envOrigin = sanitizeApiOrigin(options?.envApiBaseUrl ?? (typeof import.meta !== "undefined" ? void 0 : ""));
 	if (!(typeof options?.isNative === "boolean" ? options.isNative : isNativeCapacitorApp(options?.location ? { location: options.location } : void 0))) return "";
-	return envOrigin || "https://ais-pre-q7oxf5tzg237otq5qn27dv-630167341032.europe-west2.run.app";
+	return envOrigin || "https://cahier-du-tailleur.ai.studio";
 }
 function resolveApiUrl(path, options) {
 	if (/^https?:\/\//i.test(path)) return path;
@@ -390,30 +390,24 @@ function clearManualSession() {
 	manualSessionUser = null;
 	manualSessionCookieBacked = false;
 }
-async function signInWithGoogle() {
-	if (isNativeCapacitorApp()) {
-		const err = /* @__PURE__ */ new Error("Google sign-in is not supported in embedded Android WebView.");
+function isGooglePopupUnsupportedContext() {
+	if (isNativeCapacitorApp()) return true;
+	if (typeof window !== "undefined") {
+		const host = (window.location.hostname || "").toLowerCase();
+		if (host === "localhost" || host === "127.0.0.1") return true;
+	}
+	return false;
+}
+function signInWithGoogle() {
+	if (isGooglePopupUnsupportedContext()) {
+		const err = /* @__PURE__ */ new Error("Google sign-in is not supported on this host or embedded WebView.");
 		err.code = "auth/webview-not-supported";
-		throw err;
+		return Promise.reject(err);
 	}
-	try {
-		return await signInWithPopup(auth, googleAuthProvider);
-	} catch (error) {
-		const code = typeof error === "object" && error !== null && "code" in error ? String(error.code || "") : "";
-		if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
-			await signInWithRedirect(auth, googleAuthProvider);
-			return null;
-		}
-		throw error;
-	}
+	return signInWithPopup(auth, googleAuthProvider);
 }
 async function completeGoogleRedirectIfNeeded() {
-	if (isNativeCapacitorApp()) return null;
-	try {
-		return await getRedirectResult(auth);
-	} catch {
-		return null;
-	}
+	return null;
 }
 async function restoreCookieSession() {
 	if (auth.currentUser || manualSessionUser) return manualSessionUser;
@@ -25930,7 +25924,7 @@ var __vitePreload = function preload(baseModule, deps, importerUrl) {
 	});
 };
 // src/components/OrderFormModal.tsx
-var ModelCatalogModal = import_react.lazy(() => __vitePreload(() => import("./ModelCatalogModal-DDaNo9e3.js").then((m) => ({ default: m.ModelCatalogModal })), __vite__mapDeps([0,1,2,3])));
+var ModelCatalogModal = import_react.lazy(() => __vitePreload(() => import("./ModelCatalogModal-5elHRX6r.js").then((m) => ({ default: m.ModelCatalogModal })), __vite__mapDeps([0,1,2,3])));
 function getFormDateLocale(lang) {
 	if (lang === "en" || lang === "pcm") return "en-US";
 	if (lang === "ar") return "ar";
@@ -31573,7 +31567,7 @@ function SettingsView({ atelierProfile, lang, darkMode, account, hasPin, pinUpda
 								onClick: () => void onSignOut(),
 								className: "min-h-[42px] px-4 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] text-sm font-medium text-[#101613] dark:text-[#f1f4f2] hover:bg-[#eff3f0] dark:hover:bg-[#1e2722] flex items-center gap-2 transition-colors whitespace-nowrap",
 								children: [/* @__PURE__ */ import_jsx_runtime.jsx(LogOut, { className: "w-4 h-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: t(lang, "Déconnexion") })]
-							})] }) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+							})] }) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [!isNativeCapacitorApp() && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 								type: "button",
 								onClick: () => void onSignIn(),
 								className: "min-h-[42px] px-5 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shadow-xs",
@@ -31581,7 +31575,7 @@ function SettingsView({ atelierProfile, lang, darkMode, account, hasPin, pinUpda
 							}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 								type: "button",
 								onClick: onOpenAuthModal,
-								className: "min-h-[42px] px-4 py-2 rounded-xl border border-[#e3d4b5] dark:border-[#4b3e24] bg-[#fbf6ea] dark:bg-[#241f14] text-sm font-semibold text-[#8c641c] dark:text-[#d8b268] hover:bg-[#f4e9cf] dark:hover:bg-[#312919] flex items-center gap-2 transition-colors whitespace-nowrap",
+								className: isNativeCapacitorApp() ? "min-h-[42px] px-5 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shadow-xs" : "min-h-[42px] px-4 py-2 rounded-xl border border-[#e3d4b5] dark:border-[#4b3e24] bg-[#fbf6ea] dark:bg-[#241f14] text-sm font-semibold text-[#8c641c] dark:text-[#d8b268] hover:bg-[#f4e9cf] dark:hover:bg-[#312919] flex items-center gap-2 transition-colors whitespace-nowrap",
 								children: [/* @__PURE__ */ import_jsx_runtime.jsx(KeyRound, { className: "w-4 h-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: ts(lang, "pin4CodeBtn") })]
 							})] })
 						})]
@@ -45362,8 +45356,8 @@ function AgentPortalView({ darkMode, onToggleDark, onBackToApp, onFeedback }) {
 // src/assets/images/atelier_hero_banner_1798102851715.jpg
 var atelier_hero_banner_1798102851715_default = "/assets/atelier_hero_banner_1798102851715-_iD59KL7.jpg";
 // src/App.tsx
-var AtelierToolsView = import_react.lazy(() => __vitePreload(() => import("./AtelierToolsView-9sFX3cPI.js").then((m) => ({ default: m.AtelierToolsView })), __vite__mapDeps([4,1,2,3])));
-var AtelierProModal = import_react.lazy(() => __vitePreload(() => import("./AtelierProModal-zJ83XdKP.js").then((m) => ({ default: m.AtelierProModal })), __vite__mapDeps([5,1,2,3])));
+var AtelierToolsView = import_react.lazy(() => __vitePreload(() => import("./AtelierToolsView-C2LPzYFk.js").then((m) => ({ default: m.AtelierToolsView })), __vite__mapDeps([4,1,2,3])));
+var AtelierProModal = import_react.lazy(() => __vitePreload(() => import("./AtelierProModal-B7FP1sI9.js").then((m) => ({ default: m.AtelierProModal })), __vite__mapDeps([5,1,2,3])));
 var STORAGE_KEY = "cahier";
 var THEME_KEY = "cahier-theme";
 var PAYMENT_SETTINGS_KEY = "cahier-payment-settings";

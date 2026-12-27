@@ -1,10 +1,8 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import {
   getAuth,
-  getRedirectResult,
   GoogleAuthProvider,
   signInWithPopup,
-  signInWithRedirect,
   signOut,
 } from 'firebase/auth';
 import firebaseConfig from '../../firebase-applet-config.json';
@@ -59,41 +57,34 @@ export function clearManualSession() {
   manualSessionCookieBacked = false;
 }
 
-export async function signInWithGoogle() {
-  // Google blocks embedded Android/iOS WebViews (403 disallowed_useragent) and WebView popups.
-  if (isNativeCapacitorApp()) {
-    const err = new Error('Google sign-in is not supported in embedded Android WebView.') as Error & {
+export function isGooglePopupUnsupportedContext(): boolean {
+  if (isNativeCapacitorApp()) return true;
+  if (typeof window !== 'undefined') {
+    const host = (window.location.hostname || '').toLowerCase();
+    // Firebase authorizedDomains for this project intentionally excludes localhost;
+    // launching a popup from localhost redirects to firebaseapp.com with "The requested action is invalid."
+    if (host === 'localhost' || host === '127.0.0.1') {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function signInWithGoogle() {
+  if (isGooglePopupUnsupportedContext()) {
+    const err = new Error('Google sign-in is not supported on this host or embedded WebView.') as Error & {
       code?: string;
     };
     err.code = 'auth/webview-not-supported';
-    throw err;
+    return Promise.reject(err);
   }
-
-  try {
-    return await signInWithPopup(auth, googleAuthProvider);
-  } catch (error) {
-    const code =
-      typeof error === 'object' && error !== null && 'code' in error
-        ? String((error as { code?: unknown }).code || '')
-        : '';
-    if (
-      code === 'auth/popup-blocked' ||
-      code === 'auth/operation-not-supported-in-this-environment'
-    ) {
-      await signInWithRedirect(auth, googleAuthProvider);
-      return null;
-    }
-    throw error;
-  }
+  // Always use signInWithPopup directly inside the user click gesture (never signInWithRedirect,
+  // which fails with "The requested action is invalid." on firebaseapp.com in mobile Chrome).
+  return signInWithPopup(auth, googleAuthProvider);
 }
 
 export async function completeGoogleRedirectIfNeeded() {
-  if (isNativeCapacitorApp()) return null;
-  try {
-    return await getRedirectResult(auth);
-  } catch {
-    return null;
-  }
+  return null;
 }
 
 export async function restoreCookieSession(): Promise<ManualSessionUser | null> {
