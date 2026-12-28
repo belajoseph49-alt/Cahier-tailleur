@@ -35,6 +35,7 @@ import {
   type ClientCampaignTemplateId,
 } from '../utils/clientCampaigns';
 import { ts, tsf, type ScreenKey } from '../utils/i18nScreens';
+import { TryOnModal } from './TryOnModal';
 
 interface ClientsViewProps {
   clients: ClientGroup[];
@@ -70,6 +71,7 @@ export function ClientsView({
   onFeedback,
 }: ClientsViewProps) {
   const [openMeasures, setOpenMeasures] = useState<Set<string>>(new Set());
+  const [tryOnClient, setTryOnClient] = useState<string | null>(null);
   const [confirmDeleteKey, setConfirmDeleteKey] = useState<string | null>(null);
   const [deletingKey, setDeletingKey] = useState<string | null>(null);
 
@@ -668,6 +670,14 @@ export function ClientsView({
                       <Plus className="w-4 h-4" />
                       <span>{t(lang, 'Nouveau')}</span>
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setTryOnClient(client.nom)}
+                      className="flex-1 sm:flex-initial min-w-[108px] min-h-[44px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] text-sm font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap"
+                    >
+                      <Sparkles className="w-4 h-4" />
+                      <span>{t(lang, 'Essayage')}</span>
+                    </button>
                     {client.ordersCount > 0 && (
                       <button
                         type="button"
@@ -707,6 +717,9 @@ export function ClientsView({
             );
           })}
         </div>
+      )}
+      {tryOnClient && (
+        <TryOnModal clientName={tryOnClient} lang={lang} onClose={() => setTryOnClient(null)} />
       )}
     </section>
   );

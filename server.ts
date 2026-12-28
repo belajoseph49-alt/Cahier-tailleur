@@ -15,6 +15,15 @@ import {
   requireOwner,
   type AuthRequest,
 } from './src/middleware/auth.ts';
+import { GoogleGenAI } from '@google/genai';
+import {
+  TRY_ON_DAILY_PER_WORKSHOP,
+  TRY_ON_DAILY_TOTAL,
+  TRY_ON_DEFAULT_MODEL,
+  buildTryOnParts,
+  extractImageDataUrl,
+  parseTryOnRequest,
+} from './src/utils/tryOn.ts';
 import { formatSseFrame, realtimeBus } from './src/lib/realtimeBus.ts';
 import {
   addAdminEmail,
@@ -1339,6 +1348,47 @@ function getServerMapsApiKey(): string {
     ''
   ).trim();
 }
+
+// Essayage sur photo : les photos sont transmises à Gemini, jamais enregistrées ni journalisées.
+app.post('/api/try-on', requireAuth, async (req: AuthRequest, res) => {
+  if (!(await guardAccess(req, res))) return;
+  const parsed = parseTryOnRequest(req.body);
+  if ('error' in parsed) {
+    res.status(400).json({ error: parsed.error });
+    return;
+  }
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    res.status(503).json({ error: 'L’essayage n’est pas encore activé.' });
+    return;
+  }
+  const day = 24 * 60 * 60 * 1000;
+  // Chaque image est payante : plafond par compte puis plafond global.
+  if (
+    !checkRateLimit(`tryon:${req.user!.uid}`, TRY_ON_DAILY_PER_WORKSHOP, day) ||
+    !checkRateLimit('tryon:total', TRY_ON_DAILY_TOTAL, day)
+  ) {
+    res.status(429).json({ error: 'Limite d’essayages du jour atteinte. Revenez demain.' });
+    return;
+  }
+  try {
+    const ai = new GoogleGenAI({ apiKey });
+    const response = await ai.models.generateContent({
+      model: process.env.TRYON_MODEL || TRY_ON_DEFAULT_MODEL,
+      contents: [{ role: 'user', parts: buildTryOnParts(parsed.input) }],
+      config: { responseModalities: ['IMAGE'] },
+    });
+    const image = extractImageDataUrl(response);
+    if (!image) {
+      res.status(422).json({ error: 'L’IA n’a pas pu habiller cette photo. Essayez une autre photo.' });
+      return;
+    }
+    res.json({ image });
+  } catch (error) {
+    console.error('POST /api/try-on failed:', error instanceof Error ? error.message : 'unknown');
+    res.status(502).json({ error: 'Le service d’essayage de Google est indisponible pour le moment.' });
+  }
+});
 
 app.post('/api/geocode/reverse', requireAuth, async (req: AuthRequest, res) => {
   const lat = Number(req.body?.lat);
