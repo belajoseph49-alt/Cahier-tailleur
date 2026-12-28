@@ -110,7 +110,7 @@ export function PinDigitsInput({
             aria-label={`Chiffre ${idx + 1}`}
             onChange={(e) => handleDigit(idx, e.target.value)}
             onKeyDown={(e) => handleKeyDown(idx, e)}
-            className="h-14 w-full rounded-xl border border-[#d6ddd8] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-center text-2xl font-bold font-mono-num text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:bg-white dark:focus:bg-[#131916] focus:border-[#0f5c46] focus:ring-2 focus:ring-[#0f5c46]/20 dark:focus:border-[#d8b268] dark:focus:ring-[#d8b268]/25 transition-all disabled:opacity-50"
+            className="h-14 w-full rounded-xl border border-[#e2dbcd] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-center text-2xl font-bold font-mono-num text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:bg-white dark:focus:bg-[#131916] focus:border-[#14382c] focus:ring-2 focus:ring-[#14382c]/20 dark:focus:border-[#d8b268] dark:focus:ring-[#d8b268]/25 transition-all disabled:opacity-50"
           />
         ))}
       </div>
@@ -387,7 +387,7 @@ export function ManualAuthCard({
           value={referralCode}
           onChange={(e) => updateReferralCode(e.target.value)}
           placeholder="AG-MARC01"
-          className="w-full min-h-[44px] ps-10 pe-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-mono-num uppercase text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:border-[#a87e34] focus:ring-2 focus:ring-[#a87e34]/25 dark:focus:border-[#d8b268] dark:focus:ring-[#d8b268]/25"
+          className="w-full min-h-[44px] ps-10 pe-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm font-mono-num uppercase text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:border-[#a87e34] focus:ring-2 focus:ring-[#a87e34]/25 dark:focus:border-[#d8b268] dark:focus:ring-[#d8b268]/25"
         />
       </div>
     </label>
@@ -398,13 +398,13 @@ export function ManualAuthCard({
       className={`${
         borderless
           ? 'bg-transparent'
-          : 'rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] shadow-sm'
+          : 'rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] shadow-sm'
       } ${borderless ? 'p-0' : compact ? 'p-5' : 'p-6 sm:p-8'} space-y-5`}
     >
       {(title || subtitle) && (
         <div className="space-y-1.5 pe-10">
           {title && (
-            <h2 className="text-[22px] sm:text-[26px] leading-tight font-bold font-display tracking-tight text-[#101613] dark:text-[#f1f4f2]">
+            <h2 className="text-[22px] sm:text-[26px] leading-tight font-bold font-display tracking-tight text-[#17221e] dark:text-[#f1f4f2]">
               {title}
             </h2>
           )}
@@ -433,8 +433,8 @@ export function ManualAuthCard({
             }}
             className={`min-w-0 min-h-[48px] sm:min-h-[44px] px-2 sm:px-3 py-2 rounded-xl text-xs sm:text-[13px] font-semibold flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 transition-all overflow-hidden cursor-pointer ${
               mode === 'pin'
-                ? 'bg-white dark:bg-[#1a241f] text-[#0b4a38] dark:text-[#f0c954] shadow-sm border border-[#cfe0d7] dark:border-[#395246]'
-                : 'border border-transparent text-[#4e5953] dark:text-[#a9b5ae] hover:text-[#101613] dark:hover:text-[#f1f4f2] hover:bg-white/50 dark:hover:bg-white/[0.04]'
+                ? 'bg-white dark:bg-[#1a241f] text-[#0e2a21] dark:text-[#f0c954] shadow-sm border border-[#cfe0d7] dark:border-[#395246]'
+                : 'border border-transparent text-[#4e5953] dark:text-[#a9b5ae] hover:text-[#17221e] dark:hover:text-[#f1f4f2] hover:bg-white/50 dark:hover:bg-white/[0.04]'
             }`}
           >
             <Lock className="w-4 h-4 shrink-0" />
@@ -453,8 +453,8 @@ export function ManualAuthCard({
           }}
           className={`min-w-0 min-h-[48px] sm:min-h-[44px] px-2 sm:px-3 py-2 rounded-xl text-xs sm:text-[13px] font-semibold flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 transition-all overflow-hidden cursor-pointer ${
             mode === 'google'
-              ? 'bg-white dark:bg-[#1a241f] text-[#0b4a38] dark:text-[#f0c954] shadow-sm border border-[#cfe0d7] dark:border-[#395246]'
-              : 'border border-transparent text-[#4e5953] dark:text-[#a9b5ae] hover:text-[#101613] dark:hover:text-[#f1f4f2] hover:bg-white/50 dark:hover:bg-white/[0.04]'
+              ? 'bg-white dark:bg-[#1a241f] text-[#0e2a21] dark:text-[#f0c954] shadow-sm border border-[#cfe0d7] dark:border-[#395246]'
+              : 'border border-transparent text-[#4e5953] dark:text-[#a9b5ae] hover:text-[#17221e] dark:hover:text-[#f1f4f2] hover:bg-white/50 dark:hover:bg-white/[0.04]'
           }`}
         >
           <svg
@@ -492,8 +492,8 @@ export function ManualAuthCard({
           }}
           className={`min-w-0 min-h-[48px] sm:min-h-[44px] px-2 sm:px-3 py-2 rounded-xl text-xs sm:text-[13px] font-semibold flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 transition-all overflow-hidden cursor-pointer ${
             mode === 'code'
-              ? 'bg-white dark:bg-[#1a241f] text-[#0b4a38] dark:text-[#f0c954] shadow-sm border border-[#cfe0d7] dark:border-[#395246]'
-              : 'border border-transparent text-[#4e5953] dark:text-[#a9b5ae] hover:text-[#101613] dark:hover:text-[#f1f4f2] hover:bg-white/50 dark:hover:bg-white/[0.04]'
+              ? 'bg-white dark:bg-[#1a241f] text-[#0e2a21] dark:text-[#f0c954] shadow-sm border border-[#cfe0d7] dark:border-[#395246]'
+              : 'border border-transparent text-[#4e5953] dark:text-[#a9b5ae] hover:text-[#17221e] dark:hover:text-[#f1f4f2] hover:bg-white/50 dark:hover:bg-white/[0.04]'
           }`}
         >
           <KeyRound className="w-4 h-4 shrink-0" />
@@ -514,7 +514,7 @@ export function ManualAuthCard({
       {info && (
         <div
           role="status"
-          className="rounded-xl border border-[#e3d4b5] dark:border-[#4b3e24] bg-[#f7f1e3] dark:bg-[#262116] px-3.5 py-2.5 text-sm text-[#101613] dark:text-[#f1f4f2] leading-relaxed"
+          className="rounded-xl border border-[#e3d4b5] dark:border-[#4b3e24] bg-[#f7f1e3] dark:bg-[#262116] px-3.5 py-2.5 text-sm text-[#17221e] dark:text-[#f1f4f2] leading-relaxed"
         >
           {info}
         </div>
@@ -540,7 +540,7 @@ export function ManualAuthCard({
                   if (error) setError(null);
                 }}
                 placeholder="monatelier@gmail.com / kofi.atelier"
-                className="w-full min-h-[46px] ps-10 pe-3.5 py-2.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:border-[#a87e34] focus:ring-2 focus:ring-[#a87e34]/25 dark:focus:border-[#d8b268] dark:focus:ring-[#d8b268]/25"
+                className="w-full min-h-[46px] ps-10 pe-3.5 py-2.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:border-[#a87e34] focus:ring-2 focus:ring-[#a87e34]/25 dark:focus:border-[#d8b268] dark:focus:ring-[#d8b268]/25"
               />
             </div>
           </label>
@@ -575,7 +575,7 @@ export function ManualAuthCard({
                   key={d}
                   type="button"
                   onClick={() => pushKeypadDigit(d)}
-                  className="h-11 rounded-xl border border-[#dfe5e0] dark:border-[#232d28] bg-[#f4f6f4] dark:bg-[#0d1310] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] text-base font-semibold font-mono-num text-[#101613] dark:text-[#f1f4f2] transition-colors active:scale-[0.98]"
+                  className="h-11 rounded-xl border border-[#e9e3d7] dark:border-[#232d28] bg-[#faf7f2] dark:bg-[#0d1310] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] text-base font-semibold font-mono-num text-[#17221e] dark:text-[#f1f4f2] transition-colors active:scale-[0.98]"
                 >
                   {d}
                 </button>
@@ -583,14 +583,14 @@ export function ManualAuthCard({
               <button
                 type="button"
                 onClick={() => setPin('')}
-                className="h-11 rounded-xl border border-[#dfe5e0] dark:border-[#232d28] bg-[#f4f6f4] dark:bg-[#0d1310] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae] transition-colors"
+                className="h-11 rounded-xl border border-[#e9e3d7] dark:border-[#232d28] bg-[#faf7f2] dark:bg-[#0d1310] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae] transition-colors"
               >
                 {ts(lang, 'authClearBtn')}
               </button>
               <button
                 type="button"
                 onClick={() => pushKeypadDigit('0')}
-                className="h-11 rounded-xl border border-[#dfe5e0] dark:border-[#232d28] bg-[#f4f6f4] dark:bg-[#0d1310] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] text-base font-semibold font-mono-num text-[#101613] dark:text-[#f1f4f2] transition-colors active:scale-[0.98]"
+                className="h-11 rounded-xl border border-[#e9e3d7] dark:border-[#232d28] bg-[#faf7f2] dark:bg-[#0d1310] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] text-base font-semibold font-mono-num text-[#17221e] dark:text-[#f1f4f2] transition-colors active:scale-[0.98]"
               >
                 0
               </button>
@@ -598,7 +598,7 @@ export function ManualAuthCard({
                 type="button"
                 onClick={popKeypadDigit}
                 aria-label={ts(lang, 'delete')}
-                className="h-11 rounded-xl border border-[#dfe5e0] dark:border-[#232d28] bg-[#f4f6f4] dark:bg-[#0d1310] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] flex items-center justify-center text-[#4e5953] dark:text-[#a9b5ae] transition-colors"
+                className="h-11 rounded-xl border border-[#e9e3d7] dark:border-[#232d28] bg-[#faf7f2] dark:bg-[#0d1310] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] flex items-center justify-center text-[#4e5953] dark:text-[#a9b5ae] transition-colors"
               >
                 <Delete className="w-4 h-4" />
               </button>
@@ -625,7 +625,7 @@ export function ManualAuthCard({
             <button
               type="submit"
               disabled={busy}
-              className="min-h-[46px] px-6 py-2.5 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-60 transition-colors whitespace-nowrap"
+              className="min-h-[46px] px-6 py-2.5 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-60 transition-colors whitespace-nowrap"
             >
               <span>{busy ? ts(lang, 'verifying') : ts(lang, 'authSignInBtn')}</span>
               <ArrowRight className="w-4 h-4" />
@@ -666,7 +666,7 @@ export function ManualAuthCard({
                     if (error) setError(null);
                   }}
                   placeholder="monatelier@gmail.com"
-                  className="w-full min-h-[46px] ps-10 pe-3.5 py-2.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:border-[#a87e34] focus:ring-2 focus:ring-[#a87e34]/25 dark:focus:border-[#d8b268] dark:focus:ring-[#d8b268]/25"
+                  className="w-full min-h-[46px] ps-10 pe-3.5 py-2.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:border-[#a87e34] focus:ring-2 focus:ring-[#a87e34]/25 dark:focus:border-[#d8b268] dark:focus:ring-[#d8b268]/25"
                 />
               </div>
               <button
@@ -696,7 +696,7 @@ export function ManualAuthCard({
                 if (error) setError(null);
               }}
               placeholder="000000"
-              className="w-full max-w-[220px] min-h-[48px] px-4 py-2.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-center text-xl font-bold font-mono-num tracking-[0.35em] text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:border-[#a87e34] focus:ring-2 focus:ring-[#a87e34]/25 dark:focus:border-[#d8b268] dark:focus:ring-[#d8b268]/25"
+              className="w-full max-w-[220px] min-h-[48px] px-4 py-2.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-center text-xl font-bold font-mono-num tracking-[0.35em] text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:border-[#a87e34] focus:ring-2 focus:ring-[#a87e34]/25 dark:focus:border-[#d8b268] dark:focus:ring-[#d8b268]/25"
             />
           </label>
 
@@ -705,7 +705,7 @@ export function ManualAuthCard({
               type="checkbox"
               checked={setPinOnCodeLogin}
               onChange={(e) => setSetPinOnCodeLogin(e.target.checked)}
-              className="w-4 h-4 rounded border-[#dfe5e0] accent-[#0f5c46] dark:accent-[#d8b268]"
+              className="w-4 h-4 rounded border-[#e9e3d7] accent-[#14382c] dark:accent-[#d8b268]"
             />
             <span>{ts(lang, 'authSetPinCheck')}</span>
           </label>
@@ -727,7 +727,7 @@ export function ManualAuthCard({
                 </span>
                 <div className="relative">
                   <MessageCircle
-                    className="w-4 h-4 text-[#0f5c46] dark:text-[#36c18b] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    className="w-4 h-4 text-[#14382c] dark:text-[#36c18b] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                     aria-hidden="true"
                   />
                   <input
@@ -745,7 +745,7 @@ export function ManualAuthCard({
                       }
                     }}
                     placeholder="+237 6XX XX XX XX"
-                    className="w-full min-h-[44px] ps-10 pe-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-mono-num text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:border-[#a87e34] focus:ring-2 focus:ring-[#a87e34]/25 dark:focus:border-[#d8b268] dark:focus:ring-[#d8b268]/25"
+                    className="w-full min-h-[44px] ps-10 pe-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm font-mono-num text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:border-[#a87e34] focus:ring-2 focus:ring-[#a87e34]/25 dark:focus:border-[#d8b268] dark:focus:ring-[#d8b268]/25"
                   />
                 </div>
               </label>
@@ -756,7 +756,7 @@ export function ManualAuthCard({
           <button
             type="submit"
             disabled={busy}
-            className="w-full sm:w-auto min-h-[46px] px-6 py-2.5 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-60 transition-colors whitespace-nowrap"
+            className="w-full sm:w-auto min-h-[46px] px-6 py-2.5 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-60 transition-colors whitespace-nowrap"
           >
             <ShieldCheck className="w-4 h-4" />
             <span>{busy ? ts(lang, 'verifying') : ts(lang, 'validateCodeBtn')}</span>
@@ -768,7 +768,7 @@ export function ManualAuthCard({
         <div className="space-y-4">
           {nativeApk ? (
             <div className="rounded-xl border border-[#e3d4b5] dark:border-[#4b3e24] bg-[#f7f1e3] dark:bg-[#262116] px-3.5 py-3 space-y-3">
-              <p className="text-sm text-[#101613] dark:text-[#f1f4f2] leading-relaxed">
+              <p className="text-sm text-[#17221e] dark:text-[#f1f4f2] leading-relaxed">
                 {ts(lang, 'authApkGoogleHint')}
               </p>
               <div className="flex flex-wrap gap-2">
@@ -778,7 +778,7 @@ export function ManualAuthCard({
                     setMode('pin');
                     resetMessages();
                   }}
-                  className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Lock className="w-3.5 h-3.5" />
                   <span>{ts(lang, 'authCodePin')}</span>
@@ -789,7 +789,7 @@ export function ManualAuthCard({
                     setMode('code');
                     resetMessages();
                   }}
-                  className="min-h-[40px] px-4 py-2 rounded-xl border border-[#d6ddd8] dark:border-[#2a3630] bg-white dark:bg-[#19211d] text-[#101613] dark:text-[#f1f4f2] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[40px] px-4 py-2 rounded-xl border border-[#e2dbcd] dark:border-[#2a3630] bg-white dark:bg-[#19211d] text-[#17221e] dark:text-[#f1f4f2] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <KeyRound className="w-3.5 h-3.5" />
                   <span>{ts(lang, 'authCodeEmail')}</span>
@@ -810,7 +810,7 @@ export function ManualAuthCard({
                 </span>
                 <div className="relative">
                   <MessageCircle
-                    className="w-4 h-4 text-[#0f5c46] dark:text-[#36c18b] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    className="w-4 h-4 text-[#14382c] dark:text-[#36c18b] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                     aria-hidden="true"
                   />
                   <input
@@ -828,7 +828,7 @@ export function ManualAuthCard({
                       }
                     }}
                     placeholder="+237 6XX XX XX XX"
-                    className="w-full min-h-[44px] ps-10 pe-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-mono-num text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:border-[#a87e34] focus:ring-2 focus:ring-[#a87e34]/25 dark:focus:border-[#d8b268] dark:focus:ring-[#d8b268]/25"
+                    className="w-full min-h-[44px] ps-10 pe-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm font-mono-num text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:border-[#a87e34] focus:ring-2 focus:ring-[#a87e34]/25 dark:focus:border-[#d8b268] dark:focus:ring-[#d8b268]/25"
                   />
                 </div>
               </label>
@@ -863,7 +863,7 @@ export function ManualAuthCard({
                   setError(ts(lang, 'authGoogleFailedErr'));
                 });
               }}
-              className="w-full min-h-[48px] px-6 py-2.5 rounded-xl border border-[#d6ddd8] dark:border-[#2a3630] bg-white hover:bg-[#f6f8f6] dark:bg-[#19211d] dark:hover:bg-[#212b26] text-[#101613] dark:text-[#f1f4f2] text-sm font-semibold flex items-center justify-center gap-2.5 shadow-xs transition-all whitespace-nowrap cursor-pointer"
+              className="w-full min-h-[48px] px-6 py-2.5 rounded-xl border border-[#e2dbcd] dark:border-[#2a3630] bg-white hover:bg-[#f6f8f6] dark:bg-[#19211d] dark:hover:bg-[#212b26] text-[#17221e] dark:text-[#f1f4f2] text-sm font-semibold flex items-center justify-center gap-2.5 shadow-xs transition-all whitespace-nowrap cursor-pointer"
             >
               <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0" aria-hidden="true">
                 <path
@@ -899,7 +899,7 @@ export function ManualAuthCard({
               setMode('pin');
               resetMessages();
             }}
-            className="text-xs font-semibold text-[#0f5c46] dark:text-[#d8b268] hover:underline inline-flex items-center gap-1.5 cursor-pointer"
+            className="text-xs font-semibold text-[#14382c] dark:text-[#d8b268] hover:underline inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Lock className="w-3.5 h-3.5" />
             <span>{ts(lang, 'authAlreadyPinLink')}</span>
@@ -908,7 +908,7 @@ export function ManualAuthCard({
       )}
 
       {/* Privacy Policy & Terms validation at registration/sign-in */}
-      <div className="pt-3 border-t border-[#e8ede9] dark:border-[#1e2722]">
+      <div className="pt-3 border-t border-[#efeae0] dark:border-[#1e2722]">
         <label className="flex items-start gap-2.5 text-xs text-[#5b665f] dark:text-[#a9b5ae] cursor-pointer leading-relaxed">
           <input
             type="checkbox"
@@ -917,7 +917,7 @@ export function ManualAuthCard({
               setAcceptedTerms(e.target.checked);
               if (e.target.checked && error) setError(null);
             }}
-            className="mt-0.5 w-4 h-4 rounded border-[#dfe5e0] accent-[#0f5c46] dark:accent-[#d8b268] shrink-0"
+            className="mt-0.5 w-4 h-4 rounded border-[#e9e3d7] accent-[#14382c] dark:accent-[#d8b268] shrink-0"
           />
           <span>
             {ts(lang, 'authAcceptTermsPrefix')}{' '}

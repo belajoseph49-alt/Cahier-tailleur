@@ -132,12 +132,12 @@ export function ApkDownloadLink({
               if (e.target === e.currentTarget) setGuideOpen(false);
             }}
           >
-            <div className="relative w-full max-w-md rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] text-[#101613] dark:text-[#f1f4f2] p-6 shadow-2xl space-y-4">
+            <div className="relative w-full max-w-md rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] text-[#17221e] dark:text-[#f1f4f2] p-6 shadow-2xl space-y-4">
               <button
                 type="button"
                 onClick={() => setGuideOpen(false)}
                 aria-label={ts(lang, 'close')}
-                className="absolute top-4 end-4 w-9 h-9 rounded-lg flex items-center justify-center text-[#4e5953] dark:text-[#a9b5ae] hover:bg-[#ebefec] dark:hover:bg-[#1e2722]"
+                className="absolute top-4 end-4 w-9 h-9 rounded-lg flex items-center justify-center text-[#4e5953] dark:text-[#a9b5ae] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -147,7 +147,7 @@ export function ApkDownloadLink({
                   <AlertCircle className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-display font-semibold text-[#101613] dark:text-[#f1f4f2]">
+                  <h3 className="text-base font-display font-semibold text-[#17221e] dark:text-[#f1f4f2]">
                     {ts(lang, 'apkPendingTitle')}
                   </h3>
                   <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae] mt-0.5">
@@ -162,7 +162,7 @@ export function ApkDownloadLink({
                 </div>
               </div>
 
-              <ol className="space-y-2 text-xs sm:text-sm text-[#4e5953] dark:text-[#a9b5ae] list-decimal list-inside leading-relaxed rounded-xl border border-[#dfe5e0] dark:border-[#232d28] bg-[#f4f6f4] dark:bg-[#0d1310] p-3.5">
+              <ol className="space-y-2 text-xs sm:text-sm text-[#4e5953] dark:text-[#a9b5ae] list-decimal list-inside leading-relaxed rounded-xl border border-[#e9e3d7] dark:border-[#232d28] bg-[#faf7f2] dark:bg-[#0d1310] p-3.5">
                 <li>
                   Dans GitHub, passez le dépôt en <strong>Public</strong> (<em>Settings → Danger Zone → Change visibility</em>) pour autoriser le téléchargement direct.
                 </li>
@@ -181,7 +181,7 @@ export function ApkDownloadLink({
                       href={repoSettingsUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex-1 min-h-[40px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-xs font-semibold text-[#101613] dark:text-[#f1f4f2] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                      className="flex-1 min-h-[40px] px-3 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-xs font-semibold text-[#17221e] dark:text-[#f1f4f2] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
                       <span>Réglages GitHub</span>
@@ -190,7 +190,7 @@ export function ApkDownloadLink({
                       href={repoActionsUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex-1 min-h-[40px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-xs font-semibold text-[#101613] dark:text-[#f1f4f2] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                      className="flex-1 min-h-[40px] px-3 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-xs font-semibold text-[#17221e] dark:text-[#f1f4f2] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
                       <span>Actions APK</span>
@@ -204,7 +204,7 @@ export function ApkDownloadLink({
                   type="button"
                   disabled={checking}
                   onClick={() => void verifyAndDownload(true)}
-                  className="flex-1 min-h-[42px] px-4 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-60"
+                  className="flex-1 min-h-[42px] px-4 py-2 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-60"
                 >
                   <RefreshCw className={`w-4 h-4 ${checking ? 'animate-spin' : ''}`} />
                   <span>{checking ? ts(lang, 'verifying') : ts(lang, 'apkCheckAgainBtn')}</span>
@@ -212,7 +212,7 @@ export function ApkDownloadLink({
                 <button
                   type="button"
                   onClick={() => setGuideOpen(false)}
-                  className="min-h-[42px] px-4 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] text-sm font-medium text-[#101613] dark:text-[#f1f4f2] hover:bg-[#ebefec] dark:hover:bg-[#1e2722]"
+                  className="min-h-[42px] px-4 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] text-sm font-medium text-[#17221e] dark:text-[#f1f4f2] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722]"
                 >
                   {ts(lang, 'close')}
                 </button>

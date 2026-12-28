@@ -378,8 +378,8 @@ export function AtelierToolsView({
 
   return (
     <section className="w-full space-y-5">
-      {/* Sub-navigation bar */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
+      {/* Grandes cases de la maquette */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         {tabs.map((tItem) => {
           const Icon = tItem.icon;
           const active = activeTab === tItem.id;
@@ -389,22 +389,19 @@ export function AtelierToolsView({
               type="button"
               data-sound={tItem.sound}
               onClick={() => setActiveTab(tItem.id)}
-              className={`group fx-btn min-h-[44px] px-4 py-2 rounded-2xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer transition-all ${
+              aria-pressed={active}
+              className={`group fx-btn relative min-h-[84px] px-2 py-3 rounded-2xl border text-sm font-semibold flex flex-col items-center justify-center gap-1.5 text-center cursor-pointer ${
                 active
-                  ? 'bg-[#0f5c46] border-[#0f5c46] text-white dark:bg-[#d8b268] dark:border-[#d8b268] dark:text-[#0b0f0d] shadow-xs'
-                  : 'bg-white dark:bg-[#131916] border-[#dfe5e0] dark:border-[#232d28] text-[#3b4741] dark:text-[#c7d2cb] hover:bg-[#ebf4f0] dark:hover:bg-[#19211d]'
+                  ? 'bg-[#14382c] border-[#14382c] text-white dark:bg-[#d8b268] dark:border-[#d8b268] dark:text-[#0b0f0d]'
+                  : 'bg-white dark:bg-[#131916] border-[#e9e3d7] dark:border-[#232d28]'
               }`}
             >
-              <Icon className={`w-4 h-4 shrink-0 ${tItem.anim}`} />
+              <Icon className={`w-7 h-7 shrink-0 ${tItem.anim}`} />
               <span>{tItem.label}</span>
               {tItem.badge !== undefined && (
                 <span
-                  className={`font-mono-num text-[11px] font-bold px-1.5 py-0.5 rounded-md leading-none ${
-                    active
-                      ? 'bg-white/20 text-white dark:bg-black/15 dark:text-[#0b0f0d]'
-                      : tItem.badgeTone === 'alert'
-                        ? 'bg-[#fdf2f2] dark:bg-[#2d1616] text-[#b92b27] dark:text-[#f27c75]'
-                        : 'bg-[#ebf4f0] dark:bg-[#10241c] text-[#0f5c46] dark:text-[#36c18b]'
+                  className={`absolute top-2 end-2 font-mono-num text-[11px] font-bold px-1.5 py-0.5 rounded-md leading-none ${
+                    tItem.badgeTone === 'alert' ? 'bg-[#fde8e6] text-[#8d201c]' : 'bg-[#e2f1ea] text-[#14382c]'
                   }`}
                 >
                   {tItem.badge}
@@ -419,10 +416,10 @@ export function AtelierToolsView({
       {activeTab === 'agenda' && (
         <div className="space-y-5">
           {/* Morning Briefing Strip */}
-          <div className="rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-4 sm:p-5 shadow-xs space-y-3">
+          <div className="rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-4 sm:p-5 shadow-xs space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="font-display text-base sm:text-lg font-semibold text-[#101613] dark:text-[#f1f4f2] flex items-center gap-2">
-                <Scissors className="w-4 h-4 text-[#0f5c46] dark:text-[#d8b268] fx-ico-snip" />
+              <h2 className="font-display text-base sm:text-lg font-semibold text-[#17221e] dark:text-[#f1f4f2] flex items-center gap-2">
+                <Scissors className="w-4 h-4 text-[#14382c] dark:text-[#d8b268] fx-ico-snip" />
                 <span>{ta(lang, 'morningBriefTitle')}</span>
               </h2>
               <span className="text-xs font-mono-num text-[#6c7770] dark:text-[#89988f] ltr-num">
@@ -440,7 +437,7 @@ export function AtelierToolsView({
               ].map((stat) => (
                 <div
                   key={stat.label}
-                  className="rounded-2xl border border-[#e8ede9] dark:border-[#202924] bg-[#f7f9f7] dark:bg-[#0d1310] px-3 py-2.5"
+                  className="rounded-2xl border border-[#efeae0] dark:border-[#202924] bg-[#fcfaf6] dark:bg-[#0d1310] px-3 py-2.5"
                 >
                   <p
                     className={`font-mono-num text-xl font-bold leading-tight ltr-num ${
@@ -452,7 +449,7 @@ export function AtelierToolsView({
                             ? 'text-[#9e6e1d] dark:text-[#d8b268]'
                             : stat.tone === 'info'
                               ? 'text-[#155db0] dark:text-[#74b3fa]'
-                              : 'text-[#0f5c46] dark:text-[#36c18b]'
+                              : 'text-[#14382c] dark:text-[#36c18b]'
                     }`}
                   >
                     {stat.value}
@@ -467,9 +464,9 @@ export function AtelierToolsView({
 
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
             {/* Monthly Interactive Calendar */}
-            <div className="xl:col-span-7 rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-4 sm:p-5 shadow-xs space-y-4">
+            <div className="xl:col-span-7 rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-4 sm:p-5 shadow-xs space-y-4">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="font-display text-base sm:text-lg font-semibold text-[#101613] dark:text-[#f1f4f2] capitalize">
+                <h3 className="font-display text-base sm:text-lg font-semibold text-[#17221e] dark:text-[#f1f4f2] capitalize">
                   {getMonthLabel(calYear, calMonth, lang)}
                 </h3>
                 <div className="flex items-center gap-1.5">
@@ -478,7 +475,7 @@ export function AtelierToolsView({
                     data-sound="tap"
                     aria-label={ta(lang, 'prevMonthLabel')}
                     onClick={() => shiftMonth(-1)}
-                    className="w-9 h-9 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] flex items-center justify-center hover:bg-[#eff3f0] dark:hover:bg-[#1d2621] cursor-pointer"
+                    className="w-9 h-9 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] flex items-center justify-center hover:bg-[#eff3f0] dark:hover:bg-[#1d2621] cursor-pointer"
                   >
                     <ChevronLeft className="w-4 h-4 rtl:rotate-180" />
                   </button>
@@ -487,7 +484,7 @@ export function AtelierToolsView({
                     data-sound="tap"
                     aria-label={ta(lang, 'nextMonthLabel')}
                     onClick={() => shiftMonth(1)}
-                    className="w-9 h-9 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] flex items-center justify-center hover:bg-[#eff3f0] dark:hover:bg-[#1d2621] cursor-pointer"
+                    className="w-9 h-9 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] flex items-center justify-center hover:bg-[#eff3f0] dark:hover:bg-[#1d2621] cursor-pointer"
                   >
                     <ChevronRight className="w-4 h-4 rtl:rotate-180" />
                   </button>
@@ -520,10 +517,10 @@ export function AtelierToolsView({
                       onClick={() => setSelectedDayISO(cell.iso!)}
                       className={`h-11 sm:h-12 rounded-xl border flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-all ${
                         isSelected
-                          ? 'bg-[#0f5c46] border-[#0f5c46] text-white dark:bg-[#d8b268] dark:border-[#d8b268] dark:text-[#0b0f0d] font-bold shadow-xs'
+                          ? 'bg-[#14382c] border-[#14382c] text-white dark:bg-[#d8b268] dark:border-[#d8b268] dark:text-[#0b0f0d] font-bold shadow-xs'
                           : isToday
-                            ? 'bg-[#ebf4f0] border-[#8fc8b0] text-[#0f5c46] dark:bg-[#10241c] dark:border-[#2a624a] dark:text-[#36c18b] font-bold'
-                            : 'bg-[#f7f9f7] border-transparent text-[#101613] dark:bg-[#0d1310] dark:text-[#e9eeeb] hover:border-[#cfd8d2] dark:hover:border-[#2d3b34]'
+                            ? 'bg-[#ebf4f0] border-[#8fc8b0] text-[#14382c] dark:bg-[#10241c] dark:border-[#2a624a] dark:text-[#36c18b] font-bold'
+                            : 'bg-[#fcfaf6] border-transparent text-[#17221e] dark:bg-[#0d1310] dark:text-[#e9eeeb] hover:border-[#cfd8d2] dark:hover:border-[#2d3b34]'
                       }`}
                     >
                       <span className="text-xs font-mono-num leading-none">{cell.day}</span>
@@ -539,7 +536,7 @@ export function AtelierToolsView({
                           {fitCount > 0 && (
                             <span
                               className={`w-1.5 h-1.5 rounded-full ${
-                                isSelected ? 'bg-white dark:bg-[#0f5c46]' : 'bg-[#155db0]'
+                                isSelected ? 'bg-white dark:bg-[#14382c]' : 'bg-[#155db0]'
                               }`}
                             />
                           )}
@@ -551,7 +548,7 @@ export function AtelierToolsView({
               </div>
 
               {/* Selected day agenda list */}
-              <div className="pt-3 border-t border-[#e8ede9] dark:border-[#1e2722] space-y-2">
+              <div className="pt-3 border-t border-[#efeae0] dark:border-[#1e2722] space-y-2">
                 <p className="text-xs font-bold text-[#4e5953] dark:text-[#a9b5ae] flex items-center justify-between">
                   <span className="font-mono-num ltr-num">{formatDateDisplay(selectedDayISO)}</span>
                   <span className="text-[11px] font-medium text-[#6c7770]">
@@ -574,10 +571,10 @@ export function AtelierToolsView({
                           type="button"
                           data-sound="snip"
                           onClick={() => onOpenOrderPro(o)}
-                          className="w-full rounded-xl border border-[#dfe5e0] dark:border-[#232d28] bg-[#f7f9f7] dark:bg-[#0d1310] px-3 py-2 flex items-center justify-between gap-2 text-start hover:border-[#0f5c46] dark:hover:border-[#d8b268] cursor-pointer transition-colors"
+                          className="w-full rounded-xl border border-[#e9e3d7] dark:border-[#232d28] bg-[#fcfaf6] dark:bg-[#0d1310] px-3 py-2 flex items-center justify-between gap-2 text-start hover:border-[#14382c] dark:hover:border-[#d8b268] cursor-pointer transition-colors"
                         >
                           <div className="min-w-0">
-                            <p className="text-sm font-semibold text-[#101613] dark:text-[#f1f4f2] truncate">
+                            <p className="text-sm font-semibold text-[#17221e] dark:text-[#f1f4f2] truncate">
                               {o.habit} · {o.nom}
                             </p>
                             <p className="text-[11px] text-[#5b665f] dark:text-[#98a69e]">
@@ -585,7 +582,7 @@ export function AtelierToolsView({
                               {metaMap[o.id]?.assignedTo ? ` · ${metaMap[o.id].assignedTo}` : ''}
                             </p>
                           </div>
-                          <span className="text-[11px] font-semibold text-[#0f5c46] dark:text-[#d8b268] shrink-0">
+                          <span className="text-[11px] font-semibold text-[#14382c] dark:text-[#d8b268] shrink-0">
                             {ta(lang, 'followBtn')}
                           </span>
                         </button>
@@ -602,7 +599,7 @@ export function AtelierToolsView({
                           className="w-full rounded-xl border border-[#c7d9f2] dark:border-[#243c5c] bg-[#f2f7fd] dark:bg-[#0f1b2b] px-3 py-2 flex items-center justify-between gap-2 text-start cursor-pointer"
                         >
                           <div className="min-w-0">
-                            <p className="text-sm font-semibold text-[#101613] dark:text-[#f1f4f2] truncate">
+                            <p className="text-sm font-semibold text-[#17221e] dark:text-[#f1f4f2] truncate">
                               {o.habit} · {o.nom}
                             </p>
                             <p className="text-[11px] text-[#155db0] dark:text-[#74b3fa]">
@@ -620,13 +617,13 @@ export function AtelierToolsView({
             </div>
 
             {/* Fabric Yardage Calculator */}
-            <div className="xl:col-span-5 rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-4 sm:p-5 shadow-xs space-y-4">
+            <div className="xl:col-span-5 rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-4 sm:p-5 shadow-xs space-y-4">
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-xl bg-[#f7f1e3] dark:bg-[#262116] border border-[#e3d4b5] dark:border-[#4b3e24] flex items-center justify-center text-[#a87e34] dark:text-[#d8b268] shrink-0">
                   <Ruler className="w-5 h-5 fx-ico-ruler" />
                 </div>
                 <div>
-                  <h3 className="font-display text-base sm:text-lg font-semibold text-[#101613] dark:text-[#f1f4f2]">
+                  <h3 className="font-display text-base sm:text-lg font-semibold text-[#17221e] dark:text-[#f1f4f2]">
                     {ta(lang, 'yardageCalcTitle')}
                   </h3>
                   <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae]">
@@ -641,7 +638,7 @@ export function AtelierToolsView({
                   <select
                     value={calcGarment}
                     onChange={(e) => setCalcGarment(e.target.value as GarmentYardageId)}
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2]"
+                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm text-[#17221e] dark:text-[#f1f4f2]"
                   >
                     {YARDAGE_GARMENT_IDS.map((id) => (
                       <option key={id} value={id}>
@@ -664,8 +661,8 @@ export function AtelierToolsView({
                         onClick={() => setCalcSize(sz)}
                         className={`min-h-[38px] rounded-xl border text-xs font-bold cursor-pointer transition-colors ${
                           calcSize === sz
-                            ? 'bg-[#0f5c46] border-[#0f5c46] text-white dark:bg-[#d8b268] dark:border-[#d8b268] dark:text-[#0b0f0d]'
-                            : 'bg-[#f7f9f7] border-[#dfe5e0] text-[#4e5953] dark:bg-[#0d1310] dark:border-[#2a3630] dark:text-[#a9b5ae]'
+                            ? 'bg-[#14382c] border-[#14382c] text-white dark:bg-[#d8b268] dark:border-[#d8b268] dark:text-[#0b0f0d]'
+                            : 'bg-[#fcfaf6] border-[#e9e3d7] text-[#4e5953] dark:bg-[#0d1310] dark:border-[#2a3630] dark:text-[#a9b5ae]'
                         }`}
                       >
                         {sz}
@@ -687,8 +684,8 @@ export function AtelierToolsView({
                         onClick={() => setCalcWidth(w)}
                         className={`min-h-[38px] rounded-xl border text-xs font-semibold font-mono-num cursor-pointer transition-colors ${
                           calcWidth === w
-                            ? 'bg-[#0f5c46] border-[#0f5c46] text-white dark:bg-[#d8b268] dark:border-[#d8b268] dark:text-[#0b0f0d]'
-                            : 'bg-[#f7f9f7] border-[#dfe5e0] text-[#4e5953] dark:bg-[#0d1310] dark:border-[#2a3630] dark:text-[#a9b5ae]'
+                            ? 'bg-[#14382c] border-[#14382c] text-white dark:bg-[#d8b268] dark:border-[#d8b268] dark:text-[#0b0f0d]'
+                            : 'bg-[#fcfaf6] border-[#e9e3d7] text-[#4e5953] dark:bg-[#0d1310] dark:border-[#2a3630] dark:text-[#a9b5ae]'
                         }`}
                       >
                         {w} cm
@@ -700,7 +697,7 @@ export function AtelierToolsView({
 
               <div className="grid grid-cols-3 gap-2.5 pt-2">
                 <div className="rounded-2xl bg-[#ebf4f0] dark:bg-[#10241c] border border-[#c5e2d5] dark:border-[#1f4f3c] p-3 text-center">
-                  <p className="font-mono-num text-xl font-bold text-[#0f5c46] dark:text-[#36c18b] ltr-num">
+                  <p className="font-mono-num text-xl font-bold text-[#14382c] dark:text-[#36c18b] ltr-num">
                     {yardage.meters} m
                   </p>
                   <p className="text-[11px] font-medium text-[#4e5953] dark:text-[#a9b5ae]">
@@ -715,8 +712,8 @@ export function AtelierToolsView({
                     {ta(lang, 'unitYards')}
                   </p>
                 </div>
-                <div className="rounded-2xl bg-[#f4f6f4] dark:bg-[#0d1310] border border-[#dfe5e0] dark:border-[#2a3630] p-3 text-center">
-                  <p className="font-mono-num text-xl font-bold text-[#101613] dark:text-[#f1f4f2] ltr-num">
+                <div className="rounded-2xl bg-[#faf7f2] dark:bg-[#0d1310] border border-[#e9e3d7] dark:border-[#2a3630] p-3 text-center">
+                  <p className="font-mono-num text-xl font-bold text-[#17221e] dark:text-[#f1f4f2] ltr-num">
                     {yardage.pagnes}
                   </p>
                   <p className="text-[11px] font-medium text-[#4e5953] dark:text-[#a9b5ae]">
@@ -734,16 +731,16 @@ export function AtelierToolsView({
         <div className="space-y-5">
           {/* KPI Summary Strip */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-            <div className="rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 shadow-xs">
+            <div className="rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 shadow-xs">
               <p className="text-xs font-semibold text-[#5b665f] dark:text-[#a9b5ae] flex items-center gap-1.5">
-                <Banknote className="w-4 h-4 text-[#0f5c46] dark:text-[#36c18b]" />
+                <Banknote className="w-4 h-4 text-[#14382c] dark:text-[#36c18b]" />
                 <span>{ta(lang, 'revenueLabel')} ({currentMonthKey})</span>
               </p>
-              <p className="font-mono-num text-2xl font-bold text-[#0f5c46] dark:text-[#36c18b] mt-1.5 ltr-num">
+              <p className="font-mono-num text-2xl font-bold text-[#14382c] dark:text-[#36c18b] mt-1.5 ltr-num">
                 {formatMoney(finance.revenue)}
               </p>
             </div>
-            <div className="rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 shadow-xs">
+            <div className="rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 shadow-xs">
               <p className="text-xs font-semibold text-[#5b665f] dark:text-[#a9b5ae] flex items-center gap-1.5">
                 <Wallet className="w-4 h-4 text-[#b92b27] dark:text-[#f27c75]" />
                 <span>{ta(lang, 'expensesTotal')} ({currentMonthKey})</span>
@@ -781,9 +778,9 @@ export function AtelierToolsView({
                 const csv = buildOrdersCsv(orders, metaMap, activeCurrency);
                 triggerCsvDownload(`commandes-${todayISO}.csv`, csv);
               }}
-              className="group fx-btn min-h-[42px] px-4 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs sm:text-sm font-semibold text-[#101613] dark:text-[#f1f4f2] hover:bg-[#ebf4f0] dark:hover:bg-[#19211d] inline-flex items-center gap-2 cursor-pointer"
+              className="group fx-btn min-h-[42px] px-4 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs sm:text-sm font-semibold text-[#17221e] dark:text-[#f1f4f2] hover:bg-[#ebf4f0] dark:hover:bg-[#19211d] inline-flex items-center gap-2 cursor-pointer"
             >
-              <Download className="w-4 h-4 text-[#0f5c46] dark:text-[#d8b268]" />
+              <Download className="w-4 h-4 text-[#14382c] dark:text-[#d8b268]" />
               <span>{ta(lang, 'exportOrdersCsv')}</span>
             </button>
             <button
@@ -793,7 +790,7 @@ export function AtelierToolsView({
                 const csv = buildExpensesCsv(expenses, activeCurrency);
                 triggerCsvDownload(`depenses-${todayISO}.csv`, csv);
               }}
-              className="group fx-btn min-h-[42px] px-4 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs sm:text-sm font-semibold text-[#101613] dark:text-[#f1f4f2] hover:bg-[#ebf4f0] dark:hover:bg-[#19211d] inline-flex items-center gap-2 cursor-pointer"
+              className="group fx-btn min-h-[42px] px-4 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs sm:text-sm font-semibold text-[#17221e] dark:text-[#f1f4f2] hover:bg-[#ebf4f0] dark:hover:bg-[#19211d] inline-flex items-center gap-2 cursor-pointer"
             >
               <Download className="w-4 h-4 text-[#a87e34] dark:text-[#d8b268]" />
               <span>{ta(lang, 'exportExpensesCsv')}</span>
@@ -804,9 +801,9 @@ export function AtelierToolsView({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <form
               onSubmit={handleSubmitExpense}
-              className="lg:col-span-5 rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 shadow-xs space-y-3"
+              className="lg:col-span-5 rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 shadow-xs space-y-3"
             >
-              <h3 className="font-display text-base font-semibold text-[#101613] dark:text-[#f1f4f2]">
+              <h3 className="font-display text-base font-semibold text-[#17221e] dark:text-[#f1f4f2]">
                 {ta(lang, 'addExpenseBtn')}
               </h3>
               <input
@@ -815,14 +812,14 @@ export function AtelierToolsView({
                 value={expLabel}
                 onChange={(e) => setExpLabel(e.target.value)}
                 placeholder={ta(lang, 'expPlaceholder')}
-                className="w-full min-h-[42px] px-3.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2]"
+                className="w-full min-h-[42px] px-3.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm text-[#17221e] dark:text-[#f1f4f2]"
               />
               <div className="grid grid-cols-2 gap-2.5">
                 <select
                   aria-label={ta(lang, 'expCategoryLabel')}
                   value={expCat}
                   onChange={(e) => setExpCat(e.target.value as ExpenseCategory)}
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2]"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm text-[#17221e] dark:text-[#f1f4f2]"
                 >
                   {EXPENSE_CATEGORIES.map((c) => (
                     <option key={c} value={c}>
@@ -838,7 +835,7 @@ export function AtelierToolsView({
                   value={expAmount}
                   onChange={(e) => setExpAmount(e.target.value)}
                   placeholder={ta(lang, 'amountPlaceholder')}
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm font-mono-num text-[#101613] dark:text-[#f1f4f2]"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm font-mono-num text-[#17221e] dark:text-[#f1f4f2]"
                 />
               </div>
               <div className="grid grid-cols-2 gap-2.5">
@@ -846,29 +843,29 @@ export function AtelierToolsView({
                   type="date"
                   value={expDate}
                   onChange={(e) => setExpDate(e.target.value)}
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm font-mono-num text-[#101613] dark:text-[#f1f4f2]"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm font-mono-num text-[#17221e] dark:text-[#f1f4f2]"
                 />
                 <input
                   type="text"
                   value={expNote}
                   onChange={(e) => setExpNote(e.target.value)}
                   placeholder={ta(lang, 'notePlaceholder')}
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2]"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm text-[#17221e] dark:text-[#f1f4f2]"
                 />
               </div>
               <button
                 type="submit"
                 data-sound="coin"
-                className="fx-sheen fx-btn w-full min-h-[44px] rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d] text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="fx-sheen fx-btn w-full min-h-[44px] rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d] text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Plus className="w-4 h-4 relative z-10" />
                 <span className="relative z-10">{ta(lang, 'addExpenseBtn')}</span>
               </button>
             </form>
 
-            <div className="lg:col-span-7 rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden shadow-xs">
-              <div className="px-5 py-3.5 border-b border-[#e8ede9] dark:border-[#1e2722] flex items-center justify-between">
-                <h3 className="font-display text-base font-semibold text-[#101613] dark:text-[#f1f4f2]">
+            <div className="lg:col-span-7 rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden shadow-xs">
+              <div className="px-5 py-3.5 border-b border-[#efeae0] dark:border-[#1e2722] flex items-center justify-between">
+                <h3 className="font-display text-base font-semibold text-[#17221e] dark:text-[#f1f4f2]">
                   {ta(lang, 'expensesTotal')} ({monthExpenses.length})
                 </h3>
                 <span className="text-xs font-mono-num text-[#6c7770]">{currentMonthKey}</span>
@@ -878,14 +875,14 @@ export function AtelierToolsView({
                   {ta(lang, 'noDataYet')}
                 </p>
               ) : (
-                <ul className="divide-y divide-[#e8ede9] dark:divide-[#1e2722]">
+                <ul className="divide-y divide-[#efeae0] dark:divide-[#1e2722]">
                   {monthExpenses.map((ex) => (
                     <li
                       key={ex.id}
                       className="px-5 py-3 flex items-center justify-between gap-3"
                     >
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-[#101613] dark:text-[#f1f4f2] truncate">
+                        <p className="text-sm font-semibold text-[#17221e] dark:text-[#f1f4f2] truncate">
                           {ex.label}
                         </p>
                         <p className="text-xs text-[#6c7770] dark:text-[#89988f]">
@@ -922,9 +919,9 @@ export function AtelierToolsView({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <form
             onSubmit={handleSubmitStock}
-            className="lg:col-span-5 rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 shadow-xs space-y-3"
+            className="lg:col-span-5 rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 shadow-xs space-y-3"
           >
-            <h3 className="font-display text-base font-semibold text-[#101613] dark:text-[#f1f4f2]">
+            <h3 className="font-display text-base font-semibold text-[#17221e] dark:text-[#f1f4f2]">
               {ta(lang, 'addStockBtn')}
             </h3>
             <input
@@ -933,14 +930,14 @@ export function AtelierToolsView({
               value={stockName}
               onChange={(e) => setStockName(e.target.value)}
               placeholder={ta(lang, 'stockPlaceholder')}
-              className="w-full min-h-[42px] px-3.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2]"
+              className="w-full min-h-[42px] px-3.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm text-[#17221e] dark:text-[#f1f4f2]"
             />
             <div className="grid grid-cols-2 gap-2.5">
               <select
                 aria-label={ta(lang, 'stockCategoryLabel')}
                 value={stockCat}
                 onChange={(e) => setStockCat(e.target.value as StockCategory)}
-                className="w-full min-h-[42px] px-3 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2]"
+                className="w-full min-h-[42px] px-3 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm text-[#17221e] dark:text-[#f1f4f2]"
               >
                 {STOCK_CATEGORIES.map((c) => (
                   <option key={c} value={c}>
@@ -952,7 +949,7 @@ export function AtelierToolsView({
                 aria-label={ta(lang, 'stockUnitLabel')}
                 value={stockUnit}
                 onChange={(e) => setStockUnit(e.target.value as StockUnit)}
-                className="w-full min-h-[42px] px-3 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2]"
+                className="w-full min-h-[42px] px-3 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm text-[#17221e] dark:text-[#f1f4f2]"
               >
                 {STOCK_UNITS.map((u) => (
                   <option key={u} value={u}>
@@ -970,7 +967,7 @@ export function AtelierToolsView({
                   step="any"
                   value={stockQty}
                   onChange={(e) => setStockQty(e.target.value)}
-                  className="w-full min-h-[40px] px-2.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm font-mono-num text-[#101613] dark:text-[#f1f4f2]"
+                  className="w-full min-h-[40px] px-2.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm font-mono-num text-[#17221e] dark:text-[#f1f4f2]"
                 />
               </label>
               <label className="space-y-1 text-[11px] font-semibold text-[#5b665f]">
@@ -981,7 +978,7 @@ export function AtelierToolsView({
                   step="any"
                   value={stockMin}
                   onChange={(e) => setStockMin(e.target.value)}
-                  className="w-full min-h-[40px] px-2.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm font-mono-num text-[#101613] dark:text-[#f1f4f2]"
+                  className="w-full min-h-[40px] px-2.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm font-mono-num text-[#17221e] dark:text-[#f1f4f2]"
                 />
               </label>
               <label className="space-y-1 text-[11px] font-semibold text-[#5b665f]">
@@ -992,23 +989,23 @@ export function AtelierToolsView({
                   step="any"
                   value={stockCost}
                   onChange={(e) => setStockCost(e.target.value)}
-                  className="w-full min-h-[40px] px-2.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm font-mono-num text-[#101613] dark:text-[#f1f4f2]"
+                  className="w-full min-h-[40px] px-2.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm font-mono-num text-[#17221e] dark:text-[#f1f4f2]"
                 />
               </label>
             </div>
             <button
               type="submit"
               data-sound="success"
-              className="fx-sheen fx-btn w-full min-h-[44px] rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d] text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="fx-sheen fx-btn w-full min-h-[44px] rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d] text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <Plus className="w-4 h-4 relative z-10" />
               <span className="relative z-10">{ta(lang, 'addStockBtn')}</span>
             </button>
           </form>
 
-          <div className="lg:col-span-7 rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden shadow-xs">
-            <div className="px-5 py-3.5 border-b border-[#e8ede9] dark:border-[#1e2722] flex items-center justify-between gap-2">
-              <h3 className="font-display text-base font-semibold text-[#101613] dark:text-[#f1f4f2]">
+          <div className="lg:col-span-7 rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden shadow-xs">
+            <div className="px-5 py-3.5 border-b border-[#efeae0] dark:border-[#1e2722] flex items-center justify-between gap-2">
+              <h3 className="font-display text-base font-semibold text-[#17221e] dark:text-[#f1f4f2]">
                 {ta(lang, 'tabStock')} ({stockItems.length})
               </h3>
               {lowStockCount > 0 && (
@@ -1023,7 +1020,7 @@ export function AtelierToolsView({
                 {ta(lang, 'noDataYet')}
               </p>
             ) : (
-              <ul className="divide-y divide-[#e8ede9] dark:divide-[#1e2722]">
+              <ul className="divide-y divide-[#efeae0] dark:divide-[#1e2722]">
                 {stockItems.map((item) => {
                   const low = isStockLow(item);
                   return (
@@ -1032,7 +1029,7 @@ export function AtelierToolsView({
                       className="px-5 py-3 flex flex-wrap items-center justify-between gap-3"
                     >
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-[#101613] dark:text-[#f1f4f2] flex items-center gap-1.5">
+                        <p className="text-sm font-semibold text-[#17221e] dark:text-[#f1f4f2] flex items-center gap-1.5">
                           <span className="truncate">{item.name}</span>
                           {low && (
                             <AlertTriangle className="w-3.5 h-3.5 text-[#b92b27] dark:text-[#f27c75] shrink-0" />
@@ -1050,7 +1047,7 @@ export function AtelierToolsView({
                           data-sound="tap"
                           aria-label={`${ta(lang, 'decreaseLabel')} ${item.name}`}
                           onClick={() => onUpdateStockQty(item.id, Math.max(0, item.qty - 1))}
-                          className="w-8 h-8 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] flex items-center justify-center hover:bg-[#eff3f0] dark:hover:bg-[#1e2722] cursor-pointer"
+                          className="w-8 h-8 rounded-lg border border-[#e9e3d7] dark:border-[#2a3630] flex items-center justify-center hover:bg-[#eff3f0] dark:hover:bg-[#1e2722] cursor-pointer"
                         >
                           <Minus className="w-3.5 h-3.5" />
                         </button>
@@ -1058,7 +1055,7 @@ export function AtelierToolsView({
                           className={`min-w-[64px] text-center font-mono-num text-sm font-bold ltr-num ${
                             low
                               ? 'text-[#b92b27] dark:text-[#f27c75]'
-                              : 'text-[#0f5c46] dark:text-[#36c18b]'
+                              : 'text-[#14382c] dark:text-[#36c18b]'
                           }`}
                         >
                           {item.qty} {item.unit}
@@ -1068,7 +1065,7 @@ export function AtelierToolsView({
                           data-sound="pop"
                           aria-label={`${ta(lang, 'increaseLabel')} ${item.name}`}
                           onClick={() => onUpdateStockQty(item.id, item.qty + 1)}
-                          className="w-8 h-8 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] flex items-center justify-center hover:bg-[#eff3f0] dark:hover:bg-[#1e2722] cursor-pointer"
+                          className="w-8 h-8 rounded-lg border border-[#e9e3d7] dark:border-[#2a3630] flex items-center justify-center hover:bg-[#eff3f0] dark:hover:bg-[#1e2722] cursor-pointer"
                         >
                           <Plus className="w-3.5 h-3.5" />
                         </button>
@@ -1096,9 +1093,9 @@ export function AtelierToolsView({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <form
             onSubmit={handleSubmitAdvance}
-            className="lg:col-span-5 rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 shadow-xs space-y-3"
+            className="lg:col-span-5 rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 shadow-xs space-y-3"
           >
-            <h3 className="font-display text-base font-semibold text-[#101613] dark:text-[#f1f4f2]">
+            <h3 className="font-display text-base font-semibold text-[#17221e] dark:text-[#f1f4f2]">
               {ta(lang, 'addAdvanceBtn')}
             </h3>
             <input
@@ -1107,7 +1104,7 @@ export function AtelierToolsView({
               value={advWorker}
               onChange={(e) => setAdvWorker(e.target.value)}
               placeholder={ta(lang, 'assignedTo')}
-              className="w-full min-h-[42px] px-3.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2]"
+              className="w-full min-h-[42px] px-3.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm text-[#17221e] dark:text-[#f1f4f2]"
             />
             <div className="grid grid-cols-2 gap-2.5">
               <input
@@ -1118,13 +1115,13 @@ export function AtelierToolsView({
                 value={advAmount}
                 onChange={(e) => setAdvAmount(e.target.value)}
                 placeholder={ta(lang, 'amountPlaceholder')}
-                className="w-full min-h-[42px] px-3 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm font-mono-num text-[#101613] dark:text-[#f1f4f2]"
+                className="w-full min-h-[42px] px-3 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm font-mono-num text-[#17221e] dark:text-[#f1f4f2]"
               />
               <input
                 type="date"
                 value={advDate}
                 onChange={(e) => setAdvDate(e.target.value)}
-                className="w-full min-h-[42px] px-3 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm font-mono-num text-[#101613] dark:text-[#f1f4f2]"
+                className="w-full min-h-[42px] px-3 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm font-mono-num text-[#17221e] dark:text-[#f1f4f2]"
               />
             </div>
             <input
@@ -1132,12 +1129,12 @@ export function AtelierToolsView({
               value={advNote}
               onChange={(e) => setAdvNote(e.target.value)}
               placeholder={ta(lang, 'notePlaceholder')}
-              className="w-full min-h-[42px] px-3.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2]"
+              className="w-full min-h-[42px] px-3.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm text-[#17221e] dark:text-[#f1f4f2]"
             />
             <button
               type="submit"
               data-sound="coin"
-              className="fx-sheen fx-btn w-full min-h-[44px] rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d] text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="fx-sheen fx-btn w-full min-h-[44px] rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d] text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <Plus className="w-4 h-4 relative z-10" />
               <span className="relative z-10">{ta(lang, 'addAdvanceBtn')}</span>
@@ -1145,9 +1142,9 @@ export function AtelierToolsView({
           </form>
 
           <div className="lg:col-span-7 space-y-5">
-            <div className="rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden shadow-xs">
-              <div className="px-5 py-3.5 border-b border-[#e8ede9] dark:border-[#1e2722]">
-                <h3 className="font-display text-base font-semibold text-[#101613] dark:text-[#f1f4f2]">
+            <div className="rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden shadow-xs">
+              <div className="px-5 py-3.5 border-b border-[#efeae0] dark:border-[#1e2722]">
+                <h3 className="font-display text-base font-semibold text-[#17221e] dark:text-[#f1f4f2]">
                   {ta(lang, 'tabTeam')} ({payroll.length})
                 </h3>
               </div>
@@ -1156,14 +1153,14 @@ export function AtelierToolsView({
                   {ta(lang, 'noDataYet')}
                 </p>
               ) : (
-                <ul className="divide-y divide-[#e8ede9] dark:divide-[#1e2722]">
+                <ul className="divide-y divide-[#efeae0] dark:divide-[#1e2722]">
                   {payroll.map((w) => (
                     <li
                       key={w.workerName}
                       className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3"
                     >
                       <div className="min-w-0">
-                        <p className="text-sm font-bold text-[#101613] dark:text-[#f1f4f2]">
+                        <p className="text-sm font-bold text-[#17221e] dark:text-[#f1f4f2]">
                           {w.workerName}
                         </p>
                         <p className="text-xs text-[#6c7770] dark:text-[#89988f]">
@@ -1178,7 +1175,7 @@ export function AtelierToolsView({
                         <p className="text-[11px] font-medium text-[#6c7770]">
                           {ta(lang, 'balanceDueWorker')}
                         </p>
-                        <p className="font-mono-num text-base font-bold text-[#0f5c46] dark:text-[#d8b268] ltr-num">
+                        <p className="font-mono-num text-base font-bold text-[#14382c] dark:text-[#d8b268] ltr-num">
                           {formatMoney(w.balanceDue)}
                         </p>
                       </div>
@@ -1189,13 +1186,13 @@ export function AtelierToolsView({
             </div>
 
             {advances.length > 0 && (
-              <div className="rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden shadow-xs">
-                <div className="px-5 py-3 border-b border-[#e8ede9] dark:border-[#1e2722]">
+              <div className="rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden shadow-xs">
+                <div className="px-5 py-3 border-b border-[#efeae0] dark:border-[#1e2722]">
                   <h4 className="text-xs font-bold text-[#4e5953] dark:text-[#a9b5ae]">
                     {ta(lang, 'advancesTitle')} ({advances.length})
                   </h4>
                 </div>
-                <ul className="divide-y divide-[#e8ede9] dark:divide-[#1e2722]">
+                <ul className="divide-y divide-[#efeae0] dark:divide-[#1e2722]">
                   {advances
                     .slice()
                     .sort((a, b) => b.date.localeCompare(a.date))
@@ -1205,7 +1202,7 @@ export function AtelierToolsView({
                         className="px-5 py-2.5 flex items-center justify-between gap-2 text-sm"
                       >
                         <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                          <span className="font-semibold text-[#101613] dark:text-[#f1f4f2]">
+                          <span className="font-semibold text-[#17221e] dark:text-[#f1f4f2]">
                             {a.workerName}
                           </span>
                           <span className="text-xs text-[#6c7770] font-mono-num ltr-num">

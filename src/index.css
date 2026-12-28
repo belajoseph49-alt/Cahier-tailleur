@@ -1,6 +1,14 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Formes de la maquette : cases et boutons plus ronds. */
+@theme {
+  --radius-lg: 0.75rem;
+  --radius-xl: 1.125rem;
+  --radius-2xl: 1.375rem;
+  --radius-3xl: 1.75rem;
+}
+
 @layer base {
   :root {
     --font-display: 'Fraunces', 'Noto Sans Arabic', Georgia, serif;
@@ -8,17 +16,17 @@
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
     /* Maison Souveraine — Porcelain, Emerald & Champagne Brass */
-    --bg-canvas: #f4f6f4;
+    --bg-canvas: #faf7f2;
     --bg-surface: #ffffff;
-    --bg-subtle: #ebefec;
+    --bg-subtle: #f2eee6;
     --bg-rail: #0f1512;
-    --border-hairline: #dfe5e0;
-    --border-strong: #c9d2cb;
-    --ink-primary: #101613;
+    --border-hairline: #e9e3d7;
+    --border-strong: #d9d2c3;
+    --ink-primary: #17221e;
     --ink-secondary: #4e5953;
     --ink-muted: #6c7770;
-    --accent-emerald: #0f5c46;
-    --accent-emerald-hover: #0b4a38;
+    --accent-emerald: #14382c;
+    --accent-emerald-hover: #0e2a21;
     --accent-emerald-soft: #ebf4f0;
     --accent-brass: #a87e34;
     --accent-brass-soft: #f7f1e3;
@@ -153,7 +161,7 @@
     margin: 0;
     padding: 2rem;
     background: #fff !important;
-    color: #101613 !important;
+    color: #17221e !important;
     border: none !important;
     box-shadow: none !important;
   }

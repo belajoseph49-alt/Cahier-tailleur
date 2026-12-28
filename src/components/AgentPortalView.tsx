@@ -339,15 +339,15 @@ export function AgentPortalView({
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#f4f6f4] dark:bg-[#0b0f0d] text-[#101613] dark:text-[#f1f4f2] flex flex-col">
+    <div className="min-h-[100dvh] bg-[#faf7f2] dark:bg-[#0b0f0d] text-[#17221e] dark:text-[#f1f4f2] flex flex-col">
       {/* Top Bar */}
-      <header className="sticky top-0 z-30 bg-[#f4f6f4]/95 dark:bg-[#0b0f0d]/95 backdrop-blur-md border-b border-[#dfe5e0] dark:border-[#232d28]">
+      <header className="sticky top-0 z-30 bg-[#faf7f2]/95 dark:bg-[#0b0f0d]/95 backdrop-blur-md border-b border-[#e9e3d7] dark:border-[#232d28]">
         <div className="w-full px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={onBackToApp}
-              className="min-h-[38px] px-3 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] flex items-center gap-1.5 shrink-0 transition-colors"
+              className="min-h-[38px] px-3 py-1.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] flex items-center gap-1.5 shrink-0 transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
               <span className="hidden sm:inline">Application</span>
@@ -372,7 +372,7 @@ export function AgentPortalView({
               type="button"
               onClick={onToggleDark}
               aria-label="Changer de thème"
-              className="w-9 h-9 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] flex items-center justify-center text-[#4e5953] dark:text-[#a9b5ae] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] transition-colors"
+              className="w-9 h-9 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] flex items-center justify-center text-[#4e5953] dark:text-[#a9b5ae] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] transition-colors"
             >
               {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -380,7 +380,7 @@ export function AgentPortalView({
               <button
                 type="button"
                 onClick={() => void handleLogout()}
-                className="min-h-[38px] px-3 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs font-semibold text-[#b92b27] dark:text-[#f27c75] hover:bg-[#fdf2f2] dark:hover:bg-[#2d1616] flex items-center gap-1.5 transition-colors"
+                className="min-h-[38px] px-3 py-1.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs font-semibold text-[#b92b27] dark:text-[#f27c75] hover:bg-[#fdf2f2] dark:hover:bg-[#2d1616] flex items-center gap-1.5 transition-colors"
               >
                 <LogOut className="w-4 h-4" />
                 <span className="hidden sm:inline">Déconnexion</span>
@@ -396,13 +396,13 @@ export function AgentPortalView({
           <div className="max-w-md mx-auto pt-8">
             <form
               onSubmit={(e) => void handleLogin(e)}
-              className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-6 sm:p-8 space-y-5 shadow-xs"
+              className="rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-6 sm:p-8 space-y-5 shadow-xs"
             >
               <div className="space-y-1.5">
                 <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#8c641c] dark:text-[#d8b268]">
                   Cahier du tailleur
                 </p>
-                <h2 className="text-2xl font-display font-semibold tracking-tight text-[#101613] dark:text-[#f1f4f2]">
+                <h2 className="text-2xl font-display font-semibold tracking-tight text-[#17221e] dark:text-[#f1f4f2]">
                   Connexion Agent Terrain
                 </h2>
                 <p className="text-sm text-[#4e5953] dark:text-[#a9b5ae] leading-relaxed">
@@ -430,7 +430,7 @@ export function AgentPortalView({
                     value={loginCode}
                     onChange={(e) => setLoginCode(e.target.value.toUpperCase())}
                     placeholder="Ex. AG-MARC102"
-                    className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-mono-num uppercase text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#a87e34] dark:focus:ring-[#d8b268]"
+                    className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm font-mono-num uppercase text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#a87e34] dark:focus:ring-[#d8b268]"
                   />
                 </label>
 
@@ -446,7 +446,7 @@ export function AgentPortalView({
                     value={loginPin}
                     onChange={(e) => setLoginPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                     placeholder="••••"
-                    className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-lg font-mono-num tracking-[0.35em] text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#a87e34] dark:focus:ring-[#d8b268]"
+                    className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-lg font-mono-num tracking-[0.35em] text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#a87e34] dark:focus:ring-[#d8b268]"
                   />
                 </label>
               </div>
@@ -454,7 +454,7 @@ export function AgentPortalView({
               <button
                 type="submit"
                 disabled={loginBusy}
-                className="w-full min-h-[48px] px-5 py-2.5 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-60 transition-colors"
+                className="w-full min-h-[48px] px-5 py-2.5 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-60 transition-colors"
               >
                 <KeyRound className="w-4 h-4" />
                 <span>{loginBusy ? 'Connexion...' : 'Ouvrir mon carnet de suivi'}</span>
@@ -466,7 +466,7 @@ export function AgentPortalView({
             {/* Month selector & Refresh */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-xl sm:text-2xl font-display font-semibold tracking-tight text-[#101613] dark:text-[#f1f4f2]">
+                <h2 className="text-xl sm:text-2xl font-display font-semibold tracking-tight text-[#17221e] dark:text-[#f1f4f2]">
                   Carnet de suivi · {dashboard.agent.name}
                 </h2>
                 <p className="text-xs sm:text-sm text-[#5b665f] dark:text-[#a9b5ae] mt-0.5">
@@ -481,13 +481,13 @@ export function AgentPortalView({
                   value={monthKey}
                   onChange={(e) => e.target.value && setMonthKey(e.target.value)}
                   aria-label="Mois affiché"
-                  className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm font-mono-num"
+                  className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm font-mono-num"
                 />
                 <button
                   type="button"
                   disabled={loading}
                   onClick={() => void loadDashboard(agentToken, monthKey)}
-                  className="min-h-[40px] px-3.5 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                  className="min-h-[40px] px-3.5 py-1.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] text-xs font-semibold flex items-center gap-1.5 transition-colors"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
                   <span>Actualiser</span>
@@ -496,12 +496,12 @@ export function AgentPortalView({
             </div>
 
             {/* Unified 4-metric KPI strip */}
-            <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#e8ede9] dark:divide-[#1e2722] overflow-hidden">
+            <div className="rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#efeae0] dark:divide-[#1e2722] overflow-hidden">
               <div className="p-5 space-y-1.5">
                 <p className="text-xs font-medium uppercase tracking-wider text-[#6c7770] dark:text-[#89988f]">
                   Objectif journalier
                 </p>
-                <p className="text-2xl font-bold font-mono-num text-[#101613] dark:text-[#f1f4f2]">
+                <p className="text-2xl font-bold font-mono-num text-[#17221e] dark:text-[#f1f4f2]">
                   {dashboard.stats.todayCount}{' '}
                   <span className="text-sm font-normal text-[#6c7770] dark:text-[#89988f]">
                     / {dashboard.agent.dailyTarget}
@@ -510,7 +510,7 @@ export function AgentPortalView({
                 <p
                   className={`text-xs font-semibold ${
                     dashboard.stats.todayCount >= dashboard.agent.dailyTarget
-                      ? 'text-[#0f5c46] dark:text-[#36c18b]'
+                      ? 'text-[#14382c] dark:text-[#36c18b]'
                       : 'text-[#8c641c] dark:text-[#d8b268]'
                   }`}
                 >
@@ -524,17 +524,17 @@ export function AgentPortalView({
                 <p className="text-xs font-medium uppercase tracking-wider text-[#6c7770] dark:text-[#89988f]">
                   Objectif mensuel ({dashboard.monthKey})
                 </p>
-                <p className="text-2xl font-bold font-mono-num text-[#101613] dark:text-[#f1f4f2]">
+                <p className="text-2xl font-bold font-mono-num text-[#17221e] dark:text-[#f1f4f2]">
                   {dashboard.stats.monthCount}{' '}
                   <span className="text-sm font-normal text-[#6c7770] dark:text-[#89988f]">
                     / {dashboard.agent.monthlyTarget}
                   </span>
                 </p>
-                <div className="w-full h-1.5 rounded-full bg-[#e8ede9] dark:bg-[#232d28] overflow-hidden">
+                <div className="w-full h-1.5 rounded-full bg-[#efeae0] dark:bg-[#232d28] overflow-hidden">
                   <div
                     className={`h-full transition-all ${
                       dashboard.stats.monthCount >= dashboard.agent.monthlyTarget
-                        ? 'bg-[#0f5c46] dark:bg-[#36c18b]'
+                        ? 'bg-[#14382c] dark:bg-[#36c18b]'
                         : 'bg-[#8c641c] dark:bg-[#d8b268]'
                     }`}
                     style={{ width: `${dashboard.compensation.progressPercent}%` }}
@@ -543,7 +543,7 @@ export function AgentPortalView({
                 <p
                   className={`text-xs font-semibold ${
                     dashboard.stats.monthCount >= dashboard.agent.monthlyTarget
-                      ? 'text-[#0f5c46] dark:text-[#36c18b]'
+                      ? 'text-[#14382c] dark:text-[#36c18b]'
                       : 'text-[#5b665f] dark:text-[#a9b5ae]'
                   }`}
                 >
@@ -557,7 +557,7 @@ export function AgentPortalView({
                 <p className="text-xs font-medium uppercase tracking-wider text-[#6c7770] dark:text-[#89988f]">
                   Rémunération estimée
                 </p>
-                <p className="text-2xl font-bold font-mono-num text-[#0f5c46] dark:text-[#36c18b]">
+                <p className="text-2xl font-bold font-mono-num text-[#14382c] dark:text-[#36c18b]">
                   {formatMoney(dashboard.compensation.totalPay)}
                 </p>
                 <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae]">
@@ -570,7 +570,7 @@ export function AgentPortalView({
                 <p className="text-xs font-medium uppercase tracking-wider text-[#6c7770] dark:text-[#89988f]">
                   Jours validés ce mois
                 </p>
-                <p className="text-2xl font-bold font-mono-num text-[#101613] dark:text-[#f1f4f2] flex items-baseline gap-1.5">
+                <p className="text-2xl font-bold font-mono-num text-[#17221e] dark:text-[#f1f4f2] flex items-baseline gap-1.5">
                   <span>{journal?.daysTargetReachedCount ?? 0}</span>
                   <span className="text-sm font-normal text-[#6c7770] dark:text-[#89988f]">
                     / {journal?.activeDaysCount ?? 0} j actifs
@@ -588,7 +588,7 @@ export function AgentPortalView({
               {/* Left: Create Tailor Account on the Field + Referral Link */}
               <div className="space-y-5">
                 {/* Personal Referral Link & Manual Code */}
-                <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-4">
+                <div className="rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-4">
                   <div className="flex items-start gap-3">
                     <div className="w-10 h-10 rounded-xl bg-[#f7f1e3] dark:bg-[#262116] border border-[#e3d4b5] dark:border-[#4b3e24] flex items-center justify-center text-[#8c641c] dark:text-[#d8b268] shrink-0">
                       <Share2 className="w-5 h-5" />
@@ -599,7 +599,7 @@ export function AgentPortalView({
                       </h3>
                       <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae] mt-0.5 leading-relaxed">
                         Envoyez votre lien pour installer l’application directement, ou saisissez votre code{' '}
-                        <strong className="font-mono-num text-[#101613] dark:text-[#f1f4f2]">
+                        <strong className="font-mono-num text-[#17221e] dark:text-[#f1f4f2]">
                           {dashboard.agent.code}
                         </strong>{' '}
                         lors d’une installation manuelle.
@@ -611,10 +611,10 @@ export function AgentPortalView({
                     <button
                       type="button"
                       onClick={() => void handleCopyReferral()}
-                      className="min-h-[40px] px-4 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                      className="min-h-[40px] px-4 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] text-xs font-semibold flex items-center gap-1.5 transition-colors"
                     >
                       {copiedRef ? (
-                        <Check className="w-4 h-4 text-[#0f5c46] dark:text-[#36c18b]" />
+                        <Check className="w-4 h-4 text-[#14382c] dark:text-[#36c18b]" />
                       ) : (
                         <Copy className="w-4 h-4" />
                       )}
@@ -626,7 +626,7 @@ export function AgentPortalView({
                       className="min-h-[40px] px-4 py-2 rounded-xl border border-[#e3d4b5] dark:border-[#4b3e24] bg-[#f7f1e3] dark:bg-[#262116] hover:bg-[#f3ebda] dark:hover:bg-[#362d1b] text-xs font-semibold text-[#8c641c] dark:text-[#d8b268] flex items-center gap-1.5 transition-colors font-mono-num"
                     >
                       {copiedCode ? (
-                        <Check className="w-4 h-4 text-[#0f5c46] dark:text-[#36c18b]" />
+                        <Check className="w-4 h-4 text-[#14382c] dark:text-[#36c18b]" />
                       ) : (
                         <Copy className="w-4 h-4" />
                       )}
@@ -636,7 +636,7 @@ export function AgentPortalView({
                       href={referralWaHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                      className="min-h-[40px] px-4 py-2 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
                     >
                       <MessageCircle className="w-4 h-4" />
                       <span>Partager sur WhatsApp</span>
@@ -645,7 +645,7 @@ export function AgentPortalView({
                 </div>
 
                 {/* Create Tailor Account Manually */}
-                <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-4">
+                <div className="rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-4">
                   <div className="flex items-start gap-3">
                     <div className="w-10 h-10 rounded-xl bg-[#f7f1e3] dark:bg-[#262116] border border-[#e3d4b5] dark:border-[#4b3e24] flex items-center justify-center text-[#8c641c] dark:text-[#d8b268] shrink-0">
                       <UserPlus className="w-5 h-5" />
@@ -671,11 +671,11 @@ export function AgentPortalView({
 
                   {lastCreated && (
                     <div className="rounded-xl border border-[#cce3d8] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] p-4 space-y-2.5">
-                      <p className="text-xs font-bold text-[#0f5c46] dark:text-[#36c18b]">
+                      <p className="text-xs font-bold text-[#14382c] dark:text-[#36c18b]">
                         Atelier « {lastCreated.atelierName} » créé avec succès !
                       </p>
                       <p className="text-xs text-[#4e5953] dark:text-[#a9b5ae]">
-                        E-mail : <strong className="text-[#101613] dark:text-[#f1f4f2]">{lastCreated.email}</strong>
+                        E-mail : <strong className="text-[#17221e] dark:text-[#f1f4f2]">{lastCreated.email}</strong>
                         {lastCreated.pin ? ` · PIN : ${lastCreated.pin}` : ''}
                       </p>
                       {lastCreated.phone && (
@@ -694,7 +694,7 @@ export function AgentPortalView({
                           }
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex min-h-[38px] px-3.5 py-1.5 rounded-lg bg-[#0f5c46] hover:bg-[#0b4a38] text-white text-xs font-semibold items-center gap-1.5 transition-colors"
+                          className="inline-flex min-h-[38px] px-3.5 py-1.5 rounded-lg bg-[#14382c] hover:bg-[#0e2a21] text-white text-xs font-semibold items-center gap-1.5 transition-colors"
                         >
                           <MessageCircle className="w-3.5 h-3.5" />
                           <span>Envoyer les accès sur WhatsApp</span>
@@ -715,7 +715,7 @@ export function AgentPortalView({
                           value={atelierName}
                           onChange={(e) => setAtelierName(e.target.value)}
                           placeholder="Ex. Couture La Grâce"
-                          className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm"
+                          className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm"
                         />
                       </label>
 
@@ -729,7 +729,7 @@ export function AgentPortalView({
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           placeholder="tailleur@gmail.com"
-                          className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm"
+                          className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm"
                         />
                       </label>
 
@@ -743,7 +743,7 @@ export function AgentPortalView({
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
                           placeholder="+237 6XX XX XX XX"
-                          className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-mono-num"
+                          className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm font-mono-num"
                         />
                       </label>
 
@@ -758,7 +758,7 @@ export function AgentPortalView({
                           value={pin}
                           onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                           placeholder="Ex. 2026"
-                          className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-mono-num tracking-[0.2em]"
+                          className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm font-mono-num tracking-[0.2em]"
                         />
                       </label>
 
@@ -769,7 +769,7 @@ export function AgentPortalView({
                         <select
                           value={tailorLang}
                           onChange={(e) => setTailorLang(e.target.value)}
-                          className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm"
+                          className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm"
                         >
                           {LANGUAGE_OPTIONS.map((opt) => (
                             <option key={opt.code} value={opt.code}>
@@ -783,7 +783,7 @@ export function AgentPortalView({
                     <button
                       type="submit"
                       disabled={creating}
-                      className="w-full min-h-[44px] px-5 py-2.5 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-50 transition-colors"
+                      className="w-full min-h-[44px] px-5 py-2.5 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-50 transition-colors"
                     >
                       <Store className="w-4 h-4" />
                       <span>{creating ? 'Création en cours...' : 'Créer le compte tailleur'}</span>
@@ -795,8 +795,8 @@ export function AgentPortalView({
               {/* Right: Monthly Tracking Journal (Date-Grouped) + Barème */}
               <div className="space-y-5">
                 {/* Date-Grouped Monthly Tracking Carnet */}
-                <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden">
-                  <div className="px-5 py-4 border-b border-[#e8ede9] dark:border-[#1e2722] flex flex-wrap items-center justify-between gap-2">
+                <div className="rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden">
+                  <div className="px-5 py-4 border-b border-[#efeae0] dark:border-[#1e2722] flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
                       <CalendarDays className="w-4 h-4 text-[#8c641c] dark:text-[#d8b268]" />
                       <div>
@@ -811,7 +811,7 @@ export function AgentPortalView({
                     <span
                       className={`text-xs font-semibold font-mono-num ${
                         journal?.monthlyTargetReached
-                          ? 'text-[#0f5c46] dark:text-[#36c18b]'
+                          ? 'text-[#14382c] dark:text-[#36c18b]'
                           : 'text-[#8c641c] dark:text-[#d8b268]'
                       }`}
                     >
@@ -824,7 +824,7 @@ export function AgentPortalView({
                   {!journal || journal.days.length === 0 ? (
                     <div className="p-8 text-center space-y-1.5">
                       <Users className="w-7 h-7 text-[#8c641c] dark:text-[#d8b268] mx-auto opacity-75" />
-                      <p className="text-sm font-medium text-[#101613] dark:text-[#f1f4f2]">
+                      <p className="text-sm font-medium text-[#17221e] dark:text-[#f1f4f2]">
                         Aucun compte enregistré pour {dashboard.monthKey}
                       </p>
                       <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae]">
@@ -832,7 +832,7 @@ export function AgentPortalView({
                       </p>
                     </div>
                   ) : (
-                    <div className="divide-y divide-[#e8ede9] dark:divide-[#1e2722] max-h-[520px] overflow-y-auto">
+                    <div className="divide-y divide-[#efeae0] dark:divide-[#1e2722] max-h-[520px] overflow-y-auto">
                       {journal.days.map((day) => (
                         <div key={day.dateKey} className="p-4 sm:p-5 space-y-2.5">
                           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -840,13 +840,13 @@ export function AgentPortalView({
                               {day.dateLabel}
                             </span>
                             <div className="flex items-center gap-2 text-xs font-mono-num">
-                              <span className="font-bold text-[#101613] dark:text-[#f1f4f2]">
+                              <span className="font-bold text-[#17221e] dark:text-[#f1f4f2]">
                                 {day.count} / {day.dailyTarget}
                               </span>
                               <span
                                 className={`inline-flex items-center gap-1 font-semibold ${
                                   day.dailyTargetReached
-                                    ? 'text-[#0f5c46] dark:text-[#36c18b]'
+                                    ? 'text-[#14382c] dark:text-[#36c18b]'
                                     : 'text-[#8c641c] dark:text-[#d8b268]'
                                 }`}
                               >
@@ -862,14 +862,14 @@ export function AgentPortalView({
                             </div>
                           </div>
 
-                          <div className="divide-y divide-[#ebefec] dark:divide-[#1e2722] rounded-xl border border-[#e8ede9] dark:border-[#1e2722] bg-[#f4f6f4]/70 dark:bg-[#0d1310]">
+                          <div className="divide-y divide-[#f2eee6] dark:divide-[#1e2722] rounded-xl border border-[#efeae0] dark:border-[#1e2722] bg-[#faf7f2]/70 dark:bg-[#0d1310]">
                             {day.accounts.map((acc) => (
                               <div
                                 key={acc.id}
                                 className="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs"
                               >
                                 <div className="min-w-0">
-                                  <p className="font-semibold text-sm text-[#101613] dark:text-[#f1f4f2] truncate">
+                                  <p className="font-semibold text-sm text-[#17221e] dark:text-[#f1f4f2] truncate">
                                     {acc.atelierName || 'Atelier'}
                                   </p>
                                   <p className="text-[#5b665f] dark:text-[#a9b5ae] truncate">
@@ -890,39 +890,39 @@ export function AgentPortalView({
                 </div>
 
                 {/* Transparent Barème */}
-                <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 space-y-3">
+                <div className="rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 space-y-3">
                   <div className="flex items-center gap-2">
                     <Target className="w-4 h-4 text-[#8c641c] dark:text-[#d8b268]" />
                     <h3 className="text-sm font-display font-semibold">Barème mensuel &amp; primes</h3>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-                    <div className="rounded-xl border border-[#e8ede9] dark:border-[#1e2722] bg-[#f4f6f4] dark:bg-[#0d1310] p-3">
+                    <div className="rounded-xl border border-[#efeae0] dark:border-[#1e2722] bg-[#faf7f2] dark:bg-[#0d1310] p-3">
                       <p className="font-bold font-mono-num">
                         {dashboard.agent.monthlyTarget} comptes / mois
                       </p>
-                      <p className="text-[#0f5c46] dark:text-[#36c18b] font-semibold mt-0.5 font-mono-num">
+                      <p className="text-[#14382c] dark:text-[#36c18b] font-semibold mt-0.5 font-mono-num">
                         {formatMoney(dashboard.agent.baseSalary)}
                       </p>
                       <p className="text-[11px] text-[#5b665f] dark:text-[#a9b5ae] mt-0.5">
                         Salaire de base débloqué
                       </p>
                     </div>
-                    <div className="rounded-xl border border-[#e8ede9] dark:border-[#1e2722] bg-[#f4f6f4] dark:bg-[#0d1310] p-3">
+                    <div className="rounded-xl border border-[#efeae0] dark:border-[#1e2722] bg-[#faf7f2] dark:bg-[#0d1310] p-3">
                       <p className="font-bold font-mono-num">
                         Au-delà de {dashboard.agent.monthlyTarget}
                       </p>
-                      <p className="text-[#0f5c46] dark:text-[#36c18b] font-semibold mt-0.5 font-mono-num">
+                      <p className="text-[#14382c] dark:text-[#36c18b] font-semibold mt-0.5 font-mono-num">
                         +{formatMoney(dashboard.agent.bonusPerStep)} / compte
                       </p>
                       <p className="text-[11px] text-[#5b665f] dark:text-[#a9b5ae] mt-0.5">
                         Prime automatique illimitée
                       </p>
                     </div>
-                    <div className="rounded-xl border border-[#e8ede9] dark:border-[#1e2722] bg-[#f4f6f4] dark:bg-[#0d1310] p-3">
+                    <div className="rounded-xl border border-[#efeae0] dark:border-[#1e2722] bg-[#faf7f2] dark:bg-[#0d1310] p-3">
                       <p className="font-bold font-mono-num">
                         Ex. {dashboard.agent.monthlyTarget + 10} comptes
                       </p>
-                      <p className="text-[#0f5c46] dark:text-[#36c18b] font-semibold mt-0.5 font-mono-num">
+                      <p className="text-[#14382c] dark:text-[#36c18b] font-semibold mt-0.5 font-mono-num">
                         {formatMoney(
                           dashboard.agent.baseSalary + 10 * dashboard.agent.bonusPerStep,
                         )}

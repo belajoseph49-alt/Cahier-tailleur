@@ -74,15 +74,15 @@ const SCENARIO_STYLES: Record<
       'border-[#b92b27] bg-[#fdf4f3] text-[#991b1b] dark:border-[#f27c75] dark:bg-[#2e1717] dark:text-[#f7a19c]',
   },
   ready: {
-    headerClass: 'from-[#07392b] via-[#0f5c46] to-[#0b4635] border-[#d8b268]',
+    headerClass: 'from-[#07392b] via-[#14382c] to-[#0b4635] border-[#d8b268]',
     eyebrowClass: 'text-[#f0c954]',
-    badgeClass: 'bg-[#0f5c46] text-white',
+    badgeClass: 'bg-[#14382c] text-white',
     panelClass: 'bg-[#eff8f3] dark:bg-[#10241c] border-[#b7ddc8] dark:border-[#1f4f3c]',
     accentBarClass: 'bg-[#d8b268]',
-    amountClass: 'text-[#0b4a38] dark:text-[#5ad4a1]',
-    progressClass: 'bg-[#0f5c46] dark:bg-[#36c18b]',
+    amountClass: 'text-[#0e2a21] dark:text-[#5ad4a1]',
+    progressClass: 'bg-[#14382c] dark:bg-[#36c18b]',
     tabActiveClass:
-      'border-[#0f5c46] bg-[#eff8f3] text-[#0b4a38] dark:border-[#36c18b] dark:bg-[#10291f] dark:text-[#6ee0b0]',
+      'border-[#14382c] bg-[#eff8f3] text-[#0e2a21] dark:border-[#36c18b] dark:bg-[#10291f] dark:text-[#6ee0b0]',
   },
   today: {
     headerClass: 'from-[#0e325c] via-[#155db0] to-[#124684] border-[#e8c474]',
@@ -235,9 +235,9 @@ export function ReminderModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-4xl max-h-[92dvh] flex flex-col bg-white dark:bg-[#131916] text-[#101613] dark:text-[#f1f4f2] rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] shadow-2xl overflow-hidden my-auto">
+      <div className="w-full max-w-4xl max-h-[92dvh] flex flex-col bg-white dark:bg-[#131916] text-[#17221e] dark:text-[#f1f4f2] rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] shadow-2xl overflow-hidden my-auto">
         {/* Top Studio Bar */}
-        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-[#e8ede9] dark:border-[#1e2722] bg-[#f4f6f4] dark:bg-[#0d1310] shrink-0">
+        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-[#efeae0] dark:border-[#1e2722] bg-[#faf7f2] dark:bg-[#0d1310] shrink-0">
           <div className="min-w-0">
             <h2 id="reminder-modal-title" className="text-lg font-bold font-display flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-[#a87e34] dark:text-[#d8b268] shrink-0" />
@@ -252,7 +252,7 @@ export function ReminderModal({
             type="button"
             onClick={onClose}
             aria-label={t(lang, 'Fermer')}
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#4e5953] dark:text-[#a9b5ae] hover:bg-[#e8ede9] dark:hover:bg-[#1e2722] transition-colors shrink-0"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#4e5953] dark:text-[#a9b5ae] hover:bg-[#efeae0] dark:hover:bg-[#1e2722] transition-colors shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -263,7 +263,7 @@ export function ReminderModal({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
             {/* LEFT: Live Couture Reminder Card Preview */}
             <div className="lg:col-span-6">
-              <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#101613] shadow-lg overflow-hidden">
+              <div className="rounded-2xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#17221e] shadow-lg overflow-hidden">
                 {/* Gradient Couture Header */}
                 <div
                   className={`relative bg-gradient-to-br ${activeStyle.headerClass} text-white px-5 pt-5 pb-8 text-center border-b-4`}
@@ -287,7 +287,7 @@ export function ReminderModal({
                   <p className="mt-0.5 text-xs text-white/85">{cardData.headline}</p>
 
                   <span
-                    className={`inline-block absolute left-1/2 -translate-x-1/2 -bottom-3.5 px-4 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider border-2 border-white dark:border-[#101613] shadow-sm whitespace-nowrap ${activeStyle.badgeClass}`}
+                    className={`inline-block absolute left-1/2 -translate-x-1/2 -bottom-3.5 px-4 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider border-2 border-white dark:border-[#17221e] shadow-sm whitespace-nowrap ${activeStyle.badgeClass}`}
                   >
                     {cardData.badgeText}
                   </span>
@@ -299,7 +299,7 @@ export function ReminderModal({
                     <p className="text-xs font-semibold text-[#5b665f] dark:text-[#98a69e]">
                       {cardData.clientName}
                     </p>
-                    <p className="text-lg sm:text-xl font-bold font-display text-[#101613] dark:text-[#f1f4f2] leading-snug">
+                    <p className="text-lg sm:text-xl font-bold font-display text-[#17221e] dark:text-[#f1f4f2] leading-snug">
                       {cardData.garment}
                     </p>
                     {cardData.piecesSummary && (
@@ -358,7 +358,7 @@ export function ReminderModal({
                           <span className="block text-[10px] font-semibold text-[#5b665f] dark:text-[#98a69e] truncate">
                             {cardData.leadTimeHeading}
                           </span>
-                          <span className="block mt-0.5 text-xs font-bold font-mono-num ltr-num text-[#0f5c46] dark:text-[#4dd09a]">
+                          <span className="block mt-0.5 text-xs font-bold font-mono-num ltr-num text-[#14382c] dark:text-[#4dd09a]">
                             {cardData.leadTimeLabel}
                           </span>
                         </div>
@@ -367,12 +367,12 @@ export function ReminderModal({
                   )}
 
                   {/* Payment Progress & Balance Box */}
-                  <div className="rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f7f8f6] dark:bg-[#161e1a] p-3.5 space-y-2.5">
+                  <div className="rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#f7f8f6] dark:bg-[#161e1a] p-3.5 space-y-2.5">
                     <div className="flex items-center justify-between gap-2 text-[11px]">
                       <span className="font-semibold text-[#4e5953] dark:text-[#b4c0b9]">
                         {cardData.paidLabel} ({cardData.paidPercent}%)
                       </span>
-                      <span className="font-mono-num ltr-num font-semibold text-[#101613] dark:text-[#f1f4f2]">
+                      <span className="font-mono-num ltr-num font-semibold text-[#17221e] dark:text-[#f1f4f2]">
                         {cardData.paidValue} / {cardData.priceValue}
                       </span>
                     </div>
@@ -413,7 +413,7 @@ export function ReminderModal({
                         className={`min-h-[48px] px-3 py-2.5 rounded-xl border text-start flex items-center gap-2 text-xs sm:text-sm font-semibold transition-all ${
                           active
                             ? `${SCENARIO_STYLES[id].tabActiveClass} shadow-xs`
-                            : 'border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#19211d] text-[#3a453f] dark:text-[#c7d2cb] hover:bg-[#f4f6f4] dark:hover:bg-[#1f2924]'
+                            : 'border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#19211d] text-[#3a453f] dark:text-[#c7d2cb] hover:bg-[#faf7f2] dark:hover:bg-[#1f2924]'
                         }`}
                       >
                         <Icon className="w-4 h-4 shrink-0" />
@@ -429,7 +429,7 @@ export function ReminderModal({
                 <p className="text-xs font-bold uppercase tracking-wider text-[#5b665f] dark:text-[#98a69e]">
                   {t(lang, 'Ton du message')}
                 </p>
-                <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#eef1ee] dark:bg-[#0d1310] border border-[#dfe5e0] dark:border-[#232d28]">
+                <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#eef1ee] dark:bg-[#0d1310] border border-[#e9e3d7] dark:border-[#232d28]">
                   {tones.map((item) => {
                     const active = tone === item.id;
                     return (
@@ -439,8 +439,8 @@ export function ReminderModal({
                         onClick={() => handleSelectTone(item.id)}
                         className={`min-h-[38px] px-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap truncate ${
                           active
-                            ? 'bg-white dark:bg-[#1b241f] text-[#0f5c46] dark:text-[#d8b268] shadow-xs'
-                            : 'text-[#5b665f] dark:text-[#98a69e] hover:text-[#101613] dark:hover:text-[#f1f4f2]'
+                            ? 'bg-white dark:bg-[#1b241f] text-[#14382c] dark:text-[#d8b268] shadow-xs'
+                            : 'text-[#5b665f] dark:text-[#98a69e] hover:text-[#17221e] dark:hover:text-[#f1f4f2]'
                         }`}
                       >
                         {item.label}
@@ -478,7 +478,7 @@ export function ReminderModal({
                     setIsEdited(true);
                     setCustomMessage(e.target.value);
                   }}
-                  className="w-full rounded-2xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f8faf8] dark:bg-[#0d1310] px-3.5 py-3 text-xs sm:text-sm leading-relaxed text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#d8b268] resize-y"
+                  className="w-full rounded-2xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#f8faf8] dark:bg-[#0d1310] px-3.5 py-3 text-xs sm:text-sm leading-relaxed text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#14382c] dark:focus:ring-[#d8b268] resize-y"
                 />
               </div>
             </div>
@@ -486,9 +486,9 @@ export function ReminderModal({
         </div>
 
         {/* Bottom Action Bar */}
-        <div className="px-4 sm:px-6 py-4 bg-[#f4f6f4] dark:bg-[#0d1310] border-t border-[#e8ede9] dark:border-[#1e2722] space-y-2.5 shrink-0">
+        <div className="px-4 sm:px-6 py-4 bg-[#faf7f2] dark:bg-[#0d1310] border-t border-[#efeae0] dark:border-[#1e2722] space-y-2.5 shrink-0">
           {notice && (
-            <div className="rounded-xl border border-[#b7ddc8] dark:border-[#1f4f3c] bg-[#eff8f3] dark:bg-[#10241c] px-3.5 py-2.5 text-xs text-[#0b4a38] dark:text-[#7ee0b4] flex flex-wrap items-center justify-between gap-2">
+            <div className="rounded-xl border border-[#b7ddc8] dark:border-[#1f4f3c] bg-[#eff8f3] dark:bg-[#10241c] px-3.5 py-2.5 text-xs text-[#0e2a21] dark:text-[#7ee0b4] flex flex-wrap items-center justify-between gap-2">
               <span className="font-medium">{notice.text}</span>
               {notice.waUrl && (
                 <a
@@ -509,7 +509,7 @@ export function ReminderModal({
               type="button"
               disabled={sharing || downloading}
               onClick={() => void handleShareCard(false)}
-              className="w-full sm:w-auto sm:flex-1 min-h-[44px] px-4 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center justify-center gap-2 transition-colors whitespace-nowrap disabled:opacity-60 shadow-xs"
+              className="w-full sm:w-auto sm:flex-1 min-h-[44px] px-4 py-2 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center justify-center gap-2 transition-colors whitespace-nowrap disabled:opacity-60 shadow-xs"
             >
               {sharing ? (
                 <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
@@ -526,7 +526,7 @@ export function ReminderModal({
                 href={waSendUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full sm:w-auto sm:flex-1 min-h-[44px] px-4 py-2 rounded-xl border border-[#b9decb] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] text-[#0f5c46] dark:text-[#36c18b] hover:bg-[#dceee5] dark:hover:bg-[#163126] text-sm font-semibold flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
+                className="w-full sm:w-auto sm:flex-1 min-h-[44px] px-4 py-2 rounded-xl border border-[#b9decb] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] text-[#14382c] dark:text-[#36c18b] hover:bg-[#dceee5] dark:hover:bg-[#163126] text-sm font-semibold flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
               >
                 <MessageCircle className="w-4 h-4 shrink-0" />
                 <span>{t(lang, 'Envoyer sur WhatsApp')}</span>
@@ -539,7 +539,7 @@ export function ReminderModal({
                 disabled={sharing || downloading}
                 onClick={() => void handleShareCard(true)}
                 aria-label="PNG"
-                className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm font-semibold text-[#101613] dark:text-[#f1f4f2] flex items-center justify-center gap-1.5 hover:bg-[#ebefec] dark:hover:bg-[#1e2722] transition-colors whitespace-nowrap disabled:opacity-60"
+                className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm font-semibold text-[#17221e] dark:text-[#f1f4f2] flex items-center justify-center gap-1.5 hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] transition-colors whitespace-nowrap disabled:opacity-60"
               >
                 {downloading ? (
                   <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
@@ -552,10 +552,10 @@ export function ReminderModal({
               <button
                 type="button"
                 onClick={handleCopy}
-                className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm font-medium text-[#4e5953] dark:text-[#a9b5ae] flex items-center justify-center gap-1.5 hover:bg-[#ebefec] dark:hover:bg-[#1e2722] transition-colors whitespace-nowrap"
+                className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm font-medium text-[#4e5953] dark:text-[#a9b5ae] flex items-center justify-center gap-1.5 hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] transition-colors whitespace-nowrap"
               >
                 {copied ? (
-                  <Check className="w-4 h-4 text-[#0f5c46] dark:text-[#36c18b]" />
+                  <Check className="w-4 h-4 text-[#14382c] dark:text-[#36c18b]" />
                 ) : (
                   <Copy className="w-4 h-4" />
                 )}

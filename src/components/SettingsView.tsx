@@ -386,14 +386,14 @@ export function SettingsView({
                 lng: lngDraft.trim(),
               });
             }}
-            className="rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-5 shadow-xs"
+            className="rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-5 shadow-xs"
           >
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#ebf4f0] dark:bg-[#10241c] border border-[#cce3d8] dark:border-[#1f4f3c] flex items-center justify-center text-[#0f5c46] dark:text-[#36c18b] shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[#ebf4f0] dark:bg-[#10241c] border border-[#cce3d8] dark:border-[#1f4f3c] flex items-center justify-center text-[#14382c] dark:text-[#36c18b] shrink-0">
                 <Building2 className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-base font-display font-semibold text-[#101613] dark:text-[#f1f4f2]">
+                <h3 className="text-base font-display font-semibold text-[#17221e] dark:text-[#f1f4f2]">
                   {t(lang, 'Coordonnées de l’atelier')}
                 </h3>
                 <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae] mt-0.5">
@@ -408,16 +408,16 @@ export function SettingsView({
                 <img
                   src={logoDraft}
                   alt={t(lang, 'Logo de l’atelier')}
-                  className="w-16 h-16 rounded-2xl object-contain border border-[#dfe5e0] dark:border-[#2a3630] bg-white p-1 shrink-0"
+                  className="w-16 h-16 rounded-2xl object-contain border border-[#e9e3d7] dark:border-[#2a3630] bg-white p-1 shrink-0"
                 />
               ) : (
-                <div className="w-16 h-16 rounded-2xl border border-dashed border-[#c9d2cb] dark:border-[#324039] bg-[#f4f6f4] dark:bg-[#0d1310] flex items-center justify-center text-[#6c7770] dark:text-[#89988f] shrink-0">
+                <div className="w-16 h-16 rounded-2xl border border-dashed border-[#d9d2c3] dark:border-[#324039] bg-[#faf7f2] dark:bg-[#0d1310] flex items-center justify-center text-[#6c7770] dark:text-[#89988f] shrink-0">
                   <ImagePlus className="w-6 h-6" />
                 </div>
               )}
 
               <div className="flex flex-wrap items-center gap-2">
-                <label className="min-h-[42px] px-4 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-medium text-[#101613] dark:text-[#f1f4f2] hover:bg-[#e7ece8] dark:hover:bg-[#1e2722] flex items-center gap-2 cursor-pointer whitespace-nowrap transition-colors">
+                <label className="min-h-[42px] px-4 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm font-medium text-[#17221e] dark:text-[#f1f4f2] hover:bg-[#e7ece8] dark:hover:bg-[#1e2722] flex items-center gap-2 cursor-pointer whitespace-nowrap transition-colors">
                   <ImagePlus className="w-4 h-4 text-[#a87e34] dark:text-[#d8b268]" />
                   <span>{t(lang, 'Logo de l’atelier')}</span>
                   <input
@@ -431,7 +431,7 @@ export function SettingsView({
                   <button
                     type="button"
                     onClick={() => setLogoDraft('')}
-                    className="min-h-[42px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] text-xs font-medium text-[#b92b27] dark:text-[#f27c75] hover:bg-[#fdf2f2] dark:hover:bg-[#2d1616] flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                    className="min-h-[42px] px-3 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] text-xs font-medium text-[#b92b27] dark:text-[#f27c75] hover:bg-[#fdf2f2] dark:hover:bg-[#2d1616] flex items-center gap-1.5 whitespace-nowrap transition-colors"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>{t(lang, 'Retirer le logo')}</span>
@@ -445,7 +445,7 @@ export function SettingsView({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <label className="block space-y-1.5 sm:col-span-2">
-                <span className="text-sm font-semibold text-[#101613] dark:text-[#f1f4f2]">
+                <span className="text-sm font-semibold text-[#17221e] dark:text-[#f1f4f2]">
                   {t(lang, 'Nom de mon atelier')}
                 </span>
                 <input
@@ -453,12 +453,12 @@ export function SettingsView({
                   value={nameDraft}
                   onChange={(e) => setNameDraft(e.target.value)}
                   placeholder={t(lang, 'Ex. Couture La Grâce')}
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#14382c] dark:focus:ring-[#36c18b]"
                 />
               </label>
 
               <label className="block space-y-1.5">
-                <span className="text-sm font-semibold text-[#101613] dark:text-[#f1f4f2]">
+                <span className="text-sm font-semibold text-[#17221e] dark:text-[#f1f4f2]">
                   {ts(lang, 'atelierWhatsappLabel')}{' '}
                   <span className="text-[#b92b27] dark:text-[#f27c75]">*</span>
                 </span>
@@ -472,7 +472,7 @@ export function SettingsView({
                     setPhoneError(null);
                   }}
                   placeholder="+237 6XX XX XX XX"
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-[#101613] dark:text-[#f1f4f2] font-mono-num focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-[#17221e] dark:text-[#f1f4f2] font-mono-num focus:outline-none focus:ring-2 focus:ring-[#14382c] dark:focus:ring-[#36c18b]"
                 />
                 {phoneError && (
                   <p className="text-xs text-[#b92b27] dark:text-[#f27c75]">{phoneError}</p>
@@ -480,7 +480,7 @@ export function SettingsView({
               </label>
 
               <label className="block space-y-1.5">
-                <span className="text-sm font-semibold text-[#101613] dark:text-[#f1f4f2]">
+                <span className="text-sm font-semibold text-[#17221e] dark:text-[#f1f4f2]">
                   {t(lang, 'Adresse Gmail / Email')}
                 </span>
                 <input
@@ -488,13 +488,13 @@ export function SettingsView({
                   value={emailDraft}
                   onChange={(e) => setEmailDraft(e.target.value)}
                   placeholder="monatelier@gmail.com"
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#14382c] dark:focus:ring-[#36c18b]"
                 />
               </label>
 
-              <div className="sm:col-span-2 pt-3 border-t border-[#e8ede9] dark:border-[#1e2722] space-y-3">
+              <div className="sm:col-span-2 pt-3 border-t border-[#efeae0] dark:border-[#1e2722] space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-[#101613] dark:text-[#f1f4f2]">
+                  <span className="text-sm font-semibold text-[#17221e] dark:text-[#f1f4f2]">
                     {ts(lang, 'atelierLocationTitle')}
                   </span>
                   <button
@@ -518,7 +518,7 @@ export function SettingsView({
                       value={countryDraft}
                       onChange={(e) => setCountryDraft(e.target.value)}
                       placeholder={ts(lang, 'countryPh')}
-                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
+                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#14382c] dark:focus:ring-[#36c18b]"
                     />
                   </label>
                   <label className="block space-y-1">
@@ -530,7 +530,7 @@ export function SettingsView({
                       value={cityDraft}
                       onChange={(e) => setCityDraft(e.target.value)}
                       placeholder={ts(lang, 'cityPh')}
-                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
+                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#14382c] dark:focus:ring-[#36c18b]"
                     />
                   </label>
                   <label className="block space-y-1">
@@ -542,7 +542,7 @@ export function SettingsView({
                       value={neighborhoodDraft}
                       onChange={(e) => setNeighborhoodDraft(e.target.value)}
                       placeholder={ts(lang, 'neighborhoodPh')}
-                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
+                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#14382c] dark:focus:ring-[#36c18b]"
                     />
                   </label>
                   <label className="block space-y-1">
@@ -554,7 +554,7 @@ export function SettingsView({
                       value={streetDraft}
                       onChange={(e) => setStreetDraft(e.target.value)}
                       placeholder={ts(lang, 'streetPh')}
-                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
+                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#14382c] dark:focus:ring-[#36c18b]"
                     />
                   </label>
                 </div>
@@ -564,7 +564,7 @@ export function SettingsView({
             <div className="pt-1 flex justify-end">
               <button
                 type="submit"
-                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold transition-colors whitespace-nowrap shadow-xs"
+                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold transition-colors whitespace-nowrap shadow-xs"
               >
                 {t(lang, 'Enregistrer')}
               </button>
@@ -585,13 +585,13 @@ export function SettingsView({
         {/* Right column: Account, Appearance, Mobile App, Security & Admin */}
         <div className="space-y-5">
           {/* Account & Connection */}
-          <div className="rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-4 shadow-xs">
+          <div className="rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-4 shadow-xs">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#ebf4f0] dark:bg-[#10241c] border border-[#cce3d8] dark:border-[#1f4f3c] flex items-center justify-center text-[#0f5c46] dark:text-[#36c18b] shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[#ebf4f0] dark:bg-[#10241c] border border-[#cce3d8] dark:border-[#1f4f3c] flex items-center justify-center text-[#14382c] dark:text-[#36c18b] shrink-0">
                 <UserCheck className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <h3 className="text-base font-display font-semibold text-[#101613] dark:text-[#f1f4f2]">
+                <h3 className="text-base font-display font-semibold text-[#17221e] dark:text-[#f1f4f2]">
                   {ts(lang, 'accountConnTitle')}
                 </h3>
                 <p
@@ -613,7 +613,7 @@ export function SettingsView({
                     type="button"
                     disabled={syncing || !isOnline}
                     onClick={() => void onSyncNow()}
-                    className="min-h-[42px] px-4 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center gap-2 transition-colors disabled:opacity-60 whitespace-nowrap"
+                    className="min-h-[42px] px-4 py-2 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center gap-2 transition-colors disabled:opacity-60 whitespace-nowrap"
                   >
                     <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
                     <span>
@@ -624,7 +624,7 @@ export function SettingsView({
                   <button
                     type="button"
                     onClick={() => void onSignOut()}
-                    className="min-h-[42px] px-4 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] text-sm font-medium text-[#101613] dark:text-[#f1f4f2] hover:bg-[#eff3f0] dark:hover:bg-[#1e2722] flex items-center gap-2 transition-colors whitespace-nowrap"
+                    className="min-h-[42px] px-4 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] text-sm font-medium text-[#17221e] dark:text-[#f1f4f2] hover:bg-[#eff3f0] dark:hover:bg-[#1e2722] flex items-center gap-2 transition-colors whitespace-nowrap"
                   >
                     <LogOut className="w-4 h-4" />
                     <span>{t(lang, 'Déconnexion')}</span>
@@ -636,7 +636,7 @@ export function SettingsView({
                     <button
                       type="button"
                       onClick={() => void onSignIn()}
-                      className="min-h-[42px] px-5 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shadow-xs"
+                      className="min-h-[42px] px-5 py-2 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shadow-xs"
                     >
                       <LogIn className="w-4 h-4" />
                       <span>{t(lang, 'Connexion Google')}</span>
@@ -647,7 +647,7 @@ export function SettingsView({
                     onClick={onOpenAuthModal}
                     className={
                       isNativeCapacitorApp()
-                        ? 'min-h-[42px] px-5 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shadow-xs'
+                        ? 'min-h-[42px] px-5 py-2 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shadow-xs'
                         : 'min-h-[42px] px-4 py-2 rounded-xl border border-[#e3d4b5] dark:border-[#4b3e24] bg-[#fbf6ea] dark:bg-[#241f14] text-sm font-semibold text-[#8c641c] dark:text-[#d8b268] hover:bg-[#f4e9cf] dark:hover:bg-[#312919] flex items-center gap-2 transition-colors whitespace-nowrap'
                     }
                   >
@@ -660,13 +660,13 @@ export function SettingsView({
           </div>
 
           {/* Appearance & Language */}
-          <div className="rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-4 shadow-xs">
+          <div className="rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-4 shadow-xs">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-[#f7f1e3] dark:bg-[#262116] border border-[#e3d4b5] dark:border-[#4b3e24] flex items-center justify-center text-[#a87e34] dark:text-[#d8b268] shrink-0">
                 <Globe className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <h3 className="text-base font-display font-semibold text-[#101613] dark:text-[#f1f4f2]">
+                <h3 className="text-base font-display font-semibold text-[#17221e] dark:text-[#f1f4f2]">
                   {ts(lang, 'appearanceLangTitle')}
                 </h3>
                 <p className="text-xs sm:text-sm text-[#5b665f] dark:text-[#a9b5ae] mt-0.5">
@@ -684,7 +684,7 @@ export function SettingsView({
                   value={lang}
                   aria-label={t(lang, 'Langue')}
                   onChange={(e) => void onChangeLang(e.target.value as Lang)}
-                  className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-medium text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
+                  className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm font-medium text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#14382c] dark:focus:ring-[#36c18b]"
                 >
                   {LANGUAGE_OPTIONS.map((opt) => (
                     <option key={opt.code} value={opt.code}>
@@ -698,7 +698,7 @@ export function SettingsView({
                 <span className="block text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae]">
                   {t(lang, 'Thème')}
                 </span>
-                <div className="grid grid-cols-2 gap-1 p-1 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310]">
+                <div className="grid grid-cols-2 gap-1 p-1 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310]">
                   <button
                     type="button"
                     onClick={() => {
@@ -707,7 +707,7 @@ export function SettingsView({
                     aria-pressed={!darkMode}
                     className={`min-h-[34px] px-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
                       !darkMode
-                        ? 'bg-white text-[#101613] shadow-xs border border-[#dfe5e0]'
+                        ? 'bg-white text-[#17221e] shadow-xs border border-[#e9e3d7]'
                         : 'text-[#89988f] hover:text-[#f1f4f2]'
                     }`}
                   >
@@ -723,7 +723,7 @@ export function SettingsView({
                     className={`min-h-[34px] px-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
                       darkMode
                         ? 'bg-[#1a241f] text-[#d8b268] shadow-xs border border-[#2d3b34]'
-                        : 'text-[#5b665f] hover:text-[#101613]'
+                        : 'text-[#5b665f] hover:text-[#17221e]'
                     }`}
                   >
                     <Moon className="w-3.5 h-3.5 shrink-0" />
@@ -744,7 +744,7 @@ export function SettingsView({
                     setActiveCurrency(next);
                     onFeedback(`${ta(lang, 'currencyLabel')} : ${next}`);
                   }}
-                  className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-medium text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
+                  className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm font-medium text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#14382c] dark:focus:ring-[#36c18b]"
                 >
                   {CURRENCY_OPTIONS.map((opt) => (
                     <option key={opt.code} value={opt.code}>
@@ -758,13 +758,13 @@ export function SettingsView({
 
           {/* Full JSON Backup Export & Import */}
           {(onExportBackup || onImportBackup) && (
-            <div className="rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-4 shadow-xs">
+            <div className="rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-4 shadow-xs">
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#ebf4f0] dark:bg-[#10241c] border border-[#cce3d8] dark:border-[#1f4f3c] flex items-center justify-center text-[#0f5c46] dark:text-[#36c18b] shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#ebf4f0] dark:bg-[#10241c] border border-[#cce3d8] dark:border-[#1f4f3c] flex items-center justify-center text-[#14382c] dark:text-[#36c18b] shrink-0">
                   <Download className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-base font-display font-semibold text-[#101613] dark:text-[#f1f4f2]">
+                  <h3 className="text-base font-display font-semibold text-[#17221e] dark:text-[#f1f4f2]">
                     {ta(lang, 'backupTitle')}
                   </h3>
                   <p className="text-xs sm:text-sm text-[#5b665f] dark:text-[#a9b5ae] mt-0.5">
@@ -778,15 +778,15 @@ export function SettingsView({
                     type="button"
                     data-sound="pop"
                     onClick={onExportBackup}
-                    className="group fx-btn min-h-[42px] px-4 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
+                    className="group fx-btn min-h-[42px] px-4 py-2 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
                   >
                     <Download className="w-4 h-4 shrink-0" />
                     <span>{ta(lang, 'exportJsonBtn')}</span>
                   </button>
                 )}
                 {onImportBackup && (
-                  <label className="group fx-btn min-h-[42px] px-4 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] hover:bg-[#e7ece8] dark:hover:bg-[#1e2722] text-[#101613] dark:text-[#f1f4f2] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer">
-                    <Upload className="w-4 h-4 shrink-0 text-[#0f5c46] dark:text-[#d8b268]" />
+                  <label className="group fx-btn min-h-[42px] px-4 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] hover:bg-[#e7ece8] dark:hover:bg-[#1e2722] text-[#17221e] dark:text-[#f1f4f2] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer">
+                    <Upload className="w-4 h-4 shrink-0 text-[#14382c] dark:text-[#d8b268]" />
                     <span>{ta(lang, 'importJsonBtn')}</span>
                     <input
                       type="file"
@@ -805,14 +805,14 @@ export function SettingsView({
           )}
 
           {/* Install on Phone */}
-          <div className="rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-4 shadow-xs">
+          <div className="rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-4 shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#ebf4f0] dark:bg-[#10241c] border border-[#cce3d8] dark:border-[#1f4f3c] flex items-center justify-center text-[#0f5c46] dark:text-[#36c18b] shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#ebf4f0] dark:bg-[#10241c] border border-[#cce3d8] dark:border-[#1f4f3c] flex items-center justify-center text-[#14382c] dark:text-[#36c18b] shrink-0">
                   <Smartphone className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-display font-semibold text-[#101613] dark:text-[#f1f4f2]">
+                  <h3 className="text-base font-display font-semibold text-[#17221e] dark:text-[#f1f4f2]">
                     {t(lang, 'Installer sur le téléphone')}
                   </h3>
                   <p className="text-xs sm:text-sm text-[#5b665f] dark:text-[#a9b5ae] mt-0.5">
@@ -830,7 +830,7 @@ export function SettingsView({
                 onSubmit={(e) => void handleQuickSaveGithubApk(e)}
                 className="rounded-2xl border border-[#e3d4b5] dark:border-[#4b3e24] bg-[#fbf6ea] dark:bg-[#241f14] p-3.5 space-y-2.5"
               >
-                <p className="text-xs font-semibold text-[#101613] dark:text-[#f1f4f2]">
+                <p className="text-xs font-semibold text-[#17221e] dark:text-[#f1f4f2]">
                   Coller le lien de votre APK Android (GitHub)
                 </p>
                 <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae]">
@@ -843,12 +843,12 @@ export function SettingsView({
                     value={quickGithubRepo}
                     onChange={(e) => setQuickGithubRepo(e.target.value)}
                     placeholder="moncompte/cahier-du-tailleur ou https://.../cahier-du-tailleur.apk"
-                    className="flex-1 min-h-[40px] px-3 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs sm:text-sm font-mono-num text-[#101613] dark:text-[#f1f4f2]"
+                    className="flex-1 min-h-[40px] px-3 py-1.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs sm:text-sm font-mono-num text-[#17221e] dark:text-[#f1f4f2]"
                   />
                   <button
                     type="submit"
                     disabled={savingQuickApk || !quickGithubRepo.trim()}
-                    className="min-h-[40px] px-4 py-1.5 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs font-semibold disabled:opacity-50 whitespace-nowrap transition-colors"
+                    className="min-h-[40px] px-4 py-1.5 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs font-semibold disabled:opacity-50 whitespace-nowrap transition-colors"
                   >
                     {savingQuickApk ? 'Activation...' : 'Activer l’APK'}
                   </button>
@@ -856,14 +856,14 @@ export function SettingsView({
               </form>
             )}
 
-            <div className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-[#e8ede9] dark:border-[#1e2722]">
+            <div className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-[#efeae0] dark:border-[#1e2722]">
               <button
                 type="button"
                 onClick={() => void handleCopyInstallUrl()}
-                className="min-h-[40px] px-4 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-xs sm:text-sm font-semibold text-[#101613] dark:text-[#f1f4f2] hover:bg-[#e7ece8] dark:hover:bg-[#1e2722] flex items-center gap-2 whitespace-nowrap transition-colors"
+                className="min-h-[40px] px-4 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-xs sm:text-sm font-semibold text-[#17221e] dark:text-[#f1f4f2] hover:bg-[#e7ece8] dark:hover:bg-[#1e2722] flex items-center gap-2 whitespace-nowrap transition-colors"
               >
                 {copiedInstallLink ? (
-                  <Check className="w-4 h-4 text-[#0f5c46] dark:text-[#36c18b]" />
+                  <Check className="w-4 h-4 text-[#14382c] dark:text-[#36c18b]" />
                 ) : (
                   <Copy className="w-4 h-4" />
                 )}
@@ -877,7 +877,7 @@ export function SettingsView({
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] text-white text-xs sm:text-sm font-semibold flex items-center gap-2 whitespace-nowrap transition-colors"
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] text-white text-xs sm:text-sm font-semibold flex items-center gap-2 whitespace-nowrap transition-colors"
               >
                 <Share2 className="w-4 h-4" />
                 <span>{ts(lang, 'shareOnWhatsapp')}</span>
@@ -887,7 +887,7 @@ export function SettingsView({
 
           {/* 4-Digit Manual PIN Security */}
           {account && (
-            <div className="rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 shadow-xs">
+            <div className="rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 shadow-xs">
               <PinSettingsSection
                 lang={lang}
                 hasPin={hasPin}
@@ -904,14 +904,14 @@ export function SettingsView({
           {account && account.role !== 'employee' && (
             <form
               onSubmit={(e) => void handleApplyReferral(e)}
-              className="rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-3.5 shadow-xs"
+              className="rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-3.5 shadow-xs"
             >
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-xl bg-[#f7f1e3] dark:bg-[#262116] border border-[#e3d4b5] dark:border-[#4b3e24] flex items-center justify-center text-[#a87e34] dark:text-[#d8b268] shrink-0">
                   <Tag className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-display font-semibold text-[#101613] dark:text-[#f1f4f2]">
+                  <h3 className="text-base font-display font-semibold text-[#17221e] dark:text-[#f1f4f2]">
                     {ts(lang, 'referralTitle')}
                   </h3>
                   <p className="text-xs sm:text-sm text-[#5b665f] dark:text-[#a9b5ae] mt-0.5">
@@ -920,7 +920,7 @@ export function SettingsView({
                 </div>
               </div>
               {referralLinkedMsg ? (
-                <p className="rounded-xl border border-[#b9decb] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] px-3.5 py-2.5 text-xs font-semibold text-[#0f5c46] dark:text-[#36c18b]">
+                <p className="rounded-xl border border-[#b9decb] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] px-3.5 py-2.5 text-xs font-semibold text-[#14382c] dark:text-[#36c18b]">
                   {referralLinkedMsg}
                 </p>
               ) : (
@@ -930,12 +930,12 @@ export function SettingsView({
                     value={referralDraft}
                     onChange={(e) => setReferralDraft(e.target.value.toUpperCase())}
                     placeholder="AG-MARC01"
-                    className="flex-1 min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-mono-num uppercase text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
+                    className="flex-1 min-h-[42px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm font-mono-num uppercase text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#14382c] dark:focus:ring-[#36c18b]"
                   />
                   <button
                     type="submit"
                     disabled={applyingReferral || !referralDraft.trim()}
-                    className="min-h-[42px] px-4 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold disabled:opacity-50 transition-colors whitespace-nowrap"
+                    className="min-h-[42px] px-4 py-2 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold disabled:opacity-50 transition-colors whitespace-nowrap"
                   >
                     {applyingReferral ? ts(lang, 'validating') : ts(lang, 'validateCodeBtn')}
                   </button>
@@ -988,12 +988,12 @@ export function SettingsView({
       </div>
 
       {/* Discreet legal footer */}
-      <div className="pt-3 border-t border-[#dfe5e0] dark:border-[#232d28] flex flex-wrap items-center justify-between gap-2 text-xs text-[#6c7770] dark:text-[#89988f]">
+      <div className="pt-3 border-t border-[#e9e3d7] dark:border-[#232d28] flex flex-wrap items-center justify-between gap-2 text-xs text-[#6c7770] dark:text-[#89988f]">
         <span>{t(lang, 'Cahier du tailleur')}</span>
         <button
           type="button"
           onClick={onOpenPrivacy}
-          className="hover:text-[#0f5c46] dark:hover:text-[#d8b268] hover:underline font-medium"
+          className="hover:text-[#14382c] dark:hover:text-[#d8b268] hover:underline font-medium"
         >
           {ts(lang, 'privacyTermsLink')}
         </button>

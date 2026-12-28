@@ -127,6 +127,11 @@ export function OrderFormModal({
   );
   const [modelBankNote, setModelBankNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Nouvelle commande en 4 étapes ; la modification montre tout d’un coup.
+  const [step, setStep] = useState(1);
+  useEffect(() => {
+    if (open) setStep(1);
+  }, [open]);
   const [hint, setHint] = useState<string | null>(null);
 
   const clientNames = Array.from(
@@ -272,8 +277,33 @@ export function OrderFormModal({
     }
   };
 
+  const stepped = !editingOrder;
+  const stepClass = (n: number) => (!stepped || step === n ? 'space-y-4' : 'hidden');
+  const goNext = () => {
+    if (step === 1 && !nom.trim()) {
+      setError(t(lang, 'Écrivez le nom du client.'));
+      return;
+    }
+    if (step === 2 && !habit.trim()) {
+      setError(t(lang, 'Choisissez le vêtement.'));
+      return;
+    }
+    setError(null);
+    setStep((n) => Math.min(4, n + 1));
+  };
+  const stepTitles = [
+    t(lang, 'Qui est le client ?'),
+    t(lang, 'Quel vêtement ?'),
+    t(lang, 'Les mesures'),
+    t(lang, 'Prix et livraison'),
+  ];
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (stepped && step < 4) {
+      goNext();
+      return;
+    }
     setError(null);
     const cleanedQty = Math.max(1, Math.min(10000, Math.round(Number(quantity) || 1)));
     const isMulti = pieces.length > 1;
@@ -423,7 +453,7 @@ export function OrderFormModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-2xl max-h-[94dvh] flex flex-col bg-white dark:bg-[#121916] text-[#101613] dark:text-[#f1f4f2] rounded-t-3xl sm:rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] shadow-2xl overflow-hidden">
+      <div className="w-full max-w-2xl max-h-[94dvh] flex flex-col bg-white dark:bg-[#121916] text-[#17221e] dark:text-[#f1f4f2] rounded-t-3xl sm:rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] shadow-2xl overflow-hidden">
         {/* Deep Forest-Emerald Header Bar (inspired by Screen 2) */}
         <div className="flex items-center justify-between gap-3 px-4 sm:px-6 h-16 bg-gradient-to-r from-[#093826] via-[#0d4a33] to-[#093826] text-white shrink-0">
           <button
@@ -442,6 +472,9 @@ export function OrderFormModal({
             {editingOrder ? t(lang, 'Modifier la commande') : t(lang, 'Nouvelle commande')}
           </h2>
 
+          {stepped && step < 4 ? (
+            <span className="w-[42px]" />
+          ) : (
           <button
             type="submit"
             form="order-form"
@@ -451,6 +484,7 @@ export function OrderFormModal({
           >
             <Save className="w-5 h-5" />
           </button>
+          )}
         </div>
 
         <form
@@ -474,8 +508,20 @@ export function OrderFormModal({
             </div>
           )}
 
+          {stepped && (
+            <div>
+              <div className="flex gap-1.5" aria-hidden="true">
+                {stepTitles.map((title, i) => (
+                  <span key={title} className={`flex-1 h-1.5 rounded-full ${i < step ? 'bg-[#14382c] dark:bg-[#d8b268]' : 'bg-[#e9e3d7] dark:bg-[#2a3630]'}`} />
+                ))}
+              </div>
+              <h3 className="font-display text-xl font-semibold mt-3">{step}. {stepTitles[step - 1]}</h3>
+            </div>
+          )}
+
           {/* Icon-Led Form Rows (inspired by Screen 2) */}
           <div className="space-y-4">
+            <div className={stepClass(1)}>
             {/* Client */}
             <div className="flex items-start gap-3.5">
               <span
@@ -496,7 +542,7 @@ export function OrderFormModal({
                   value={nom}
                   onChange={(e) => handleClientLookup(e.target.value)}
                   required
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#d6ddd8] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm font-medium text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#f0c954]"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#e2dbcd] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm font-medium text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#14382c] dark:focus:ring-[#f0c954]"
                 />
                 <datalist id="tailor-clients-list">
                   {clientNames.map((name) => (
@@ -524,11 +570,13 @@ export function OrderFormModal({
                   placeholder="+237 6XX XX XX XX"
                   value={tel}
                   onChange={(e) => setTel(e.target.value)}
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#d6ddd8] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm font-mono-num text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#f0c954]"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#e2dbcd] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm font-mono-num text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#14382c] dark:focus:ring-[#f0c954]"
                 />
               </label>
             </div>
 
+            </div>
+            <div className={stepClass(2)}>
             {/* Vêtement & Quantité */}
             <div className="flex items-start gap-3.5">
               <span
@@ -572,203 +620,30 @@ export function OrderFormModal({
                       max="10000"
                       value={quantity}
                       onChange={(e) => setQuantity(e.target.value)}
-                      className="w-full min-h-[44px] px-2.5 sm:px-3.5 py-2.5 rounded-xl border border-[#d6ddd8] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm font-mono-num text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#f0c954]"
+                      className="w-full min-h-[44px] px-2.5 sm:px-3.5 py-2.5 rounded-xl border border-[#e2dbcd] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm font-mono-num text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#14382c] dark:focus:ring-[#f0c954]"
                     />
                   </label>
                 )}
               </div>
             </div>
 
-            {/* Prix Total */}
-            <div className="flex items-start gap-3.5">
-              <span
-                aria-hidden="true"
-                className="w-10 h-10 mt-6 rounded-full bg-[#fef4d6] dark:bg-[#33270d] text-[#c7860a] dark:text-[#f3cf65] flex items-center justify-center shrink-0"
-              >
-                <Coins className="w-5 h-5" />
-              </span>
-              <label className="flex-1 min-w-0 block space-y-1.5">
-                <span className="text-xs font-bold text-[#3b4741] dark:text-[#c7d2cb]">
-                  {t(lang, 'Prix total (F)').replace(/\(\s*F\s*\)/, `(${getCurrencySymbol()})`)} <span className="text-[#b92b27]">*</span>
-                </span>
-                <input
-                  name="prix"
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  step="any"
-                  placeholder="75 000"
-                  value={prix}
-                  onChange={(e) => setPrix(e.target.value)}
-                  required
-                  className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-[#d6ddd8] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-base font-mono-num font-bold text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#f0c954]"
-                />
-              </label>
-            </div>
-
-            {/* Avance Reçue */}
-            <div className="flex items-start gap-3.5">
-              <span
-                aria-hidden="true"
-                className="w-10 h-10 mt-6 rounded-full bg-[#e5f5ec] dark:bg-[#10261b] text-[#0f6e3a] dark:text-[#4dd09a] flex items-center justify-center shrink-0"
-              >
-                <Wallet className="w-5 h-5" />
-              </span>
-              <label className="flex-1 min-w-0 block space-y-1.5">
-                <span className="text-xs font-bold text-[#3b4741] dark:text-[#c7d2cb]">
-                  {t(lang, 'Avance reçue (F)').replace(/\(\s*F\s*\)/, `(${getCurrencySymbol()})`)}
-                </span>
-                <input
-                  name="paye"
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  step="any"
-                  value={paye}
-                  onChange={(e) => setPaye(e.target.value)}
-                  className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-[#d6ddd8] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-base font-mono-num font-bold text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#f0c954]"
-                />
-              </label>
-            </div>
-
-            {/* Live Reste à payer bar */}
-            {Number(prix) > 0 && (
-              <div className="ms-[54px] flex items-center justify-between px-4 py-2.5 rounded-xl border border-[#e3d4b5] dark:border-[#4b3e24] bg-[#fbf6ea] dark:bg-[#262116] text-sm">
-                <span className="font-semibold text-[#4e5953] dark:text-[#c5b99b]">
-                  {t(lang, 'Reste à payer')}
-                </span>
-                <span
-                  className={`font-bold font-mono-num ltr-num ${
-                    remaining <= 0
-                      ? 'text-[#0f5c46] dark:text-[#36c18b]'
-                      : 'text-[#8c641c] dark:text-[#f3cf65]'
-                  }`}
-                >
-                  {formatMoney(remaining)}
-                </span>
-              </div>
-            )}
-
-            {/* Dates : Réception vs Livraison (visuellement distinctes + écart en jours) */}
-            <div className="space-y-2.5 pt-1">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {/* Date de réception */}
-                <label className="block rounded-2xl border border-[#c7d9f2] dark:border-[#243c5c] bg-[#f2f7fd] dark:bg-[#0f1b2b] p-3 space-y-2 focus-within:ring-2 focus-within:ring-[#1d6ec8] dark:focus-within:ring-[#66aaf9] transition-shadow">
-                  <div className="flex items-center gap-2.5">
-                    <span
-                      aria-hidden="true"
-                      className="w-8 h-8 rounded-full bg-[#dcebfa] dark:bg-[#163050] text-[#155db0] dark:text-[#74b3fa] flex items-center justify-center shrink-0"
-                    >
-                      <CalendarPlus className="w-4 h-4" />
-                    </span>
-                    <div className="min-w-0 leading-tight">
-                      <span className="block text-xs font-bold text-[#144682] dark:text-[#8cc2fc]">
-                        {t(lang, 'Date de réception')}
-                      </span>
-                      <span className="block text-[11px] text-[#4c6b92] dark:text-[#7d9ec4]">
-                        {t(lang, 'Dépôt du tissu')}
-                      </span>
-                    </div>
-                  </div>
-                  <input
-                    name="dateReception"
-                    type="date"
-                    value={dateReception}
-                    onChange={(e) => {
-                      const nextRec = e.target.value;
-                      setDateReception(nextRec);
-                      if (nextRec && date && diffDaysISO(nextRec, date) !== null && diffDaysISO(nextRec, date)! < 0) {
-                        setError(null);
-                      }
-                    }}
-                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#bdd3ee] dark:border-[#2c4a70] bg-white dark:bg-[#0b131e] text-sm font-mono-num font-semibold text-[#101613] dark:text-[#f1f4f2] focus:outline-none"
-                  />
-                </label>
-
-                {/* Date de livraison */}
-                <label className="block rounded-2xl border border-[#f0d1aa] dark:border-[#593c18] bg-[#fef7ee] dark:bg-[#24190c] p-3 space-y-2 focus-within:ring-2 focus-within:ring-[#d97706] dark:focus-within:ring-[#f59e0b] transition-shadow">
-                  <div className="flex items-center gap-2.5">
-                    <span
-                      aria-hidden="true"
-                      className="w-8 h-8 rounded-full bg-[#fce7ca] dark:bg-[#3f2a10] text-[#b45309] dark:text-[#fbbf24] flex items-center justify-center shrink-0"
-                    >
-                      <CalendarClock className="w-4 h-4" />
-                    </span>
-                    <div className="min-w-0 leading-tight">
-                      <span className="block text-xs font-bold text-[#92400e] dark:text-[#fcd34d]">
-                        {t(lang, 'Date de livraison')} <span className="text-[#b92b27]">*</span>
-                      </span>
-                      <span className="block text-[11px] text-[#9a6324] dark:text-[#c9a366]">
-                        {t(lang, 'Date promise')}
-                      </span>
-                    </div>
-                  </div>
-                  <input
-                    name="date"
-                    type="date"
-                    min={dateReception || undefined}
-                    value={date}
-                    onChange={(e) => setDate(e.target.value)}
-                    required
-                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#ecc899] dark:border-[#69481f] bg-white dark:bg-[#161008] text-sm font-mono-num font-semibold text-[#101613] dark:text-[#f1f4f2] focus:outline-none"
-                  />
-                </label>
-              </div>
-
-              {/* Live Difference / Lead Time Indicator */}
-              {leadTimeDays !== null && (
-                <div
-                  className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm ${
-                    leadTimeDays < 0
-                      ? 'border-[#f2c4c2] dark:border-[#6e3030] bg-[#fdf2f2] dark:bg-[#2d1616] text-[#b92b27] dark:text-[#f27c75]'
-                      : leadTimeDays === 0
-                        ? 'border-[#f0d1aa] dark:border-[#593c18] bg-[#fef7ee] dark:bg-[#24190c] text-[#92400e] dark:text-[#fcd34d]'
-                        : 'border-[#c5e2d5] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] text-[#0f5c46] dark:text-[#4dd09a]'
-                  }`}
-                >
-                  <span className="flex items-center gap-2 font-medium min-w-0">
-                    <Clock className="w-4 h-4 shrink-0" />
-                    <span className="truncate">
-                      {leadTimeDays < 0
-                        ? t(lang, 'La date de livraison ne peut pas être antérieure à la date de réception.')
-                        : t(lang, 'Délai')}
-                    </span>
-                  </span>
-                  {leadTimeDays >= 0 && (
-                    <span className="flex items-center gap-1.5 font-bold font-mono-num shrink-0 whitespace-nowrap">
-                      <span className="hidden sm:inline font-normal opacity-75 ltr-num">
-                        {dateReception.split('-').reverse().slice(0, 2).join('/')}
-                      </span>
-                      <ArrowRight className="hidden sm:inline w-3.5 h-3.5 opacity-70" />
-                      <span className="hidden sm:inline font-normal opacity-75 ltr-num">
-                        {date.split('-').reverse().slice(0, 2).join('/')}
-                      </span>
-                      <span className="px-2 py-0.5 rounded-lg bg-white/80 dark:bg-[#0b1712]/70 ltr-num">
-                        {formatLeadTimeLabel(leadTimeDays, lang)}
-                      </span>
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
-
             {/* Dual Photos: Photo du tissu + Photo du modèle (compact & lightweight) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {/* 1. Photo du tissu */}
-              <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-[#f7f9f7] dark:bg-[#0d1310] p-3 flex items-start gap-3">
+              <div className="rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-[#fcfaf6] dark:bg-[#0d1310] p-3 flex items-start gap-3">
                 {photo ? (
                   <img
                     src={photo}
                     alt={tf(lang, 'fabricPhoto')}
-                    className="w-16 h-16 rounded-xl object-cover border border-[#d6ddd8] dark:border-[#2a3630] shrink-0"
+                    className="w-16 h-16 rounded-xl object-cover border border-[#e2dbcd] dark:border-[#2a3630] shrink-0"
                   />
                 ) : (
-                  <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-[#e7efe9] to-[#d6e4dc] dark:from-[#16261f] dark:to-[#0f1b16] border border-dashed border-[#b6c9be] dark:border-[#2f453b] flex items-center justify-center text-[#0f5c46] dark:text-[#4dd09a] shrink-0">
+                  <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-[#e7efe9] to-[#d6e4dc] dark:from-[#16261f] dark:to-[#0f1b16] border border-dashed border-[#b6c9be] dark:border-[#2f453b] flex items-center justify-center text-[#14382c] dark:text-[#4dd09a] shrink-0">
                     <ImagePlus className="w-5 h-5" />
                   </div>
                 )}
                 <div className="flex-1 min-w-0 space-y-2">
-                  <span className="block text-xs font-bold text-[#101613] dark:text-[#f1f4f2]">
+                  <span className="block text-xs font-bold text-[#17221e] dark:text-[#f1f4f2]">
                     {tf(lang, 'fabricPhoto')}
                   </span>
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -777,7 +652,7 @@ export function OrderFormModal({
                       role="button"
                       className="group fx-btn min-h-[32px] px-2.5 py-1 rounded-lg border border-[#cfd8d2] dark:border-[#2d3b34] bg-white dark:bg-[#161e1a] text-[11px] font-semibold hover:bg-[#ebf4f0] dark:hover:bg-[#1b2923] inline-flex items-center gap-1 cursor-pointer"
                     >
-                      <Camera className="w-3.5 h-3.5 text-[#0f5c46] dark:text-[#f0c954] fx-ico-camera" />
+                      <Camera className="w-3.5 h-3.5 text-[#14382c] dark:text-[#f0c954] fx-ico-camera" />
                       <span>{tf(lang, 'photoBtn')}</span>
                       <input
                         type="file"
@@ -792,7 +667,7 @@ export function OrderFormModal({
                       role="button"
                       className="group fx-btn min-h-[32px] px-2.5 py-1 rounded-lg border border-[#cfd8d2] dark:border-[#2d3b34] bg-white dark:bg-[#161e1a] text-[11px] font-semibold hover:bg-[#ebf4f0] dark:hover:bg-[#1b2923] inline-flex items-center gap-1 cursor-pointer"
                     >
-                      <ImagePlus className="w-3.5 h-3.5 text-[#0f5c46] dark:text-[#f0c954] fx-ico-doc" />
+                      <ImagePlus className="w-3.5 h-3.5 text-[#14382c] dark:text-[#f0c954] fx-ico-doc" />
                       <span>{tf(lang, 'galleryBtn')}</span>
                       <input
                         id="photo-input"
@@ -818,12 +693,12 @@ export function OrderFormModal({
               </div>
 
               {/* 2. Photo du modèle + Catalogue léger + Auto-save banque + Partage */}
-              <div className="relative rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-[#f7f9f7] dark:bg-[#0d1310] p-3 flex items-start gap-3">
+              <div className="relative rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-[#fcfaf6] dark:bg-[#0d1310] p-3 flex items-start gap-3">
                 {modelPhoto ? (
                   <img
                     src={modelPhoto}
                     alt={tf(lang, 'modelPhoto')}
-                    className="w-16 h-16 rounded-xl object-cover border border-[#d6ddd8] dark:border-[#2a3630] shrink-0"
+                    className="w-16 h-16 rounded-xl object-cover border border-[#e2dbcd] dark:border-[#2a3630] shrink-0"
                   />
                 ) : (
                   <button
@@ -837,11 +712,11 @@ export function OrderFormModal({
                 )}
                 <div className="flex-1 min-w-0 space-y-2">
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-xs font-bold text-[#101613] dark:text-[#f1f4f2] truncate">
+                    <span className="text-xs font-bold text-[#17221e] dark:text-[#f1f4f2] truncate">
                       {tf(lang, 'modelPhoto')}
                     </span>
                     {savedModels.length > 0 && (
-                      <span className="text-[10px] font-semibold text-[#0f5c46] dark:text-[#d8b268] font-mono-num shrink-0">
+                      <span className="text-[10px] font-semibold text-[#14382c] dark:text-[#d8b268] font-mono-num shrink-0">
                         {tf(lang, 'bankCountShort', { count: savedModels.length })}
                       </span>
                     )}
@@ -851,7 +726,7 @@ export function OrderFormModal({
                       type="button"
                       data-sound="pop"
                       onClick={() => setModelBankOpen(true)}
-                      className="group fx-sheen fx-btn min-h-[32px] px-2 py-1 rounded-lg bg-[#0f5c46] hover:bg-[#127055] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                      className="group fx-sheen fx-btn min-h-[32px] px-2 py-1 rounded-lg bg-[#14382c] hover:bg-[#127055] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors"
                     >
                       <Sparkles className="relative z-10 w-3.5 h-3.5 fx-ico-coin" />
                       <span className="relative z-10">{tf(lang, 'modelsBtn')}</span>
@@ -862,7 +737,7 @@ export function OrderFormModal({
                       title={tf(lang, 'captureTitle')}
                       className="group fx-btn min-h-[32px] px-2 py-1 rounded-lg border border-[#cfd8d2] dark:border-[#2d3b34] bg-white dark:bg-[#161e1a] text-[11px] font-semibold hover:bg-[#ebf4f0] dark:hover:bg-[#1b2923] inline-flex items-center gap-1 cursor-pointer"
                     >
-                      <Camera className="w-3.5 h-3.5 text-[#0f5c46] dark:text-[#f0c954] fx-ico-camera" />
+                      <Camera className="w-3.5 h-3.5 text-[#14382c] dark:text-[#f0c954] fx-ico-camera" />
                       <span>{tf(lang, 'captureBtn')}</span>
                       <input
                         type="file"
@@ -878,7 +753,7 @@ export function OrderFormModal({
                       title={tf(lang, 'modelGalleryTitle')}
                       className="group fx-btn min-h-[32px] w-7 rounded-lg border border-[#cfd8d2] dark:border-[#2d3b34] bg-white dark:bg-[#161e1a] text-[11px] font-semibold hover:bg-[#ebf4f0] dark:hover:bg-[#1b2923] inline-flex items-center justify-center cursor-pointer"
                     >
-                      <ImagePlus className="w-3.5 h-3.5 text-[#0f5c46] dark:text-[#f0c954]" />
+                      <ImagePlus className="w-3.5 h-3.5 text-[#14382c] dark:text-[#f0c954]" />
                       <span className="sr-only">{tf(lang, 'modelGallerySr')}</span>
                       <input
                         type="file"
@@ -894,7 +769,7 @@ export function OrderFormModal({
                           onClick={() => setShareMenuOpen((prev) => !prev)}
                           aria-label={tf(lang, 'shareModelAria')}
                           title={tf(lang, 'shareModelTitle')}
-                          className="min-h-[32px] w-7 rounded-lg border border-[#cfd8d2] dark:border-[#2d3b34] bg-white dark:bg-[#161e1a] text-[#0f5c46] dark:text-[#d8b268] inline-flex items-center justify-center cursor-pointer"
+                          className="min-h-[32px] w-7 rounded-lg border border-[#cfd8d2] dark:border-[#2d3b34] bg-white dark:bg-[#161e1a] text-[#14382c] dark:text-[#d8b268] inline-flex items-center justify-center cursor-pointer"
                         >
                           <Share2 className="w-3.5 h-3.5" />
                         </button>
@@ -913,7 +788,7 @@ export function OrderFormModal({
                     )}
                   </div>
                   {modelBankNote && (
-                    <p className="text-[10px] font-semibold text-[#0f5c46] dark:text-[#4dd09a]">
+                    <p className="text-[10px] font-semibold text-[#14382c] dark:text-[#4dd09a]">
                       {modelBankNote}
                     </p>
                   )}
@@ -963,7 +838,7 @@ export function OrderFormModal({
                       }}
                       className="w-full px-2.5 py-2 rounded-lg text-xs font-semibold text-start flex items-center gap-2 hover:bg-[#f4f7f5] dark:hover:bg-[#1b241f] cursor-pointer"
                     >
-                      <Share2 className="w-3.5 h-3.5 text-[#0f5c46] dark:text-[#d8b268]" />
+                      <Share2 className="w-3.5 h-3.5 text-[#14382c] dark:text-[#d8b268]" />
                       <span>{tf(lang, 'otherNetworks')}</span>
                     </button>
                     <button
@@ -985,9 +860,186 @@ export function OrderFormModal({
                 )}
               </div>
             </div>
+            </div>
+            <div className={stepClass(4)}>
+            {/* Prix Total */}
+            <div className="flex items-start gap-3.5">
+              <span
+                aria-hidden="true"
+                className="w-10 h-10 mt-6 rounded-full bg-[#fef4d6] dark:bg-[#33270d] text-[#c7860a] dark:text-[#f3cf65] flex items-center justify-center shrink-0"
+              >
+                <Coins className="w-5 h-5" />
+              </span>
+              <label className="flex-1 min-w-0 block space-y-1.5">
+                <span className="text-xs font-bold text-[#3b4741] dark:text-[#c7d2cb]">
+                  {t(lang, 'Prix total (F)').replace(/\(\s*F\s*\)/, `(${getCurrencySymbol()})`)} <span className="text-[#b92b27]">*</span>
+                </span>
+                <input
+                  name="prix"
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="any"
+                  placeholder="75 000"
+                  value={prix}
+                  onChange={(e) => setPrix(e.target.value)}
+                  required
+                  className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-[#e2dbcd] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-base font-mono-num font-bold text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#14382c] dark:focus:ring-[#f0c954]"
+                />
+              </label>
+            </div>
+
+            {/* Avance Reçue */}
+            <div className="flex items-start gap-3.5">
+              <span
+                aria-hidden="true"
+                className="w-10 h-10 mt-6 rounded-full bg-[#e5f5ec] dark:bg-[#10261b] text-[#0f6e3a] dark:text-[#4dd09a] flex items-center justify-center shrink-0"
+              >
+                <Wallet className="w-5 h-5" />
+              </span>
+              <label className="flex-1 min-w-0 block space-y-1.5">
+                <span className="text-xs font-bold text-[#3b4741] dark:text-[#c7d2cb]">
+                  {t(lang, 'Avance reçue (F)').replace(/\(\s*F\s*\)/, `(${getCurrencySymbol()})`)}
+                </span>
+                <input
+                  name="paye"
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="any"
+                  value={paye}
+                  onChange={(e) => setPaye(e.target.value)}
+                  className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-[#e2dbcd] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-base font-mono-num font-bold text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#14382c] dark:focus:ring-[#f0c954]"
+                />
+              </label>
+            </div>
+
+            {/* Live Reste à payer bar */}
+            {Number(prix) > 0 && (
+              <div className="ms-[54px] flex items-center justify-between px-4 py-2.5 rounded-xl border border-[#e3d4b5] dark:border-[#4b3e24] bg-[#fbf6ea] dark:bg-[#262116] text-sm">
+                <span className="font-semibold text-[#4e5953] dark:text-[#c5b99b]">
+                  {t(lang, 'Reste à payer')}
+                </span>
+                <span
+                  className={`font-bold font-mono-num ltr-num ${
+                    remaining <= 0
+                      ? 'text-[#14382c] dark:text-[#36c18b]'
+                      : 'text-[#8c641c] dark:text-[#f3cf65]'
+                  }`}
+                >
+                  {formatMoney(remaining)}
+                </span>
+              </div>
+            )}
+
+            {/* Dates : Réception vs Livraison (visuellement distinctes + écart en jours) */}
+            <div className="space-y-2.5 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* Date de réception */}
+                <label className="block rounded-2xl border border-[#c7d9f2] dark:border-[#243c5c] bg-[#f2f7fd] dark:bg-[#0f1b2b] p-3 space-y-2 focus-within:ring-2 focus-within:ring-[#1d6ec8] dark:focus-within:ring-[#66aaf9] transition-shadow">
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      className="w-8 h-8 rounded-full bg-[#dcebfa] dark:bg-[#163050] text-[#155db0] dark:text-[#74b3fa] flex items-center justify-center shrink-0"
+                    >
+                      <CalendarPlus className="w-4 h-4" />
+                    </span>
+                    <div className="min-w-0 leading-tight">
+                      <span className="block text-xs font-bold text-[#144682] dark:text-[#8cc2fc]">
+                        {t(lang, 'Date de réception')}
+                      </span>
+                      <span className="block text-[11px] text-[#4c6b92] dark:text-[#7d9ec4]">
+                        {t(lang, 'Dépôt du tissu')}
+                      </span>
+                    </div>
+                  </div>
+                  <input
+                    name="dateReception"
+                    type="date"
+                    value={dateReception}
+                    onChange={(e) => {
+                      const nextRec = e.target.value;
+                      setDateReception(nextRec);
+                      if (nextRec && date && diffDaysISO(nextRec, date) !== null && diffDaysISO(nextRec, date)! < 0) {
+                        setError(null);
+                      }
+                    }}
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#bdd3ee] dark:border-[#2c4a70] bg-white dark:bg-[#0b131e] text-sm font-mono-num font-semibold text-[#17221e] dark:text-[#f1f4f2] focus:outline-none"
+                  />
+                </label>
+
+                {/* Date de livraison */}
+                <label className="block rounded-2xl border border-[#f0d1aa] dark:border-[#593c18] bg-[#fef7ee] dark:bg-[#24190c] p-3 space-y-2 focus-within:ring-2 focus-within:ring-[#d97706] dark:focus-within:ring-[#f59e0b] transition-shadow">
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      className="w-8 h-8 rounded-full bg-[#fce7ca] dark:bg-[#3f2a10] text-[#b45309] dark:text-[#fbbf24] flex items-center justify-center shrink-0"
+                    >
+                      <CalendarClock className="w-4 h-4" />
+                    </span>
+                    <div className="min-w-0 leading-tight">
+                      <span className="block text-xs font-bold text-[#92400e] dark:text-[#fcd34d]">
+                        {t(lang, 'Date de livraison')} <span className="text-[#b92b27]">*</span>
+                      </span>
+                      <span className="block text-[11px] text-[#9a6324] dark:text-[#c9a366]">
+                        {t(lang, 'Date promise')}
+                      </span>
+                    </div>
+                  </div>
+                  <input
+                    name="date"
+                    type="date"
+                    min={dateReception || undefined}
+                    value={date}
+                    onChange={(e) => setDate(e.target.value)}
+                    required
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#ecc899] dark:border-[#69481f] bg-white dark:bg-[#161008] text-sm font-mono-num font-semibold text-[#17221e] dark:text-[#f1f4f2] focus:outline-none"
+                  />
+                </label>
+              </div>
+
+              {/* Live Difference / Lead Time Indicator */}
+              {leadTimeDays !== null && (
+                <div
+                  className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm ${
+                    leadTimeDays < 0
+                      ? 'border-[#f2c4c2] dark:border-[#6e3030] bg-[#fdf2f2] dark:bg-[#2d1616] text-[#b92b27] dark:text-[#f27c75]'
+                      : leadTimeDays === 0
+                        ? 'border-[#f0d1aa] dark:border-[#593c18] bg-[#fef7ee] dark:bg-[#24190c] text-[#92400e] dark:text-[#fcd34d]'
+                        : 'border-[#c5e2d5] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] text-[#14382c] dark:text-[#4dd09a]'
+                  }`}
+                >
+                  <span className="flex items-center gap-2 font-medium min-w-0">
+                    <Clock className="w-4 h-4 shrink-0" />
+                    <span className="truncate">
+                      {leadTimeDays < 0
+                        ? t(lang, 'La date de livraison ne peut pas être antérieure à la date de réception.')
+                        : t(lang, 'Délai')}
+                    </span>
+                  </span>
+                  {leadTimeDays >= 0 && (
+                    <span className="flex items-center gap-1.5 font-bold font-mono-num shrink-0 whitespace-nowrap">
+                      <span className="hidden sm:inline font-normal opacity-75 ltr-num">
+                        {dateReception.split('-').reverse().slice(0, 2).join('/')}
+                      </span>
+                      <ArrowRight className="hidden sm:inline w-3.5 h-3.5 opacity-70" />
+                      <span className="hidden sm:inline font-normal opacity-75 ltr-num">
+                        {date.split('-').reverse().slice(0, 2).join('/')}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-lg bg-white/80 dark:bg-[#0b1712]/70 ltr-num">
+                        {formatLeadTimeLabel(leadTimeDays, lang)}
+                      </span>
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+
+            </div>
           </div>
 
-          <div className="border-t border-[#e8ede9] dark:border-[#1e2722] pt-4">
+          <div className={stepClass(3)}>
+          <div className="border-t border-[#efeae0] dark:border-[#1e2722] pt-4">
             <PiecesMeasurementsEditor
               lang={lang}
               pieces={pieces}
@@ -1014,14 +1066,40 @@ export function OrderFormModal({
                 placeholder={t(lang, 'Autres mesures ou détails')}
                 value={autres}
                 onChange={(e) => setAutres(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#d6ddd8] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#f0c954]"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#e2dbcd] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#14382c] dark:focus:ring-[#f0c954]"
               />
             </label>
+          </div>
           </div>
         </form>
 
         {/* Bottom Action Bar: Save + Reset / Cancel (inspired by Screen 2) */}
-        <div className="flex items-center gap-2.5 sm:gap-3 px-4 sm:px-6 py-3.5 border-t border-[#e8ede9] dark:border-[#1e2722] bg-[#f4f6f4] dark:bg-[#0d1310] shrink-0">
+        <div className="flex items-center gap-2.5 sm:gap-3 px-4 sm:px-6 py-3.5 border-t border-[#efeae0] dark:border-[#1e2722] bg-[#faf7f2] dark:bg-[#0d1310] shrink-0">
+          {stepped && step < 4 ? (
+            <>
+              {step > 1 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setStep((n) => n - 1);
+                  }}
+                  className="shrink-0 min-h-[52px] px-5 rounded-full border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#161e1a] text-sm font-semibold cursor-pointer"
+                >
+                  {t(lang, 'Retour')}
+                </button>
+              )}
+              <button
+                key="next"
+                type="button"
+                onClick={goNext}
+                className="flex-1 min-h-[52px] rounded-full bg-[#d8b268] text-[#17221e] text-base font-bold cursor-pointer"
+              >
+                {t(lang, 'Suivant')}
+              </button>
+            </>
+          ) : (
+            <>
           <button
             type="submit"
             form="order-form"
@@ -1044,7 +1122,7 @@ export function OrderFormModal({
             <button
               type="button"
               onClick={onClose}
-              className="shrink-0 min-h-[48px] px-4 sm:px-5 py-2.5 rounded-2xl border border-[#d2dbd5] dark:border-[#2a3630] bg-white dark:bg-[#161e1a] text-sm font-semibold text-[#101613] dark:text-[#f1f4f2] hover:bg-[#ebefec] dark:hover:bg-[#1f2924] transition-colors whitespace-nowrap cursor-pointer"
+              className="shrink-0 min-h-[48px] px-4 sm:px-5 py-2.5 rounded-2xl border border-[#e2dbcd] dark:border-[#2a3630] bg-white dark:bg-[#161e1a] text-sm font-semibold text-[#17221e] dark:text-[#f1f4f2] hover:bg-[#f2eee6] dark:hover:bg-[#1f2924] transition-colors whitespace-nowrap cursor-pointer"
             >
               {t(lang, 'Annuler')}
             </button>
@@ -1052,11 +1130,13 @@ export function OrderFormModal({
             <button
               type="button"
               onClick={resetToBlank}
-              className="shrink-0 min-h-[48px] px-3.5 sm:px-5 py-2.5 rounded-2xl border border-[#d2dbd5] dark:border-[#2a3630] bg-white dark:bg-[#161e1a] text-sm font-semibold text-[#101613] dark:text-[#f1f4f2] hover:bg-[#ebefec] dark:hover:bg-[#1f2924] flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+              className="shrink-0 min-h-[48px] px-3.5 sm:px-5 py-2.5 rounded-2xl border border-[#e2dbcd] dark:border-[#2a3630] bg-white dark:bg-[#161e1a] text-sm font-semibold text-[#17221e] dark:text-[#f1f4f2] hover:bg-[#f2eee6] dark:hover:bg-[#1f2924] flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
             >
               <RotateCcw className="w-4 h-4 shrink-0 text-[#5b665f] dark:text-[#a9b5ae]" />
               <span>{t(lang, 'Réinitialiser')}</span>
             </button>
+          )}
+            </>
           )}
         </div>
       </div>

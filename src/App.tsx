@@ -17,7 +17,6 @@ import {
   LogIn,
   LogOut,
   Moon,
-  MoreHorizontal,
   Plus,
   Scissors,
   Search,
@@ -747,7 +746,7 @@ export default function App() {
     document.documentElement.classList.toggle('dark', darkMode);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', darkMode ? '#0b0f0d' : '#f4f6f4');
+      metaTheme.setAttribute('content', darkMode ? '#0b0f0d' : '#faf7f2');
     }
     try {
       localStorage.setItem(THEME_KEY, darkMode ? 'dark' : 'light');
@@ -1231,9 +1230,22 @@ export default function App() {
       ),
     [scopedOrders, searchQuery, filter, todayISO, garmentFilter, customGarments],
   );
+  // Les trois onglets de la maquette : En cours, Prêtes, Livrées.
+  const [ordersTab, setOrdersTab] = useState<'doing' | 'ready' | 'done'>('doing');
+  const ordersTabOf = useCallback(
+    (order: TailorOrder) => {
+      if (order.livre) return 'done';
+      return orderMetaMap[order.id]?.stage === 'pret' ? 'ready' : 'doing';
+    },
+    [orderMetaMap],
+  );
   const visibleGroups = useMemo(
-    () => groupOrdersByClient(filteredOrders, todayISO),
-    [filteredOrders, todayISO],
+    () =>
+      groupOrdersByClient(
+        filteredOrders.filter((o) => searchQuery.trim() || ordersTabOf(o) === ordersTab),
+        todayISO,
+      ),
+    [filteredOrders, todayISO, ordersTab, ordersTabOf, searchQuery],
   );
 
   const handleAddCustomGarment = (e: React.FormEvent) => {
@@ -2303,7 +2315,7 @@ export default function App() {
             className={`fixed bottom-5 end-5 z-[60] max-w-sm rounded-xl border px-4 py-3 text-sm font-medium shadow-lg ${
               statusMessage.isError
                 ? 'border-[#f5c2c0] dark:border-[#7a2a2a] bg-[#fef3f2] dark:bg-[#3a1a1a] text-[#b42318] dark:text-[#ffb4ab]'
-                : 'border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] text-[#101613] dark:text-[#f1f4f2]'
+                : 'border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] text-[#17221e] dark:text-[#f1f4f2]'
             }`}
           >
             {statusMessage.text}
@@ -2360,7 +2372,7 @@ export default function App() {
             className={`fixed bottom-5 end-5 z-[60] max-w-sm rounded-xl border px-4 py-3 text-sm font-medium shadow-lg ${
               statusMessage.isError
                 ? 'border-[#f5c2c0] dark:border-[#7a2a2a] bg-[#fef3f2] dark:bg-[#3a1a1a] text-[#b42318] dark:text-[#ffb4ab]'
-                : 'border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] text-[#101613] dark:text-[#f1f4f2]'
+                : 'border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] text-[#17221e] dark:text-[#f1f4f2]'
             }`}
           >
             {statusMessage.text}
@@ -2495,7 +2507,7 @@ export default function App() {
   const ringDashOffset = ringCircumference * (1 - monthProgressPct / 100);
 
   return (
-    <div className="min-h-dvh flex bg-[#f4f6f4] dark:bg-[#0b0f0d] text-[#101613] dark:text-[#f1f4f2] transition-colors">
+    <div className="min-h-dvh flex bg-[#faf7f2] dark:bg-[#0b0f0d] text-[#17221e] dark:text-[#f1f4f2] transition-colors">
       {/* Desktop Left Sidebar — Deep Forest-Emerald Atelier Rail */}
       <aside className="hidden lg:flex lg:flex-col w-[264px] shrink-0 sticky top-0 h-dvh bg-[#0a2b1e] dark:bg-[#071610] text-[#eef4f0] border-e border-white/10">
         {/* Brand Lockup */}
@@ -2636,7 +2648,7 @@ export default function App() {
                   className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                 >
                   {LANGUAGE_OPTIONS.map((opt) => (
-                    <option key={opt.code} value={opt.code} className="text-[#101613]">
+                    <option key={opt.code} value={opt.code} className="text-[#17221e]">
                       {opt.shortLabel} · {opt.label}
                     </option>
                   ))}
@@ -2748,7 +2760,7 @@ export default function App() {
         )}
 
         {/* Architectural Top Bar (3-zone contract, <= 72px desktop / 56px mobile) */}
-        <header className="sticky top-0 z-30 pt-[env(safe-area-inset-top,0px)] bg-[#f4f6f4]/90 dark:bg-[#0b0f0d]/90 backdrop-blur-md border-b border-[#dfe5e0] dark:border-[#1e2723]">
+        <header className="sticky top-0 z-30 pt-[env(safe-area-inset-top,0px)] bg-[#faf7f2]/90 dark:bg-[#0b0f0d]/90 backdrop-blur-md border-b border-[#e9e3d7] dark:border-[#1e2723]">
           <div className="w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 h-14 lg:h-[72px] flex items-center justify-between gap-4">
             {/* Left Zone: Mobile brand mark / Desktop section title */}
             <div className="flex items-center gap-3 min-w-0">
@@ -2763,12 +2775,12 @@ export default function App() {
                 >
                   {brandInitial}
                 </span>
-                <span className="font-display text-[17px] font-semibold tracking-tight text-[#101613] dark:text-[#f1f4f2] whitespace-nowrap truncate">
+                <span className="font-display text-[17px] font-semibold tracking-tight text-[#17221e] dark:text-[#f1f4f2] whitespace-nowrap truncate">
                   {brandTitle}
                 </span>
               </button>
               <div className="hidden lg:flex items-baseline gap-3 min-w-0">
-                <h1 className="font-display text-[26px] font-semibold tracking-tight text-[#101613] dark:text-[#f1f4f2] whitespace-nowrap truncate">
+                <h1 className="font-display text-[26px] font-semibold tracking-tight text-[#17221e] dark:text-[#f1f4f2] whitespace-nowrap truncate">
                   {currentSectionTitle}
                 </h1>
                 {tab === 'orders' && summary.totalCount > 0 && (
@@ -2791,8 +2803,8 @@ export default function App() {
                   onClick={() => navigateTab(item.id)}
                   className={`py-2 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                     tab === item.id
-                      ? 'border-[#0f5c46] dark:border-[#d8b268] text-[#101613] dark:text-[#f1f4f2] font-semibold'
-                      : 'border-transparent text-[#5a6660] dark:text-[#8c9a92] hover:text-[#101613] dark:hover:text-[#f1f4f2]'
+                      ? 'border-[#14382c] dark:border-[#d8b268] text-[#17221e] dark:text-[#f1f4f2] font-semibold'
+                      : 'border-transparent text-[#5a6660] dark:text-[#8c9a92] hover:text-[#17221e] dark:hover:text-[#f1f4f2]'
                   }`}
                 >
                   {item.label}
@@ -2811,8 +2823,8 @@ export default function App() {
                 aria-label={tf(lang, 'soundToggleAria')}
                 className={`lg:hidden fx-btn min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl border transition-colors shrink-0 cursor-pointer ${
                   soundEnabled
-                    ? 'border-[#b9decb] dark:border-[#4b3e24] bg-[#ebf4f0] dark:bg-[#241f14] text-[#0f5c46] dark:text-[#d8b268]'
-                    : 'border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#161e1a] text-[#6c7770] dark:text-[#8c9a92]'
+                    ? 'border-[#b9decb] dark:border-[#4b3e24] bg-[#ebf4f0] dark:bg-[#241f14] text-[#14382c] dark:text-[#d8b268]'
+                    : 'border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#161e1a] text-[#6c7770] dark:text-[#8c9a92]'
                 }`}
               >
                 {soundEnabled ? (
@@ -2826,7 +2838,7 @@ export default function App() {
                 data-sound="primary"
                 onClick={handleOpenNewOrder}
                 aria-label={t(lang, 'Ajouter une commande')}
-                className="group fx-sheen fx-btn min-h-[40px] lg:min-h-[44px] px-3 lg:px-5 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0c110f] text-sm font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 shadow-[0_1px_2px_rgba(15,92,70,0.22)] cursor-pointer"
+                className="group fx-sheen fx-btn min-h-[40px] lg:min-h-[44px] px-3 lg:px-5 py-2 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0c110f] text-sm font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 shadow-[0_1px_2px_rgba(15,92,70,0.22)] cursor-pointer"
               >
                 <Plus className="relative z-10 w-4 h-4 shrink-0 stroke-[2.5] fx-ico-plus" />
                 <span className="relative z-10 hidden lg:inline">{t(lang, 'Ajouter une commande')}</span>
@@ -2840,9 +2852,9 @@ export default function App() {
           {latestAnnouncement && latestAnnouncement.id > seenAnnouncementId && (
             <div className="rounded-2xl border border-[#cde0d6] dark:border-[#244236] bg-[#ebf4f0] dark:bg-[#10241c] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
-                <Sparkles className="w-4 h-4 text-[#0f5c46] dark:text-[#36c18b] shrink-0" />
+                <Sparkles className="w-4 h-4 text-[#14382c] dark:text-[#36c18b] shrink-0" />
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[#101613] dark:text-[#f1f4f2] truncate">
+                  <p className="text-sm font-semibold text-[#17221e] dark:text-[#f1f4f2] truncate">
                     Nouveauté {latestAnnouncement.version} · {latestAnnouncement.title}
                   </p>
                   <p className="text-xs text-[#4e5953] dark:text-[#a9b5ae] line-clamp-1">
@@ -2854,7 +2866,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setAnnouncementModalOpen(true)}
-                  className="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:text-[#0c110f] text-white text-xs font-semibold whitespace-nowrap"
+                  className="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:text-[#0c110f] text-white text-xs font-semibold whitespace-nowrap"
                 >
                   Voir
                 </button>
@@ -2874,7 +2886,7 @@ export default function App() {
           <div className="lg:hidden flex flex-wrap items-center justify-between gap-2 text-xs text-[#4e5953] dark:text-[#9aa7a0]">
             {isEmployee ? (
               <>
-                <span className="font-semibold text-[#0f5c46] dark:text-[#d8b268] whitespace-nowrap">
+                <span className="font-semibold text-[#14382c] dark:text-[#d8b268] whitespace-nowrap">
                   {t(lang, 'Employé')} · {activeAccount?.employeeName || activeAccount?.email}
                 </span>
                 <button
@@ -2896,7 +2908,7 @@ export default function App() {
                     : subscriptionStatus.status === 'expired'
                       ? 'text-[#b92b27] dark:text-[#f27c75]'
                       : subscriptionStatus.status === 'active'
-                        ? 'text-[#0f5c46] dark:text-[#36c18b]'
+                        ? 'text-[#14382c] dark:text-[#36c18b]'
                         : 'text-[#8c6626] dark:text-[#d8b268]'
                 }`}
               >
@@ -2925,15 +2937,15 @@ export default function App() {
 
           {/* Slim APK / PWA Install Strip (Home / Accueil only) */}
           {tab === 'home' && !isInstalled && !user && !installBannerDismissed && (Boolean(apkUrl && !isIOS) || isInstallable || isIOS) && (
-            <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 <img
                   src="/pwa-192x192.png"
                   alt="Cahier du tailleur"
-                  className="w-9 h-9 rounded-xl shrink-0 border border-[#dfe5e0] dark:border-[#2a3630]"
+                  className="w-9 h-9 rounded-xl shrink-0 border border-[#e9e3d7] dark:border-[#2a3630]"
                 />
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[#101613] dark:text-[#f1f4f2] leading-tight">
+                  <p className="text-sm font-semibold text-[#17221e] dark:text-[#f1f4f2] leading-tight">
                     {apkUrl && !isIOS
                       ? t(lang, 'Télécharger l’application Android (APK)')
                       : t(lang, 'Installer l’application sur ce téléphone')}
@@ -2979,7 +2991,7 @@ export default function App() {
                   type="button"
                   onClick={() => setInstallBannerDismissed(true)}
                   aria-label={t(lang, 'Fermer')}
-                  className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-[#6c7770] dark:text-[#8c9a92] hover:bg-[#ebefec] dark:hover:bg-[#1b231f]"
+                  className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-[#6c7770] dark:text-[#8c9a92] hover:bg-[#f2eee6] dark:hover:bg-[#1b231f]"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -3045,7 +3057,7 @@ export default function App() {
               className={`rounded-xl border px-4 py-3 text-sm font-medium ${
                 statusMessage.isError
                   ? 'border-[#f2c8c6] dark:border-[#6e3030] bg-[#fef3f2] dark:bg-[#2d1a1a] text-[#b92b27] dark:text-[#f27c75]'
-                  : 'border-[#cde0d6] dark:border-[#244236] bg-[#ebf4f0] dark:bg-[#10241c] text-[#0f5c46] dark:text-[#65c895]'
+                  : 'border-[#cde0d6] dark:border-[#244236] bg-[#ebf4f0] dark:bg-[#10241c] text-[#14382c] dark:text-[#65c895]'
               }`}
             >
               {statusMessage.text}
@@ -3082,166 +3094,30 @@ export default function App() {
 
           {tab === 'orders' && (
             <>
-              {/* Editorial Asymmetric Atelier Hero Cockpit */}
-              <section
-                aria-label={t(lang, 'À recevoir')}
-                className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch"
-              >
-                {/* Dominant Left Hero Card — Obsidian-Emerald Photographic Ledger */}
-                <button
-                  type="button"
-                  onClick={() => setFilter(filter === 'unpaid' ? 'all' : 'unpaid')}
-                  className={`group relative lg:col-span-7 xl:col-span-8 min-h-[210px] sm:min-h-[232px] rounded-3xl overflow-hidden bg-[#0e1713] text-start p-6 sm:p-8 flex flex-col justify-between gap-6 border transition-all cursor-pointer ${
-                    filter === 'unpaid'
-                      ? 'border-[#d8b268] ring-2 ring-[#d8b268]/35'
-                      : 'border-[#1d2b24] dark:border-[#23322b] hover:border-[#2d4338]'
-                  }`}
-                >
-                  {/* Bespoke Atelier Photography + Measured Contrast Scrim */}
-                  <img
-                    src={atelierHeroBanner}
-                    alt=""
-                    aria-hidden="true"
-                    className="absolute inset-0 w-full h-full object-cover object-center opacity-55 transition-transform duration-500 group-hover:scale-[1.03]"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-r from-[#0b120f]/95 via-[#0b120f]/82 to-[#0b120f]/35"
-                  />
-
-                  <div className="relative z-10 flex items-start justify-between gap-4">
-                    <div className="flex flex-col items-start gap-2">
-                      <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#b9c7bf]">
-                        {t(lang, 'À recevoir')}
-                        {filter === 'unpaid' ? ' · Filtre actif' : ''}
-                      </span>
-                      <p className="block font-mono-num text-3xl sm:text-5xl font-semibold text-white tracking-tight leading-none">
-                        <span className="ltr-num">{formatMoney(summary.totalDue)}</span>
-                      </p>
-                    </div>
-                    <span className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-xs border border-white/15 flex items-center justify-center text-[#d8b268] shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
-                      <ArrowUpRight className="w-4 h-4" />
-                    </span>
-                  </div>
-
-                  {/* Live Collection Progress Bar */}
-                  <div className="relative z-10 space-y-2.5 max-w-xl">
-                    <div className="flex items-baseline justify-between gap-3 text-xs text-[#cfd8d2]">
-                      <span>
-                        {t(lang, 'Total')} :{' '}
-                        <strong className="font-mono-num text-white ltr-num">
-                          {formatMoney(summary.totalPaid)}
-                        </strong>{' '}
-                        / <span className="font-mono-num ltr-num">{formatMoney(totalBilledAll)}</span>
-                      </span>
-                      <span className="font-mono-num font-semibold text-[#d8b268] ltr-num">
-                        {collectionRate}%
-                      </span>
-                    </div>
-                    <div className="h-1.5 w-full rounded-full bg-white/15 overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-gradient-to-r from-[#2fae7c] to-[#d8b268] transition-all duration-300"
-                        style={{ width: `${collectionRate}%` }}
-                      />
-                    </div>
-                  </div>
-                </button>
-
-                {/* Right Stacked Pulse Tiles */}
-                <div className="lg:col-span-5 xl:col-span-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
-                  {/* Collected This Month with SVG Circular Progress Ring */}
+              <div role="tablist" className="flex gap-2">
+                {(
+                  [
+                    ['doing', t(lang, 'En cours')],
+                    ['ready', t(lang, 'Prêtes')],
+                    ['done', t(lang, 'Livrées')],
+                  ] as const
+                ).map(([id, label]) => (
                   <button
+                    key={id}
                     type="button"
-                    onClick={() => navigateTab('history')}
-                    className="group rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] hover:border-[#b7cec2] dark:hover:border-[#345446] p-5 sm:p-6 flex items-center justify-between gap-4 text-start transition-colors cursor-pointer"
+                    role="tab"
+                    aria-selected={ordersTab === id}
+                    onClick={() => setOrdersTab(id)}
+                    className={`flex-1 min-h-[48px] rounded-full text-sm font-bold cursor-pointer ${
+                      ordersTab === id
+                        ? 'bg-[#14382c] text-white dark:bg-[#d8b268] dark:text-[#17221e]'
+                        : 'bg-white dark:bg-[#131916] border border-[#e9e3d7] dark:border-[#232d28]'
+                    }`}
                   >
-                    <div className="min-w-0 space-y-1">
-                      <span className="block text-xs font-medium text-[#6c7770] dark:text-[#8c9a92]">
-                        {t(lang, 'Payé ce mois')}
-                      </span>
-                      <span className="block font-mono-num text-2xl sm:text-[26px] font-semibold text-[#0f5c46] dark:text-[#36c18b] leading-tight whitespace-nowrap ltr-num">
-                        {formatMoney(collectedThisMonth)}
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-xs font-medium text-[#4e5953] dark:text-[#a9b5ae] group-hover:text-[#0f5c46] dark:group-hover:text-[#36c18b] transition-colors">
-                        <span>{t(lang, 'Historique')}</span>
-                        <ArrowUpRight className="w-3.5 h-3.5" />
-                      </span>
-                    </div>
-
-                    <div className="relative w-14 h-14 shrink-0 flex items-center justify-center">
-                      <svg className="w-14 h-14 -rotate-90" viewBox="0 0 56 56" aria-hidden="true">
-                        <circle
-                          cx="28"
-                          cy="28"
-                          r={ringRadius}
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="4.5"
-                          className="text-[#e6ece8] dark:text-[#1f2924]"
-                        />
-                        <circle
-                          cx="28"
-                          cy="28"
-                          r={ringRadius}
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="4.5"
-                          strokeLinecap="round"
-                          strokeDasharray={ringCircumference}
-                          strokeDashoffset={ringDashOffset}
-                          className="text-[#0f5c46] dark:text-[#36c18b] transition-all duration-300"
-                        />
-                      </svg>
-                      <span className="absolute text-[11px] font-mono-num font-semibold text-[#101613] dark:text-[#f1f4f2] ltr-num">
-                        {monthProgressPct}%
-                      </span>
-                    </div>
+                    {label} ({scopedOrders.filter((o) => ordersTabOf(o) === id).length})
                   </button>
-
-                  {/* Deadlines Split Row: En retard / Aujourd'hui */}
-                  <div className="rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] grid grid-cols-2 divide-x divide-[#ebefec] dark:divide-[#232d28] overflow-hidden">
-                    <button
-                      type="button"
-                      onClick={() => setFilter(filter === 'late' ? 'all' : 'late')}
-                      className={`p-5 text-start transition-colors cursor-pointer ${
-                        filter === 'late'
-                          ? 'bg-[#fef2f1] dark:bg-[#2c1918]'
-                          : 'hover:bg-[#f8faf8] dark:hover:bg-[#19211d]'
-                      }`}
-                    >
-                      <span className="block text-xs font-medium text-[#6c7770] dark:text-[#8c9a92]">
-                        {t(lang, 'En retard')}
-                      </span>
-                      <span
-                        className={`block mt-1.5 font-mono-num text-2xl sm:text-3xl font-semibold leading-none ltr-num ${
-                          summary.lateCount > 0
-                            ? 'text-[#b92b27] dark:text-[#f27c75]'
-                            : 'text-[#101613] dark:text-[#f1f4f2]'
-                        }`}
-                      >
-                        {summary.lateCount}
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setFilter(filter === 'today' ? 'all' : 'today')}
-                      className={`p-5 text-start transition-colors cursor-pointer ${
-                        filter === 'today'
-                          ? 'bg-[#f7f1e3] dark:bg-[#262116]'
-                          : 'hover:bg-[#f8faf8] dark:hover:bg-[#19211d]'
-                      }`}
-                    >
-                      <span className="block text-xs font-medium text-[#6c7770] dark:text-[#8c9a92]">
-                        {t(lang, 'Aujourd’hui')}
-                      </span>
-                      <span className="block mt-1.5 font-mono-num text-2xl sm:text-3xl font-semibold text-[#101613] dark:text-[#f1f4f2] leading-none ltr-num">
-                        {summary.todayCount}
-                      </span>
-                    </button>
-                  </div>
-                </div>
-              </section>
+                ))}
+              </div>
 
               {/* Segmented Filter Tabs & Search Toolbar */}
               <section className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -3253,8 +3129,8 @@ export default function App() {
                       onClick={() => setFilter(item.id)}
                       className={`min-h-[40px] px-2.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all whitespace-nowrap text-center cursor-pointer ${
                         filter === item.id
-                          ? 'bg-white dark:bg-[#232d28] text-[#101613] dark:text-white font-semibold shadow-[0_1px_2px_rgba(16,22,19,0.08)]'
-                          : 'text-[#5a6660] dark:text-[#98a69e] hover:text-[#101613] dark:hover:text-white'
+                          ? 'bg-white dark:bg-[#232d28] text-[#17221e] dark:text-white font-semibold shadow-[0_1px_2px_rgba(16,22,19,0.08)]'
+                          : 'text-[#5a6660] dark:text-[#98a69e] hover:text-[#17221e] dark:hover:text-white'
                       }`}
                     >
                       {item.label}
@@ -3273,7 +3149,7 @@ export default function App() {
                       value={employeeFilter}
                       onChange={(e) => setEmployeeFilter(e.target.value)}
                       aria-label={ts(lang, 'filterByEmployeeAria')}
-                      className="min-h-[44px] px-3.5 py-2 rounded-2xl border border-[#d6ddd8] dark:border-[#27332d] bg-white dark:bg-[#131916] text-sm font-medium text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#d8b268]"
+                      className="min-h-[44px] px-3.5 py-2 rounded-2xl border border-[#e2dbcd] dark:border-[#27332d] bg-white dark:bg-[#131916] text-sm font-medium text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#14382c] dark:focus:ring-[#d8b268]"
                     >
                       <option value="all">{ts(lang, 'allTeamOption')}</option>
                       <option value="owner">{ts(lang, 'mainWorkshopOption')}</option>
@@ -3297,7 +3173,7 @@ export default function App() {
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder={t(lang, 'Chercher un client')}
                       aria-label={t(lang, 'Chercher un client')}
-                      className="w-full min-h-[44px] ps-10 pe-4 py-2 rounded-2xl border border-[#d6ddd8] dark:border-[#27332d] bg-white dark:bg-[#131916] text-sm text-[#101613] dark:text-[#f1f4f2] placeholder:text-[#7c8881] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#d8b268]"
+                      className="w-full min-h-[44px] ps-10 pe-4 py-2 rounded-2xl border border-[#e2dbcd] dark:border-[#27332d] bg-white dark:bg-[#131916] text-sm text-[#17221e] dark:text-[#f1f4f2] placeholder:text-[#7c8881] focus:outline-none focus:ring-2 focus:ring-[#14382c] dark:focus:ring-[#d8b268]"
                     />
                   </div>
                 </div>
@@ -3313,8 +3189,8 @@ export default function App() {
                       onClick={() => setGarmentFilter('all')}
                       className={`min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap shrink-0 border cursor-pointer ${
                         garmentFilter === 'all'
-                          ? 'bg-[#0f5c46] border-[#0f5c46] text-white dark:bg-[#d8b268] dark:border-[#d8b268] dark:text-[#0b0f0d] shadow-xs'
-                          : 'bg-white dark:bg-[#131916] border-[#dce2dd] dark:border-[#232d28] text-[#4a5650] dark:text-[#a9b5ae] hover:border-[#0f5c46]/40 dark:hover:border-[#d8b268]/40'
+                          ? 'bg-[#14382c] border-[#14382c] text-white dark:bg-[#d8b268] dark:border-[#d8b268] dark:text-[#0b0f0d] shadow-xs'
+                          : 'bg-white dark:bg-[#131916] border-[#dce2dd] dark:border-[#232d28] text-[#4a5650] dark:text-[#a9b5ae] hover:border-[#14382c]/40 dark:hover:border-[#d8b268]/40'
                       }`}
                     >
                       <span>{tf(lang, 'style_all')}</span>
@@ -3337,8 +3213,8 @@ export default function App() {
                             aria-label={item.label}
                             className={`inline-flex items-center rounded-xl border shrink-0 transition-all overflow-hidden ${
                               active
-                                ? 'bg-[#0f5c46] border-[#0f5c46] text-white dark:bg-[#d8b268] dark:border-[#d8b268] dark:text-[#0b0f0d] shadow-xs'
-                                : 'bg-white dark:bg-[#131916] border-[#c8d8cf] dark:border-[#2b3c33] text-[#101613] dark:text-[#e6ece8] hover:border-[#0f5c46]/50 dark:hover:border-[#d8b268]/50'
+                                ? 'bg-[#14382c] border-[#14382c] text-white dark:bg-[#d8b268] dark:border-[#d8b268] dark:text-[#0b0f0d] shadow-xs'
+                                : 'bg-white dark:bg-[#131916] border-[#c8d8cf] dark:border-[#2b3c33] text-[#17221e] dark:text-[#e6ece8] hover:border-[#14382c]/50 dark:hover:border-[#d8b268]/50'
                             }`}
                           >
                             <button
@@ -3383,10 +3259,10 @@ export default function App() {
                           }
                           className={`min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap shrink-0 border cursor-pointer ${
                             active
-                              ? 'bg-[#0f5c46] border-[#0f5c46] text-white dark:bg-[#d8b268] dark:border-[#d8b268] dark:text-[#0b0f0d] shadow-xs'
+                              ? 'bg-[#14382c] border-[#14382c] text-white dark:bg-[#d8b268] dark:border-[#d8b268] dark:text-[#0b0f0d] shadow-xs'
                               : item.count === 0
-                                ? 'bg-[#f4f6f4] dark:bg-[#111714] border-[#e2e7e3] dark:border-[#1e2722] text-[#7c8881] dark:text-[#6f7e76] hover:text-[#101613] dark:hover:text-[#d5ded9]'
-                                : 'bg-white dark:bg-[#131916] border-[#dce2dd] dark:border-[#232d28] text-[#101613] dark:text-[#e6ece8] hover:border-[#0f5c46]/50 dark:hover:border-[#d8b268]/50'
+                                ? 'bg-[#faf7f2] dark:bg-[#111714] border-[#e2e7e3] dark:border-[#1e2722] text-[#7c8881] dark:text-[#6f7e76] hover:text-[#17221e] dark:hover:text-[#d5ded9]'
+                                : 'bg-white dark:bg-[#131916] border-[#dce2dd] dark:border-[#232d28] text-[#17221e] dark:text-[#e6ece8] hover:border-[#14382c]/50 dark:hover:border-[#d8b268]/50'
                           }`}
                         >
                           <span>{tf(lang, `gtype_${item.id}` as FeatureKey)}</span>
@@ -3405,7 +3281,7 @@ export default function App() {
                         setAddingGarment((prev) => !prev);
                         setGarmentError(null);
                       }}
-                      className="min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 border border-dashed border-[#0f5c46]/45 dark:border-[#d8b268]/50 text-[#0f5c46] dark:text-[#d8b268] bg-transparent hover:bg-[#ebf4f0] dark:hover:bg-[#1a2520] inline-flex items-center gap-1 cursor-pointer transition-colors"
+                      className="min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 border border-dashed border-[#14382c]/45 dark:border-[#d8b268]/50 text-[#14382c] dark:text-[#d8b268] bg-transparent hover:bg-[#ebf4f0] dark:hover:bg-[#1a2520] inline-flex items-center gap-1 cursor-pointer transition-colors"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>{tf(lang, 'categoryBtn')}</span>
@@ -3415,7 +3291,7 @@ export default function App() {
                   {addingGarment && (
                     <form
                       onSubmit={handleAddCustomGarment}
-                      className="flex flex-col sm:flex-row sm:items-center gap-2 rounded-2xl border border-[#d6ddd8] dark:border-[#27332d] bg-white dark:bg-[#131916] p-3"
+                      className="flex flex-col sm:flex-row sm:items-center gap-2 rounded-2xl border border-[#e2dbcd] dark:border-[#27332d] bg-white dark:bg-[#131916] p-3"
                     >
                       <input
                         type="text"
@@ -3428,12 +3304,12 @@ export default function App() {
                         placeholder={tf(lang, 'addCategoryPlaceholder')}
                         aria-label={tf(lang, 'addCategoryAria')}
                         maxLength={40}
-                        className="flex-1 min-h-[38px] px-3 py-1.5 rounded-xl border border-[#d6ddd8] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#d8b268]"
+                        className="flex-1 min-h-[38px] px-3 py-1.5 rounded-xl border border-[#e2dbcd] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#14382c] dark:focus:ring-[#d8b268]"
                       />
                       <div className="flex items-center gap-2 shrink-0">
                         <button
                           type="submit"
-                          className="min-h-[38px] px-4 py-1.5 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs font-bold cursor-pointer"
+                          className="min-h-[38px] px-4 py-1.5 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs font-bold cursor-pointer"
                         >
                           {tf(lang, 'addBtn')}
                         </button>
@@ -3444,7 +3320,7 @@ export default function App() {
                             setNewGarmentLabel('');
                             setGarmentError(null);
                           }}
-                          className="min-h-[38px] px-3 py-1.5 rounded-xl border border-[#d6ddd8] dark:border-[#2a3630] text-xs font-semibold text-[#5a6660] dark:text-[#a9b5ae] hover:bg-[#f4f6f4] dark:hover:bg-[#1a221e] cursor-pointer"
+                          className="min-h-[38px] px-3 py-1.5 rounded-xl border border-[#e2dbcd] dark:border-[#2a3630] text-xs font-semibold text-[#5a6660] dark:text-[#a9b5ae] hover:bg-[#faf7f2] dark:hover:bg-[#1a221e] cursor-pointer"
                         >
                           {tf(lang, 'cancelBtn')}
                         </button>
@@ -3466,20 +3342,20 @@ export default function App() {
                     {[1, 2].map((n) => (
                       <div
                         key={n}
-                        className="h-32 rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white/70 dark:bg-[#131916]/70 animate-pulse"
+                        className="h-32 rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] bg-white/70 dark:bg-[#131916]/70 animate-pulse"
                       />
                     ))}
                   </div>
                 ) : data.cmd.length === 0 ? (
-                  <div className="rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-8 sm:p-10 space-y-5 w-full">
-                    <p className="text-base text-[#101613] dark:text-[#f1f4f2] whitespace-pre-line leading-relaxed max-w-2xl">
+                  <div className="rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-8 sm:p-10 space-y-5 w-full">
+                    <p className="text-base text-[#17221e] dark:text-[#f1f4f2] whitespace-pre-line leading-relaxed max-w-2xl">
                       {t(lang, 'help')}
                     </p>
                     <div className="flex flex-wrap gap-2.5">
                       <button
                         type="button"
                         onClick={handleOpenNewOrder}
-                        className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:text-[#0c110f] text-white text-sm font-semibold flex items-center gap-2 whitespace-nowrap"
+                        className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:text-[#0c110f] text-white text-sm font-semibold flex items-center gap-2 whitespace-nowrap"
                       >
                         <Plus className="w-4 h-4" />
                         <span>{t(lang, 'Ajouter une commande')}</span>
@@ -3488,7 +3364,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={handleLoadSampleData}
-                          className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#d6ddd8] dark:border-[#27332d] text-sm font-medium text-[#101613] dark:text-[#f1f4f2] hover:bg-[#ebefec] dark:hover:bg-[#1b231f] whitespace-nowrap"
+                          className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#e2dbcd] dark:border-[#27332d] text-sm font-medium text-[#17221e] dark:text-[#f1f4f2] hover:bg-[#f2eee6] dark:hover:bg-[#1b231f] whitespace-nowrap"
                         >
                           {t(lang, 'Recharger des exemples')}
                         </button>
@@ -3496,7 +3372,7 @@ export default function App() {
                     </div>
                   </div>
                 ) : visibleGroups.length === 0 ? (
-                  <div className="rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-10 text-center space-y-3">
+                  <div className="rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-10 text-center space-y-3">
                     <p className="text-sm text-[#5a6660] dark:text-[#98a69e]">
                       {t(lang, 'Aucune commande trouvée.')}
                     </p>
@@ -3507,7 +3383,7 @@ export default function App() {
                         setGarmentFilter('all');
                         setSearchQuery('');
                       }}
-                      className="min-h-[40px] px-4 py-2 rounded-xl border border-[#d6ddd8] dark:border-[#27332d] text-sm font-semibold text-[#0f5c46] dark:text-[#d8b268] hover:bg-[#ebf4f0] dark:hover:bg-[#1a2520]"
+                      className="min-h-[40px] px-4 py-2 rounded-xl border border-[#e2dbcd] dark:border-[#27332d] text-sm font-semibold text-[#14382c] dark:text-[#d8b268] hover:bg-[#ebf4f0] dark:hover:bg-[#1a2520]"
                     >
                       {t(lang, 'Réinitialiser les filtres')}
                     </button>
@@ -3523,13 +3399,13 @@ export default function App() {
                       return (
                         <div
                           key={group.key}
-                          className="rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden shadow-[0_1px_2px_rgba(16,22,19,0.03)]"
+                          className="rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden shadow-[0_1px_2px_rgba(16,22,19,0.03)]"
                         >
                           <button
                             type="button"
                             onClick={() => toggleClientAccordion(group.key)}
                             aria-expanded={isOpen}
-                            className="w-full min-h-[78px] px-5 sm:px-6 py-4 flex items-center justify-between gap-3 text-start hover:bg-[#f7f9f7] dark:hover:bg-[#18201c] transition-colors cursor-pointer"
+                            className="w-full min-h-[78px] px-5 sm:px-6 py-4 flex items-center justify-between gap-3 text-start hover:bg-[#fcfaf6] dark:hover:bg-[#18201c] transition-colors cursor-pointer"
                           >
                             <div className="flex items-center gap-3.5 min-w-0">
                               <span
@@ -3537,7 +3413,7 @@ export default function App() {
                                 className={`w-11 h-11 rounded-2xl shrink-0 flex items-center justify-center font-display text-lg font-semibold uppercase ${
                                   group.hasLate
                                     ? 'bg-[#fef2f1] dark:bg-[#341a18] text-[#b92b27] dark:text-[#f27c75] border border-[#f4c7c4] dark:border-[#5e2a26]'
-                                    : 'bg-[#ebf4f0] dark:bg-[#182821] text-[#0f5c46] dark:text-[#5ed1a2] border border-[#d2e6dc] dark:border-[#264236]'
+                                    : 'bg-[#ebf4f0] dark:bg-[#182821] text-[#14382c] dark:text-[#5ed1a2] border border-[#d2e6dc] dark:border-[#264236]'
                                 }`}
                               >
                                 {group.name.trim().charAt(0) || '?'}
@@ -3547,7 +3423,7 @@ export default function App() {
                                   className={`font-display text-lg sm:text-xl font-semibold leading-tight truncate ${
                                     group.hasLate
                                       ? 'text-[#b92b27] dark:text-[#f27c75]'
-                                      : 'text-[#101613] dark:text-[#f1f4f2]'
+                                      : 'text-[#17221e] dark:text-[#f1f4f2]'
                                   }`}
                                 >
                                   {group.name}
@@ -3586,8 +3462,8 @@ export default function App() {
                                 <span
                                   className={`block text-sm sm:text-base font-bold font-mono-num whitespace-nowrap ${
                                     group.totalDue > 0
-                                      ? 'text-[#101613] dark:text-[#f1f4f2]'
-                                      : 'text-[#0f5c46] dark:text-[#36c18b]'
+                                      ? 'text-[#17221e] dark:text-[#f1f4f2]'
+                                      : 'text-[#14382c] dark:text-[#36c18b]'
                                   }`}
                                 >
                                   {group.totalDue > 0 ? (
@@ -3614,10 +3490,10 @@ export default function App() {
 
                           {isOpen && (
                             <div
-                              className={`border-t border-[#e8ede9] dark:border-[#232d28] ${
+                              className={`border-t border-[#efeae0] dark:border-[#232d28] ${
                                 group.orders.length > 1
-                                  ? 'grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-[#e8ede9] dark:divide-[#232d28]'
-                                  : 'divide-y divide-[#e8ede9] dark:divide-[#232d28]'
+                                  ? 'grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-[#efeae0] dark:divide-[#232d28]'
+                                  : 'divide-y divide-[#efeae0] dark:divide-[#232d28]'
                               }`}
                             >
                               {group.orders.map((order) => (
@@ -3812,6 +3688,20 @@ export default function App() {
         </button>
         <button
           type="button"
+          data-sound="primary"
+          onClick={() => {
+            setMoreSheetOpen(false);
+            handleOpenNewOrder();
+          }}
+          aria-label={t(lang, 'Ajouter une commande')}
+          className="h-full flex items-center justify-center cursor-pointer"
+        >
+          <span className="w-12 h-12 rounded-full bg-[#d8b268] text-[#0c110f] flex items-center justify-center shadow-md">
+            <Plus className="w-6 h-6 stroke-[2.5]" />
+          </span>
+        </button>
+        <button
+          type="button"
           data-sound="pop"
           onClick={() => {
             setMoreSheetOpen(false);
@@ -3828,36 +3718,18 @@ export default function App() {
         </button>
         <button
           type="button"
-          data-sound="coin"
-          onClick={() => {
-            setMoreSheetOpen(false);
-            navigateTab('history');
-          }}
-          className={`group fx-btn h-full flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium px-1 transition-colors cursor-pointer ${
-            tab === 'history'
-              ? 'text-[#f2cb57] font-bold'
-              : 'text-[#b7d1c5] hover:text-white'
-          }`}
-        >
-          <BarChart3 className="w-5 h-5 fx-ico-chart" />
-          <span className="truncate max-w-full">
-            {t(lang, 'Stats')}
-          </span>
-        </button>
-        <button
-          type="button"
           data-sound="expand"
           onClick={() => setMoreSheetOpen((o) => !o)}
           aria-expanded={moreSheetOpen}
           className={`group fx-btn h-full flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium px-1 transition-colors cursor-pointer ${
-            moreSheetOpen || tab === 'atelier' || tab === 'lots' || tab === 'settings' || tab === 'subscription'
+            moreSheetOpen || tab === 'atelier' || tab === 'history' || tab === 'lots' || tab === 'settings' || tab === 'subscription'
               ? 'text-[#f2cb57] font-bold'
               : 'text-[#b7d1c5] hover:text-white'
           }`}
         >
-          <MoreHorizontal className="w-5 h-5 fx-ico-layers" />
+          <Scissors className="w-5 h-5 fx-ico-snip" />
           <span className="truncate max-w-full">
-            {t(lang, 'Plus')}
+            {ta(lang, 'navAtelier')}
           </span>
         </button>
       </nav>
@@ -3873,7 +3745,7 @@ export default function App() {
             if (e.target === e.currentTarget) setMoreSheetOpen(false);
           }}
         >
-          <div className="w-full rounded-t-3xl bg-white dark:bg-[#121916] border-t border-[#dfe5e0] dark:border-[#232d28] pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-2xl overflow-hidden">
+          <div className="w-full rounded-t-3xl bg-white dark:bg-[#121916] border-t border-[#e9e3d7] dark:border-[#232d28] pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-2xl overflow-hidden">
             <div className="px-5 py-4 bg-[#0b3a29] text-white flex items-center justify-between">
               <span className="font-display text-lg font-semibold">
                 {brandTitle}
@@ -3903,11 +3775,24 @@ export default function App() {
 
               <button
                 type="button"
+                data-sound="coin"
+                onClick={() => {
+                  setMoreSheetOpen(false);
+                  navigateTab('history');
+                }}
+                className="min-h-[56px] p-3.5 rounded-2xl bg-[#faf7f2] dark:bg-[#19211d] border border-[#e9e3d7] dark:border-[#26322c] flex items-center gap-3 text-start text-sm font-semibold text-[#17221e] dark:text-[#f1f4f2]"
+              >
+                <BarChart3 className="w-5 h-5 shrink-0" />
+                <span>{t(lang, 'Stats')}</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => {
                   setMoreSheetOpen(false);
                   navigateTab('lots');
                 }}
-                className="min-h-[56px] p-3.5 rounded-2xl bg-[#f4f6f4] dark:bg-[#19211d] border border-[#dfe5e0] dark:border-[#26322c] flex items-center gap-3 text-start text-sm font-semibold text-[#101613] dark:text-[#f1f4f2]"
+                className="min-h-[56px] p-3.5 rounded-2xl bg-[#faf7f2] dark:bg-[#19211d] border border-[#e9e3d7] dark:border-[#26322c] flex items-center gap-3 text-start text-sm font-semibold text-[#17221e] dark:text-[#f1f4f2]"
               >
                 <Layers className="w-5 h-5 text-[#164a94] dark:text-[#66aaf9] shrink-0" />
                 <span>{t(lang, 'Lots')}</span>
@@ -3921,7 +3806,7 @@ export default function App() {
                       setMoreSheetOpen(false);
                       navigateTab('subscription');
                     }}
-                    className="min-h-[56px] p-3.5 rounded-2xl bg-[#f4f6f4] dark:bg-[#19211d] border border-[#dfe5e0] dark:border-[#26322c] flex items-center gap-3 text-start text-sm font-semibold text-[#101613] dark:text-[#f1f4f2]"
+                    className="min-h-[56px] p-3.5 rounded-2xl bg-[#faf7f2] dark:bg-[#19211d] border border-[#e9e3d7] dark:border-[#26322c] flex items-center gap-3 text-start text-sm font-semibold text-[#17221e] dark:text-[#f1f4f2]"
                   >
                     <CreditCard className="w-5 h-5 text-[#12797c] dark:text-[#4ad0d4] shrink-0" />
                     <span>{t(lang, 'Abonnement')}</span>
@@ -3932,7 +3817,7 @@ export default function App() {
                       setMoreSheetOpen(false);
                       navigateTab('settings');
                     }}
-                    className="min-h-[56px] p-3.5 rounded-2xl bg-[#f4f6f4] dark:bg-[#19211d] border border-[#dfe5e0] dark:border-[#26322c] flex items-center gap-3 text-start text-sm font-semibold text-[#101613] dark:text-[#f1f4f2]"
+                    className="min-h-[56px] p-3.5 rounded-2xl bg-[#faf7f2] dark:bg-[#19211d] border border-[#e9e3d7] dark:border-[#26322c] flex items-center gap-3 text-start text-sm font-semibold text-[#17221e] dark:text-[#f1f4f2]"
                   >
                     <Settings className="w-5 h-5 text-[#384952] dark:text-[#a9b5ae] shrink-0" />
                     <span>{t(lang, 'Paramètres')}</span>
@@ -3944,7 +3829,7 @@ export default function App() {
                         setMoreSheetOpen(false);
                         navigateTab('admin');
                       }}
-                      className="min-h-[56px] p-3.5 rounded-2xl bg-[#f4f6f4] dark:bg-[#19211d] border border-[#dfe5e0] dark:border-[#26322c] flex items-center gap-3 text-start text-sm font-semibold text-[#101613] dark:text-[#f1f4f2]"
+                      className="min-h-[56px] p-3.5 rounded-2xl bg-[#faf7f2] dark:bg-[#19211d] border border-[#e9e3d7] dark:border-[#26322c] flex items-center gap-3 text-start text-sm font-semibold text-[#17221e] dark:text-[#f1f4f2]"
                     >
                       <Shield className="w-5 h-5 text-[#a87e34] dark:text-[#f2cb57] shrink-0" />
                       <span>Admin</span>
@@ -3956,12 +3841,12 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setDarkMode((d) => !d)}
-                className="min-h-[56px] p-3.5 rounded-2xl bg-[#f4f6f4] dark:bg-[#19211d] border border-[#dfe5e0] dark:border-[#26322c] flex items-center gap-3 text-start text-sm font-semibold text-[#101613] dark:text-[#f1f4f2]"
+                className="min-h-[56px] p-3.5 rounded-2xl bg-[#faf7f2] dark:bg-[#19211d] border border-[#e9e3d7] dark:border-[#26322c] flex items-center gap-3 text-start text-sm font-semibold text-[#17221e] dark:text-[#f1f4f2]"
               >
                 {darkMode ? (
                   <Sun className="w-5 h-5 text-[#f2cb57] shrink-0" />
                 ) : (
-                  <Moon className="w-5 h-5 text-[#0f5c46] shrink-0" />
+                  <Moon className="w-5 h-5 text-[#14382c] shrink-0" />
                 )}
                 <span>{darkMode ? t(lang, 'Clair') : t(lang, 'Sombre')}</span>
               </button>
@@ -3985,7 +3870,7 @@ export default function App() {
                     setMoreSheetOpen(false);
                     setAuthModalOpen(true);
                   }}
-                  className="min-h-[56px] p-3.5 rounded-2xl bg-[#0f5c46] text-white flex items-center gap-3 text-start text-sm font-semibold"
+                  className="min-h-[56px] p-3.5 rounded-2xl bg-[#14382c] text-white flex items-center gap-3 text-start text-sm font-semibold"
                 >
                   <LogIn className="w-5 h-5 text-[#f2cb57] shrink-0" />
                   <span>{t(lang, 'Connexion')}</span>
@@ -4060,7 +3945,7 @@ export default function App() {
               if (e.target === e.currentTarget) setAuthModalOpen(false);
             }}
           >
-            <div className="relative w-full max-w-4xl max-h-[92dvh] overflow-y-auto rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] shadow-2xl grid grid-cols-1 lg:grid-cols-12">
+            <div className="relative w-full max-w-4xl max-h-[92dvh] overflow-y-auto rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] shadow-2xl grid grid-cols-1 lg:grid-cols-12">
               <button
                 type="button"
                 onClick={() => setAuthModalOpen(false)}
@@ -4168,10 +4053,10 @@ export default function App() {
                     <img
                       src="/pwa-192x192.png"
                       alt="Cahier du tailleur"
-                      className="w-9 h-9 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] shadow-xs"
+                      className="w-9 h-9 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] shadow-xs"
                     />
                     <div className="min-w-0">
-                      <p className="font-display font-bold text-sm leading-tight text-[#101613] dark:text-white truncate">
+                      <p className="font-display font-bold text-sm leading-tight text-[#17221e] dark:text-white truncate">
                         {t(lang, 'Cahier du tailleur')}
                       </p>
                       <p className="text-[10px] uppercase tracking-[0.14em] text-[#8c641c] dark:text-[#d8b268]">
@@ -4272,15 +4157,15 @@ export default function App() {
             }
           }}
         >
-          <div className="w-full max-w-md rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-6 space-y-4 shadow-2xl">
+          <div className="w-full max-w-md rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-6 space-y-4 shadow-2xl">
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-1">
-                <p className="text-xs font-semibold text-[#0f5c46] dark:text-[#d8b268]">
+                <p className="text-xs font-semibold text-[#14382c] dark:text-[#d8b268]">
                   {tsf(lang, 'updateVersionLabel', { version: latestAnnouncement.version })}
                 </p>
                 <h3
                   id="announcement-modal-title"
-                  className="font-display text-xl font-semibold text-[#101613] dark:text-[#f1f4f2]"
+                  className="font-display text-xl font-semibold text-[#17221e] dark:text-[#f1f4f2]"
                 >
                   {latestAnnouncement.title}
                 </h3>
@@ -4289,7 +4174,7 @@ export default function App() {
                 type="button"
                 onClick={() => dismissAnnouncement(latestAnnouncement.id)}
                 aria-label={t(lang, 'Fermer')}
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-[#5a6660] dark:text-[#a9b5ae] hover:bg-[#ebefec] dark:hover:bg-[#1b231f]"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-[#5a6660] dark:text-[#a9b5ae] hover:bg-[#f2eee6] dark:hover:bg-[#1b231f]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -4303,7 +4188,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => dismissAnnouncement(latestAnnouncement.id)}
-                className="min-h-[42px] px-5 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:text-[#0c110f] text-white text-sm font-semibold"
+                className="min-h-[42px] px-5 py-2 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:text-[#0c110f] text-white text-sm font-semibold"
               >
                 {ts(lang, 'understoodBtn')}
               </button>

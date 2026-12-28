@@ -383,7 +383,7 @@ export function AtelierProModal({
       }}
       className="fixed inset-0 z-50 bg-[#061710]/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
     >
-      <div className="w-full max-w-2xl max-h-[92dvh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#131916] border border-[#dfe5e0] dark:border-[#232d28] shadow-2xl overflow-hidden">
+      <div className="w-full max-w-2xl max-h-[92dvh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#131916] border border-[#e9e3d7] dark:border-[#232d28] shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="px-5 py-4 bg-gradient-to-r from-[#0a3f30] to-[#0d523e] text-white flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
@@ -406,7 +406,7 @@ export function AtelierProModal({
         </div>
 
         {/* Sub-tabs */}
-        <div className="px-4 py-2.5 bg-[#f4f6f4] dark:bg-[#0d1310] border-b border-[#dfe5e0] dark:border-[#232d28] flex items-center gap-1.5 overflow-x-auto shrink-0">
+        <div className="px-4 py-2.5 bg-[#faf7f2] dark:bg-[#0d1310] border-b border-[#e9e3d7] dark:border-[#232d28] flex items-center gap-1.5 overflow-x-auto shrink-0">
           {(
             [
               { id: 'workflow' as ModalTab, label: ta(lang, 'modalTabWorkflow') },
@@ -421,7 +421,7 @@ export function AtelierProModal({
               onClick={() => setActiveTab(tItem.id)}
               className={`min-h-[36px] px-3.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 activeTab === tItem.id
-                  ? 'bg-[#0f5c46] text-white dark:bg-[#d8b268] dark:text-[#0b0f0d]'
+                  ? 'bg-[#14382c] text-white dark:bg-[#d8b268] dark:text-[#0b0f0d]'
                   : 'text-[#4e5953] dark:text-[#a9b5ae] hover:bg-white dark:hover:bg-[#19211d]'
               }`}
             >
@@ -438,11 +438,11 @@ export function AtelierProModal({
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae]">
                   <span>{ta(lang, 'modalTabWorkflow')}</span>
-                  <span className="font-mono-num text-[#0f5c46] dark:text-[#d8b268]">{stagePct}%</span>
+                  <span className="font-mono-num text-[#14382c] dark:text-[#d8b268]">{stagePct}%</span>
                 </div>
                 <div className="h-1.5 rounded-full bg-[#e6ece7] dark:bg-[#1e2722] overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#0f5c46] to-[#d8b268] transition-all duration-300"
+                    className="h-full rounded-full bg-gradient-to-r from-[#14382c] to-[#d8b268] transition-all duration-300"
                     style={{ width: `${stagePct}%` }}
                   />
                 </div>
@@ -458,10 +458,10 @@ export function AtelierProModal({
                         onClick={() => handleSelectStage(st)}
                         className={`min-h-[38px] px-2.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 text-start cursor-pointer transition-all ${
                           active
-                            ? 'bg-[#0f5c46] border-[#0f5c46] text-white dark:bg-[#d8b268] dark:border-[#d8b268] dark:text-[#0b0f0d] shadow-xs'
+                            ? 'bg-[#14382c] border-[#14382c] text-white dark:bg-[#d8b268] dark:border-[#d8b268] dark:text-[#0b0f0d] shadow-xs'
                             : done
-                              ? 'bg-[#ebf4f0] border-[#b9decb] text-[#0f5c46] dark:bg-[#10241c] dark:border-[#1f4f3c] dark:text-[#36c18b]'
-                              : 'bg-white border-[#dfe5e0] text-[#4e5953] dark:bg-[#161e1a] dark:border-[#26322c] dark:text-[#a9b5ae]'
+                              ? 'bg-[#ebf4f0] border-[#b9decb] text-[#14382c] dark:bg-[#10241c] dark:border-[#1f4f3c] dark:text-[#36c18b]'
+                              : 'bg-white border-[#e9e3d7] text-[#4e5953] dark:bg-[#161e1a] dark:border-[#26322c] dark:text-[#a9b5ae]'
                         }`}
                       >
                         <Check className={`w-3.5 h-3.5 shrink-0 ${active || done ? 'opacity-100' : 'opacity-20'}`} />
@@ -479,7 +479,7 @@ export function AtelierProModal({
                   <select
                     value={draft.priority || 'normal'}
                     onChange={(e) => setDraft({ ...draft, priority: e.target.value as PriorityLevel })}
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2]"
+                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm text-[#17221e] dark:text-[#f1f4f2]"
                   >
                     <option value="normal">{ta(lang, 'prio_normal')}</option>
                     <option value="haute">{ta(lang, 'prio_haute')}</option>
@@ -493,7 +493,7 @@ export function AtelierProModal({
                     type="date"
                     value={draft.fittingDate || ''}
                     onChange={(e) => setDraft({ ...draft, fittingDate: e.target.value })}
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2]"
+                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm text-[#17221e] dark:text-[#f1f4f2]"
                   />
                 </label>
 
@@ -504,7 +504,7 @@ export function AtelierProModal({
                     placeholder={ta(lang, 'workersPlaceholder')}
                     value={draft.assignedTo || ''}
                     onChange={(e) => setDraft({ ...draft, assignedTo: e.target.value })}
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2]"
+                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm text-[#17221e] dark:text-[#f1f4f2]"
                   />
                 </label>
 
@@ -516,7 +516,7 @@ export function AtelierProModal({
                     step="any"
                     value={draft.workerPay ?? ''}
                     onChange={(e) => setDraft({ ...draft, workerPay: Number(e.target.value) || 0 })}
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm font-mono-num text-[#101613] dark:text-[#f1f4f2]"
+                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm font-mono-num text-[#17221e] dark:text-[#f1f4f2]"
                   />
                 </label>
 
@@ -528,7 +528,7 @@ export function AtelierProModal({
                     step="any"
                     value={draft.discount ?? ''}
                     onChange={(e) => setDraft({ ...draft, discount: Number(e.target.value) || 0 })}
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm font-mono-num text-[#101613] dark:text-[#f1f4f2]"
+                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm font-mono-num text-[#17221e] dark:text-[#f1f4f2]"
                   />
                 </label>
 
@@ -539,7 +539,7 @@ export function AtelierProModal({
                     onChange={(e) =>
                       setDraft({ ...draft, paymentChannel: e.target.value as PaymentChannel })
                     }
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2]"
+                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm text-[#17221e] dark:text-[#f1f4f2]"
                   >
                     <option value="especes">{ta(lang, 'pay_especes')}</option>
                     <option value="mtn_momo">{ta(lang, 'pay_mtn_momo')}</option>
@@ -550,12 +550,12 @@ export function AtelierProModal({
                 </label>
               </div>
 
-              <label className="flex items-center gap-2.5 text-sm font-medium text-[#101613] dark:text-[#e9eeeb] cursor-pointer">
+              <label className="flex items-center gap-2.5 text-sm font-medium text-[#17221e] dark:text-[#e9eeeb] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={Boolean(draft.isQuote)}
                   onChange={(e) => setDraft({ ...draft, isQuote: e.target.checked })}
-                  className="w-4 h-4 accent-[#0f5c46]"
+                  className="w-4 h-4 accent-[#14382c]"
                 />
                 <span>{ta(lang, 'isQuoteLabel')}</span>
               </label>
@@ -565,7 +565,7 @@ export function AtelierProModal({
                 href={waHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group fx-btn w-full min-h-[44px] px-4 rounded-xl border border-[#b9decb] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] text-sm font-semibold text-[#0f5c46] dark:text-[#36c18b] flex items-center justify-center gap-2 hover:bg-[#dceee5] transition-colors"
+                className="group fx-btn w-full min-h-[44px] px-4 rounded-xl border border-[#b9decb] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] text-sm font-semibold text-[#14382c] dark:text-[#36c18b] flex items-center justify-center gap-2 hover:bg-[#dceee5] transition-colors"
               >
                 <MessageCircle className="w-4 h-4 fx-ico-chat" />
                 <span>{ta(lang, 'shareTracking')}</span>
@@ -583,7 +583,7 @@ export function AtelierProModal({
                     value={draft.fabricType || ''}
                     onChange={(e) => setDraft({ ...draft, fabricType: e.target.value })}
                     placeholder={ta(lang, 'fabricPlaceholder')}
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2]"
+                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm text-[#17221e] dark:text-[#f1f4f2]"
                   />
                 </label>
                 <label className="space-y-1 text-xs font-semibold text-[#3b4741] dark:text-[#c7d2cb]">
@@ -593,7 +593,7 @@ export function AtelierProModal({
                     value={draft.fabricColor || ''}
                     onChange={(e) => setDraft({ ...draft, fabricColor: e.target.value })}
                     placeholder={ta(lang, 'colorPlaceholder')}
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2]"
+                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm text-[#17221e] dark:text-[#f1f4f2]"
                   />
                 </label>
                 <label className="space-y-1 text-xs font-semibold text-[#3b4741] dark:text-[#c7d2cb]">
@@ -603,7 +603,7 @@ export function AtelierProModal({
                     value={draft.fabricLength || ''}
                     onChange={(e) => setDraft({ ...draft, fabricLength: e.target.value })}
                     placeholder={ta(lang, 'lengthPlaceholder')}
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2]"
+                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm text-[#17221e] dark:text-[#f1f4f2]"
                   />
                 </label>
                 <label className="space-y-1 text-xs font-semibold text-[#3b4741] dark:text-[#c7d2cb]">
@@ -611,7 +611,7 @@ export function AtelierProModal({
                   <select
                     value={draft.suppliesBy || 'client'}
                     onChange={(e) => setDraft({ ...draft, suppliesBy: e.target.value as SuppliesOwner })}
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2]"
+                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm text-[#17221e] dark:text-[#f1f4f2]"
                   >
                     <option value="client">{ta(lang, 'sup_client')}</option>
                     <option value="atelier">{ta(lang, 'sup_atelier')}</option>
@@ -621,10 +621,10 @@ export function AtelierProModal({
               </div>
 
               {/* Voice Memo */}
-              <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-[#f7f9f7] dark:bg-[#0d1310] p-3.5 space-y-2.5">
+              <div className="rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-[#fcfaf6] dark:bg-[#0d1310] p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#101613] dark:text-[#f1f4f2] flex items-center gap-1.5">
-                    <Mic className="w-4 h-4 text-[#0f5c46] dark:text-[#d8b268]" />
+                  <span className="text-xs font-bold text-[#17221e] dark:text-[#f1f4f2] flex items-center gap-1.5">
+                    <Mic className="w-4 h-4 text-[#14382c] dark:text-[#d8b268]" />
                     {ta(lang, 'voiceNoteTitle')}
                   </span>
                   <div className="flex items-center gap-2">
@@ -644,7 +644,7 @@ export function AtelierProModal({
                         data-sound="capture"
                         aria-label={`${ta(lang, 'voiceNoteTitle')} — ${ta(lang, 'recordStart')}`}
                         onClick={() => void startRecording()}
-                        className="min-h-[34px] px-3 rounded-lg bg-[#0f5c46] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                        className="min-h-[34px] px-3 rounded-lg bg-[#14382c] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                       >
                         <Mic className="w-3.5 h-3.5" />
                         {ta(lang, 'recordStart')}
@@ -674,10 +674,10 @@ export function AtelierProModal({
               </div>
 
               {/* Photo Sketch Annotator */}
-              <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-[#f7f9f7] dark:bg-[#0d1310] p-3.5 space-y-2.5">
+              <div className="rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-[#fcfaf6] dark:bg-[#0d1310] p-3.5 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#101613] dark:text-[#f1f4f2] flex items-center gap-1.5">
-                    <PenLine className="w-4 h-4 text-[#0f5c46] dark:text-[#d8b268]" />
+                  <span className="text-xs font-bold text-[#17221e] dark:text-[#f1f4f2] flex items-center gap-1.5">
+                    <PenLine className="w-4 h-4 text-[#14382c] dark:text-[#d8b268]" />
                     {ta(lang, 'sketchTitle')}
                   </span>
                   <div className="flex items-center gap-1.5">
@@ -689,7 +689,7 @@ export function AtelierProModal({
                         onClick={() => setPenColor(c)}
                         style={{ backgroundColor: c }}
                         className={`w-5 h-5 rounded-full border-2 cursor-pointer ${
-                          penColor === c ? 'border-[#0f5c46] scale-110' : 'border-black/20'
+                          penColor === c ? 'border-[#14382c] scale-110' : 'border-black/20'
                         }`}
                       />
                     ))}
@@ -697,7 +697,7 @@ export function AtelierProModal({
                       type="button"
                       data-sound="delete"
                       onClick={handleClearSketch}
-                      className="ms-1 px-2 py-1 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      className="ms-1 px-2 py-1 rounded-lg border border-[#e9e3d7] dark:border-[#2a3630] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Eraser className="w-3 h-3" />
                       {ta(lang, 'clearSketch')}
@@ -707,7 +707,7 @@ export function AtelierProModal({
                         type="button"
                         data-sound="success"
                         onClick={handleSaveSketch}
-                        className="px-2.5 py-1 rounded-lg bg-[#0f5c46] text-white text-[11px] font-semibold cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg bg-[#14382c] text-white text-[11px] font-semibold cursor-pointer"
                       >
                         {ta(lang, 'saveBtn')}
                       </button>
@@ -736,9 +736,9 @@ export function AtelierProModal({
                     {measurementHistory.map((snap, i) => (
                       <div
                         key={`${snap.date}-${i}`}
-                        className="rounded-xl border border-[#dfe5e0] dark:border-[#232d28] px-3 py-2 text-xs flex flex-wrap items-center gap-x-2 gap-y-1"
+                        className="rounded-xl border border-[#e9e3d7] dark:border-[#232d28] px-3 py-2 text-xs flex flex-wrap items-center gap-x-2 gap-y-1"
                       >
-                        <span className="font-mono-num font-bold text-[#0f5c46] dark:text-[#d8b268]">
+                        <span className="font-mono-num font-bold text-[#14382c] dark:text-[#d8b268]">
                           {formatDateDisplay(snap.date)}
                         </span>
                         <span className="text-[#4e5953] dark:text-[#a9b5ae]">
@@ -760,13 +760,13 @@ export function AtelierProModal({
               {/* Printable Bag Tag with Real Scannable Code-39 Barcode */}
               <div
                 id="printable-receipt"
-                className="rounded-2xl border-2 border-dashed border-[#0f5c46]/40 dark:border-[#d8b268]/40 bg-[#fafbf9] dark:bg-[#0d1310] p-4 space-y-2.5 text-center"
+                className="rounded-2xl border-2 border-dashed border-[#14382c]/40 dark:border-[#d8b268]/40 bg-[#fafbf9] dark:bg-[#0d1310] p-4 space-y-2.5 text-center"
               >
-                <div className="flex items-center justify-between text-xs font-bold text-[#0f5c46] dark:text-[#d8b268]">
+                <div className="flex items-center justify-between text-xs font-bold text-[#14382c] dark:text-[#d8b268]">
                   <span>{brandTitle}</span>
                   <span className="font-mono-num">{trackingCode}</span>
                 </div>
-                <p className="font-display text-lg font-bold text-[#101613] dark:text-[#f1f4f2]">
+                <p className="font-display text-lg font-bold text-[#17221e] dark:text-[#f1f4f2]">
                   {order.nom} · {order.habit}
                 </p>
                 <p className="text-xs text-[#4e5953] dark:text-[#a9b5ae]">
@@ -783,7 +783,7 @@ export function AtelierProModal({
                     aria-label={`Barcode ${trackingCode}`}
                   >
                     {barcode.bars.map((b, i) => (
-                      <rect key={i} x={b.x} y={4} width={b.w} height={40} fill="#101613" />
+                      <rect key={i} x={b.x} y={4} width={b.w} height={40} fill="#17221e" />
                     ))}
                   </svg>
                 </div>
@@ -791,7 +791,7 @@ export function AtelierProModal({
                   type="button"
                   data-sound="tap"
                   onClick={() => window.print()}
-                  className="no-print mt-1 inline-flex items-center gap-1.5 min-h-[38px] px-4 rounded-xl bg-[#0f5c46] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d] text-xs font-semibold cursor-pointer"
+                  className="no-print mt-1 inline-flex items-center gap-1.5 min-h-[38px] px-4 rounded-xl bg-[#14382c] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d] text-xs font-semibold cursor-pointer"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span>{ta(lang, 'printTag')}</span>
@@ -810,7 +810,7 @@ export function AtelierProModal({
                     value={altNote}
                     onChange={(e) => setAltNote(e.target.value)}
                     placeholder={ta(lang, 'altPlaceholder')}
-                    className="flex-1 min-h-[42px] px-3 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm"
+                    className="flex-1 min-h-[42px] px-3 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm"
                   />
                   <input
                     type="number"
@@ -818,12 +818,12 @@ export function AtelierProModal({
                     value={altCost}
                     onChange={(e) => setAltCost(e.target.value)}
                     placeholder={ta(lang, 'altCostPlaceholder')}
-                    className="w-full sm:w-28 min-h-[42px] px-3 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm font-mono-num"
+                    className="w-full sm:w-28 min-h-[42px] px-3 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm font-mono-num"
                   />
                   <button
                     type="submit"
                     data-sound="success"
-                    className="min-h-[42px] px-4 rounded-xl bg-[#0f5c46] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d] text-xs font-semibold flex items-center justify-center gap-1 shrink-0 cursor-pointer"
+                    className="min-h-[42px] px-4 rounded-xl bg-[#14382c] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d] text-xs font-semibold flex items-center justify-center gap-1 shrink-0 cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
                     <span>OK</span>
@@ -838,10 +838,10 @@ export function AtelierProModal({
                   (draft.alterations ?? []).map((alt) => (
                     <div
                       key={alt.id}
-                      className="rounded-xl border border-[#dfe5e0] dark:border-[#232d28] px-3.5 py-2.5 flex items-center justify-between gap-2"
+                      className="rounded-xl border border-[#e9e3d7] dark:border-[#232d28] px-3.5 py-2.5 flex items-center justify-between gap-2"
                     >
                       <div className="min-w-0">
-                        <p className="text-sm font-medium text-[#101613] dark:text-[#f1f4f2] truncate">
+                        <p className="text-sm font-medium text-[#17221e] dark:text-[#f1f4f2] truncate">
                           {alt.note}
                         </p>
                         <p className="text-[11px] font-mono-num text-[#6c7770]">
@@ -855,7 +855,7 @@ export function AtelierProModal({
                           onClick={() => handleCycleAltStatus(alt.id)}
                           className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer ${
                             alt.status === 'terminee'
-                              ? 'bg-[#ebf4f0] text-[#0f5c46] dark:bg-[#10241c] dark:text-[#36c18b]'
+                              ? 'bg-[#ebf4f0] text-[#14382c] dark:bg-[#10241c] dark:text-[#36c18b]'
                               : alt.status === 'prete'
                                 ? 'bg-[#f7f1e3] text-[#8c641c] dark:bg-[#262116] dark:text-[#d8b268]'
                                 : 'bg-[#fdf2f2] text-[#b92b27] dark:bg-[#2d1616] dark:text-[#f27c75]'
@@ -882,12 +882,12 @@ export function AtelierProModal({
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3.5 bg-[#f4f6f4] dark:bg-[#0d1310] border-t border-[#dfe5e0] dark:border-[#232d28] flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-3.5 bg-[#faf7f2] dark:bg-[#0d1310] border-t border-[#e9e3d7] dark:border-[#232d28] flex items-center justify-between gap-3 shrink-0">
           <span
             className={`text-xs font-semibold truncate ${
               saveError
                 ? 'text-[#b92b27] dark:text-[#f27c75]'
-                : 'text-[#0f5c46] dark:text-[#36c18b]'
+                : 'text-[#14382c] dark:text-[#36c18b]'
             }`}
           >
             {saveError
@@ -900,7 +900,7 @@ export function AtelierProModal({
             type="button"
             data-sound="success"
             onClick={() => handleSave()}
-            className="fx-sheen fx-btn min-h-[42px] px-5 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d] text-sm font-bold inline-flex items-center gap-2 cursor-pointer"
+            className="fx-sheen fx-btn min-h-[42px] px-5 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d] text-sm font-bold inline-flex items-center gap-2 cursor-pointer"
           >
             <Save className="w-4 h-4 relative z-10" />
             <span className="relative z-10">{ta(lang, 'saveBtn')}</span>

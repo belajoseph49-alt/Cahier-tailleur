@@ -85,7 +85,7 @@ export function PinSettingsSection({
     <form onSubmit={(e) => void handleSubmit(e)} className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <h3 className="text-base font-display font-semibold text-[#101613] dark:text-[#f1f4f2] flex items-center gap-2">
+          <h3 className="text-base font-display font-semibold text-[#17221e] dark:text-[#f1f4f2] flex items-center gap-2">
             <KeyRound className="w-4 h-4 text-[#8c641c] dark:text-[#d8b268]" />
             <span>{ts(lang, 'pinTitle')}</span>
           </h3>
@@ -97,7 +97,7 @@ export function PinSettingsSection({
         <span
           className={`text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap ${
             hasPin
-              ? 'text-[#0f5c46] dark:text-[#36c18b]'
+              ? 'text-[#14382c] dark:text-[#36c18b]'
               : 'text-[#9e6e1d] dark:text-[#dfb55b]'
           }`}
         >
@@ -124,7 +124,7 @@ export function PinSettingsSection({
       {savedNotice && (
         <div
           role="status"
-          className="rounded-xl border border-[#cce3d8] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] px-3.5 py-2.5 text-sm font-medium text-[#0f5c46] dark:text-[#36c18b] flex items-center gap-2"
+          className="rounded-xl border border-[#cce3d8] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] px-3.5 py-2.5 text-sm font-medium text-[#14382c] dark:text-[#36c18b] flex items-center gap-2"
         >
           <Check className="w-4 h-4" />
           <span>{ts(lang, 'pinSavedBanner')}</span>
@@ -167,7 +167,7 @@ export function PinSettingsSection({
         <button
           type="submit"
           disabled={saving}
-          className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold disabled:opacity-60 transition-colors whitespace-nowrap"
+          className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold disabled:opacity-60 transition-colors whitespace-nowrap"
         >
           {saving
             ? ts(lang, 'saving')

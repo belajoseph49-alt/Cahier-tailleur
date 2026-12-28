@@ -72,6 +72,8 @@ export function ClientsView({
 }: ClientsViewProps) {
   const [openMeasures, setOpenMeasures] = useState<Set<string>>(new Set());
   const [tryOnClient, setTryOnClient] = useState<string | null>(null);
+  // Liste simple ; toucher un nom ouvre la fiche du client.
+  const [openedKey, setOpenedKey] = useState<string | null>(null);
   const [confirmDeleteKey, setConfirmDeleteKey] = useState<string | null>(null);
   const [deletingKey, setDeletingKey] = useState<string | null>(null);
 
@@ -208,17 +210,17 @@ export function ClientsView({
   return (
     <section className="space-y-6">
       {/* Header row */}
-      <div className="space-y-4 pb-5 border-b border-[#dfe5e0] dark:border-[#232d28]">
+      <div className="space-y-4 pb-5 border-b border-[#e9e3d7] dark:border-[#232d28]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="lg:hidden text-xl sm:text-2xl font-display font-semibold tracking-tight text-[#101613] dark:text-[#f1f4f2]">
+            <h2 className="lg:hidden text-xl sm:text-2xl font-display font-semibold tracking-tight text-[#17221e] dark:text-[#f1f4f2]">
               {t(lang, 'Clients')}{' '}
               <span className="text-base font-medium font-mono-num text-[#6c7770] dark:text-[#89988f]">
                 ({visible.length})
               </span>
             </h2>
             <p className="text-xs sm:text-sm text-[#5b665f] dark:text-[#a9b5ae] mt-1 lg:mt-0">
-              <span className="hidden lg:inline font-mono-num font-semibold text-[#101613] dark:text-[#f1f4f2]">
+              <span className="hidden lg:inline font-mono-num font-semibold text-[#17221e] dark:text-[#f1f4f2]">
                 {visible.length} {visible.length > 1 ? t(lang, 'clients') : ts(lang, 'clientSingular')} ·{' '}
               </span>
               {ts(lang, 'clientsSafeSub')}
@@ -231,8 +233,8 @@ export function ClientsView({
               onClick={() => setShowCampaignStudio((v) => !v)}
               className={`flex-1 sm:flex-initial min-h-[42px] px-4 py-2 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-colors whitespace-nowrap ${
                 showCampaignStudio
-                  ? 'bg-[#0f5c46] text-white shadow-xs'
-                  : 'border border-[#b9decb] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] text-[#0f5c46] dark:text-[#36c18b] hover:bg-[#dceee5] dark:hover:bg-[#163126]'
+                  ? 'bg-[#14382c] text-white shadow-xs'
+                  : 'border border-[#b9decb] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] text-[#14382c] dark:text-[#36c18b] hover:bg-[#dceee5] dark:hover:bg-[#163126]'
               }`}
             >
               <Megaphone className="w-4 h-4 shrink-0" />
@@ -243,7 +245,7 @@ export function ClientsView({
             <button
               type="button"
               onClick={() => setShowAddClient((v) => !v)}
-              className="flex-1 sm:flex-initial min-h-[42px] px-4 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shadow-xs"
+              className="flex-1 sm:flex-initial min-h-[42px] px-4 py-2 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shadow-xs"
             >
               <UserPlus className="w-4 h-4 shrink-0" />
               <span>{ts(lang, 'addClientBtn')}</span>
@@ -262,7 +264,7 @@ export function ClientsView({
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={t(lang, 'Chercher un client')}
             aria-label={t(lang, 'Chercher un client')}
-            className="w-full min-h-[44px] ps-10 pe-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm text-[#101613] dark:text-[#f1f4f2] placeholder:text-[#7b8780] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
+            className="w-full min-h-[44px] ps-10 pe-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm text-[#17221e] dark:text-[#f1f4f2] placeholder:text-[#7b8780] focus:outline-none focus:ring-2 focus:ring-[#14382c] dark:focus:ring-[#36c18b]"
           />
         </div>
       </div>
@@ -271,10 +273,10 @@ export function ClientsView({
       {showAddClient && (
         <form
           onSubmit={(e) => void handleSaveNewClient(e)}
-          className="rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-4 shadow-xs"
+          className="rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-4 shadow-xs"
         >
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-base font-display font-semibold text-[#101613] dark:text-[#f1f4f2] flex items-center gap-2">
+            <h3 className="text-base font-display font-semibold text-[#17221e] dark:text-[#f1f4f2] flex items-center gap-2">
               <UserPlus className="w-4 h-4 text-[#a87e34] dark:text-[#d8b268]" />
               <span>{ts(lang, 'addClientFormTitle')}</span>
             </h3>
@@ -282,7 +284,7 @@ export function ClientsView({
               type="button"
               onClick={() => setShowAddClient(false)}
               aria-label={ts(lang, 'close')}
-              className="p-1.5 rounded-lg text-[#5b665f] dark:text-[#a9b5ae] hover:bg-[#ebefec] dark:hover:bg-[#1e2722]"
+              className="p-1.5 rounded-lg text-[#5b665f] dark:text-[#a9b5ae] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722]"
             >
               <X className="w-4 h-4" />
             </button>
@@ -294,7 +296,7 @@ export function ClientsView({
               value={newClientName}
               onChange={(e) => setNewClientName(e.target.value)}
               placeholder={ts(lang, 'clientFullNamePh')}
-              className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2] placeholder:text-[#7b8780] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
+              className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm text-[#17221e] dark:text-[#f1f4f2] placeholder:text-[#7b8780] focus:outline-none focus:ring-2 focus:ring-[#14382c] dark:focus:ring-[#36c18b]"
             />
             <input
               type="tel"
@@ -302,28 +304,28 @@ export function ClientsView({
               value={newClientPhone}
               onChange={(e) => setNewClientPhone(e.target.value)}
               placeholder={ts(lang, 'clientWhatsappPh')}
-              className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-mono-num text-[#101613] dark:text-[#f1f4f2] placeholder:text-[#7b8780] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
+              className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm font-mono-num text-[#17221e] dark:text-[#f1f4f2] placeholder:text-[#7b8780] focus:outline-none focus:ring-2 focus:ring-[#14382c] dark:focus:ring-[#36c18b]"
             />
             <input
               type="text"
               value={newClientNote}
               onChange={(e) => setNewClientNote(e.target.value)}
               placeholder={ts(lang, 'clientNotePh')}
-              className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2] placeholder:text-[#7b8780] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
+              className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm text-[#17221e] dark:text-[#f1f4f2] placeholder:text-[#7b8780] focus:outline-none focus:ring-2 focus:ring-[#14382c] dark:focus:ring-[#36c18b]"
             />
           </div>
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setShowAddClient(false)}
-              className="min-h-[40px] px-4 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae] hover:bg-[#ebefec] dark:hover:bg-[#1e2722]"
+              className="min-h-[40px] px-4 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722]"
             >
               {ts(lang, 'cancel')}
             </button>
             <button
               type="submit"
               disabled={savingClient || !newClientName.trim()}
-              className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs font-semibold disabled:opacity-50"
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs font-semibold disabled:opacity-50"
             >
               {savingClient ? ts(lang, 'saving') : ts(lang, 'saveClientBtn')}
             </button>
@@ -333,14 +335,14 @@ export function ClientsView({
 
       {/* WhatsApp Campaigns & Relances Studio */}
       {showCampaignStudio && (
-        <div className="rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-5 shadow-xs">
+        <div className="rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-5 shadow-xs">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-[#f7f1e3] dark:bg-[#262116] border border-[#e3d4b5] dark:border-[#4b3e24] flex items-center justify-center text-[#a87e34] dark:text-[#d8b268] shrink-0">
                 <Sparkles className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-base sm:text-lg font-display font-semibold text-[#101613] dark:text-[#f1f4f2]">
+                <h3 className="text-base sm:text-lg font-display font-semibold text-[#17221e] dark:text-[#f1f4f2]">
                   {ts(lang, 'campaignStudioTitle')}
                 </h3>
                 <p className="text-xs sm:text-sm text-[#5b665f] dark:text-[#a9b5ae] mt-0.5">
@@ -352,7 +354,7 @@ export function ClientsView({
               type="button"
               onClick={() => setShowCampaignStudio(false)}
               aria-label={ts(lang, 'close')}
-              className="p-1.5 rounded-lg text-[#5b665f] dark:text-[#a9b5ae] hover:bg-[#ebefec] dark:hover:bg-[#1e2722]"
+              className="p-1.5 rounded-lg text-[#5b665f] dark:text-[#a9b5ae] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722]"
             >
               <X className="w-4 h-4" />
             </button>
@@ -373,7 +375,7 @@ export function ClientsView({
                   className={`min-h-[42px] px-3 py-2 rounded-xl border text-xs font-semibold text-start transition-colors ${
                     active
                       ? 'border-[#0f1512] bg-[#0f1512] text-white dark:border-[#d8b268] dark:bg-[#d8b268] dark:text-[#0b0f0d]'
-                      : 'border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-[#101613] dark:text-[#f1f4f2] hover:bg-[#e7ece8] dark:hover:bg-[#1b241f]'
+                      : 'border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-[#17221e] dark:text-[#f1f4f2] hover:bg-[#e7ece8] dark:hover:bg-[#1b241f]'
                   }`}
                 >
                   {ts(lang, `camp_${tpl.id}` as ScreenKey)}
@@ -393,7 +395,7 @@ export function ClientsView({
                   value={modelTitle}
                   onChange={(e) => setModelTitle(e.target.value)}
                   placeholder={ts(lang, 'campaignModelPh')}
-                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
+                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#14382c] dark:focus:ring-[#36c18b]"
                 />
               </label>
               <label className="block space-y-1">
@@ -405,7 +407,7 @@ export function ClientsView({
                   value={modelPrice}
                   onChange={(e) => setModelPrice(e.target.value)}
                   placeholder="15 000 FCFA"
-                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-mono-num text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
+                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm font-mono-num text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#14382c] dark:focus:ring-[#36c18b]"
                 />
               </label>
             </div>
@@ -421,17 +423,17 @@ export function ClientsView({
                 value={customText}
                 onChange={(e) => setCustomText(e.target.value)}
                 placeholder={ts(lang, 'campaignCustomPh')}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#14382c] dark:focus:ring-[#36c18b]"
               />
             </label>
           )}
 
           {/* Message Preview */}
-          <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-[#f4f6f4] dark:bg-[#0d1310] p-4 space-y-1.5">
+          <div className="rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-[#faf7f2] dark:bg-[#0d1310] p-4 space-y-1.5">
             <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#a87e34] dark:text-[#d8b268]">
               {tsf(lang, 'campaignPreviewLabel', { name: previewClientName })}
             </p>
-            <pre className="text-xs sm:text-sm text-[#101613] dark:text-[#f1f4f2] whitespace-pre-wrap font-sans leading-relaxed">
+            <pre className="text-xs sm:text-sm text-[#17221e] dark:text-[#f1f4f2] whitespace-pre-wrap font-sans leading-relaxed">
               {previewMessage}
             </pre>
           </div>
@@ -454,7 +456,7 @@ export function ClientsView({
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => markSent(nextUnsentClient.clientKey)}
-                  className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] text-white text-sm font-semibold flex items-center gap-2 transition-colors whitespace-nowrap"
+                  className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] text-white text-sm font-semibold flex items-center gap-2 transition-colors whitespace-nowrap"
                 >
                   <Send className="w-4 h-4 shrink-0" />
                   <span>
@@ -466,7 +468,7 @@ export function ClientsView({
                   </span>
                 </a>
               ) : whatsappClients.length > 0 ? (
-                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0f5c46] dark:text-[#36c18b]">
+                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#14382c] dark:text-[#36c18b]">
                   <Check className="w-4 h-4" />
                   <span>{tsf(lang, 'campaignAllSent', { count: whatsappClients.length })}</span>
                 </span>
@@ -479,10 +481,10 @@ export function ClientsView({
               <button
                 type="button"
                 onClick={() => void handleCopyCampaign()}
-                className="min-h-[44px] px-4 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#19211d] text-xs sm:text-sm font-semibold text-[#101613] dark:text-[#f1f4f2] hover:bg-[#eff3f0] dark:hover:bg-[#222d27] flex items-center gap-1.5 whitespace-nowrap"
+                className="min-h-[44px] px-4 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#19211d] text-xs sm:text-sm font-semibold text-[#17221e] dark:text-[#f1f4f2] hover:bg-[#eff3f0] dark:hover:bg-[#222d27] flex items-center gap-1.5 whitespace-nowrap"
               >
                 {copiedMsg ? (
-                  <Check className="w-4 h-4 text-[#0f5c46] dark:text-[#36c18b]" />
+                  <Check className="w-4 h-4 text-[#14382c] dark:text-[#36c18b]" />
                 ) : (
                   <Copy className="w-4 h-4" />
                 )}
@@ -494,7 +496,7 @@ export function ClientsView({
               <button
                 type="button"
                 onClick={() => setSentKeys(new Set())}
-                className="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] text-xs font-semibold text-[#5b665f] dark:text-[#a9b5ae] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] flex items-center gap-1.5"
+                className="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#e9e3d7] dark:border-[#2a3630] text-xs font-semibold text-[#5b665f] dark:text-[#a9b5ae] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] flex items-center gap-1.5"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>{tsf(lang, 'campaignReset', { done: sentKeys.size, total: whatsappClients.length })}</span>
@@ -506,12 +508,44 @@ export function ClientsView({
 
       {/* Client Cards */}
       {visible.length === 0 ? (
-        <div className="rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-10 text-center text-sm text-[#5b665f] dark:text-[#a9b5ae]">
+        <div className="rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-10 text-center text-sm text-[#5b665f] dark:text-[#a9b5ae]">
           {ts(lang, 'clientsEmpty')}
         </div>
+      ) : !visible.some((c) => c.clientKey === openedKey) ? (
+        <div className="max-w-xl mx-auto w-full space-y-2">
+          {visible.map((client) => (
+            <button
+              key={client.clientKey}
+              type="button"
+              onClick={() => setOpenedKey(client.clientKey)}
+              className="w-full min-h-[64px] rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] px-3 py-2 flex items-center gap-3 text-start cursor-pointer"
+            >
+              <span aria-hidden="true" className="w-10 h-10 rounded-full bg-[#f2eee6] dark:bg-[#241f14] flex items-center justify-center text-xs font-bold shrink-0">
+                {client.nom.trim().slice(0, 2).toUpperCase()}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold truncate">{client.nom}</span>
+                <span className="block text-xs text-[#6c7770] dark:text-[#89988f] ltr-num">{client.tel}</span>
+              </span>
+              {client.totalBalance > 0 && (
+                <span className="text-xs font-semibold rounded-full px-2.5 py-1 bg-[#fbf0d9] text-[#6b4a0c] whitespace-nowrap ltr-num">
+                  {formatMoney(client.totalBalance)}
+                </span>
+              )}
+              <span aria-hidden="true" className="text-xl text-[#a5aca8] rtl:rotate-180">›</span>
+            </button>
+          ))}
+        </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
-          {visible.map((client) => {
+        <div className="max-w-xl mx-auto w-full space-y-3">
+          <button
+            type="button"
+            onClick={() => setOpenedKey(null)}
+            className="min-h-[44px] px-4 rounded-full border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm font-semibold cursor-pointer"
+          >
+            ‹ {t(lang, 'Mes Clients')}
+          </button>
+          {visible.filter((c) => c.clientKey === openedKey).map((client) => {
             const group = clientGroupByKey.get(client.clientKey);
             const fallbackGroup: ClientGroup = group ?? {
               key: client.clientKey,
@@ -544,14 +578,14 @@ export function ClientsView({
               fallbackGroup.latestMeasurements,
               fallbackGroup.latestAutres,
             );
-            const isMeasuresOpen = openMeasures.has(client.clientKey);
+            const isMeasuresOpen = !openMeasures.has(client.clientKey);
             const isSent = sentKeys.has(client.clientKey);
             const isConfirmingDel = confirmDeleteKey === client.clientKey;
 
             return (
               <div
                 key={client.clientKey}
-                className="h-full rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 flex flex-col gap-4 transition-all hover:border-[#c2cdc5] dark:hover:border-[#324039]"
+                className="h-full rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 flex flex-col gap-4 transition-all hover:border-[#c2cdc5] dark:hover:border-[#324039]"
               >
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3.5 min-w-0">
@@ -560,13 +594,13 @@ export function ClientsView({
                       className={`w-12 h-12 rounded-2xl shrink-0 flex items-center justify-center font-display text-lg font-semibold uppercase border ${
                         fallbackGroup.hasLate
                           ? 'bg-[#fdf2f2] dark:bg-[#2d1616] border-[#f2c4c2] dark:border-[#6e3030] text-[#b92b27] dark:text-[#f27c75]'
-                          : 'bg-[#ebf4f0] dark:bg-[#10241c] border-[#cce3d8] dark:border-[#1f4f3c] text-[#0f5c46] dark:text-[#36c18b]'
+                          : 'bg-[#ebf4f0] dark:bg-[#10241c] border-[#cce3d8] dark:border-[#1f4f3c] text-[#14382c] dark:text-[#36c18b]'
                       }`}
                     >
                       {client.nom.trim().charAt(0) || '?'}
                     </span>
                     <div className="min-w-0">
-                      <h3 className="text-base sm:text-lg font-display font-semibold text-[#101613] dark:text-[#f1f4f2] truncate">
+                      <h3 className="text-base sm:text-lg font-display font-semibold text-[#17221e] dark:text-[#f1f4f2] truncate">
                         {client.nom}
                       </h3>
                       <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae] mt-0.5 flex flex-wrap items-center gap-x-1.5">
@@ -579,7 +613,7 @@ export function ClientsView({
                           {client.ordersCount > 1 ? t(lang, 'commandes') : t(lang, 'commande')}
                         </span>
                         {isSent && (
-                          <span className="text-[#0f5c46] dark:text-[#36c18b] font-semibold">
+                          <span className="text-[#14382c] dark:text-[#36c18b] font-semibold">
                             · {ts(lang, 'messageSentBadge')}
                           </span>
                         )}
@@ -592,8 +626,8 @@ export function ClientsView({
                       <p
                         className={`text-sm sm:text-base font-bold font-mono-num whitespace-nowrap ${
                           client.totalBalance > 0
-                            ? 'text-[#101613] dark:text-[#f1f4f2]'
-                            : 'text-[#0f5c46] dark:text-[#36c18b]'
+                            ? 'text-[#17221e] dark:text-[#f1f4f2]'
+                            : 'text-[#14382c] dark:text-[#36c18b]'
                         }`}
                       >
                         {client.totalBalance > 0 ? (
@@ -612,7 +646,7 @@ export function ClientsView({
                 </div>
 
                 {measurements && (
-                  <div className="border-t border-[#e8ede9] dark:border-[#1e2722] pt-2.5">
+                  <div className="border-t border-[#efeae0] dark:border-[#1e2722] pt-2.5">
                     <button
                       type="button"
                       onClick={() => toggleMeasures(client.clientKey)}
@@ -630,7 +664,7 @@ export function ClientsView({
                       )}
                     </button>
                     {isMeasuresOpen && (
-                      <p className="mt-1.5 text-sm text-[#4e5953] dark:text-[#b2beb7] whitespace-pre-line font-mono-num leading-relaxed bg-[#f4f6f4] dark:bg-[#0d1310] rounded-xl px-3.5 py-2.5 border border-[#dfe5e0] dark:border-[#232d28]">
+                      <p className="mt-1.5 text-sm text-[#4e5953] dark:text-[#b2beb7] whitespace-pre-line font-mono-num leading-relaxed bg-[#faf7f2] dark:bg-[#0d1310] rounded-xl px-3.5 py-2.5 border border-[#e9e3d7] dark:border-[#232d28]">
                         {measurements}
                       </p>
                     )}
@@ -654,18 +688,26 @@ export function ClientsView({
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteKey(null)}
-                        className="min-h-[34px] px-2.5 py-1 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#19211d] text-xs font-medium text-[#4e5953] dark:text-[#a9b5ae]"
+                        className="min-h-[34px] px-2.5 py-1 rounded-lg border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#19211d] text-xs font-medium text-[#4e5953] dark:text-[#a9b5ae]"
                       >
                         {ts(lang, 'cancel')}
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <div className="mt-auto flex flex-wrap items-center gap-2 pt-3 border-t border-[#e8ede9] dark:border-[#1e2722]">
+                  <div className="mt-auto flex flex-wrap items-center gap-2 pt-3 border-t border-[#efeae0] dark:border-[#1e2722]">
+                    {client.tel && (
+                      <a
+                        href={`tel:${client.tel.replace(/[^+0-9]/g, '')}`}
+                        className="flex-1 min-w-[116px] min-h-[44px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] text-sm font-semibold flex items-center justify-center whitespace-nowrap"
+                      >
+                        {t(lang, 'Appeler')}
+                      </a>
+                    )}
                     <button
                       type="button"
                       onClick={() => onNewOrderForClient(fallbackGroup)}
-                      className="flex-1 min-w-[116px] min-h-[44px] px-3.5 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+                      className="flex-1 min-w-[116px] min-h-[44px] px-3.5 py-2 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
                     >
                       <Plus className="w-4 h-4" />
                       <span>{t(lang, 'Nouveau')}</span>
@@ -673,7 +715,7 @@ export function ClientsView({
                     <button
                       type="button"
                       onClick={() => setTryOnClient(client.nom)}
-                      className="flex-1 sm:flex-initial min-w-[108px] min-h-[44px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] text-sm font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap"
+                      className="flex-1 sm:flex-initial min-w-[108px] min-h-[44px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] text-sm font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap"
                     >
                       <Sparkles className="w-4 h-4" />
                       <span>{t(lang, 'Essayage')}</span>
@@ -682,7 +724,7 @@ export function ClientsView({
                       <button
                         type="button"
                         onClick={() => onOpenClientOrders(client.nom)}
-                        className="flex-1 sm:flex-initial min-w-[108px] min-h-[44px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] text-sm font-semibold text-[#101613] dark:text-[#f1f4f2] hover:bg-[#eff3f0] dark:hover:bg-[#1e2722] flex items-center justify-center transition-colors whitespace-nowrap"
+                        className="flex-1 sm:flex-initial min-w-[108px] min-h-[44px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] text-sm font-semibold text-[#17221e] dark:text-[#f1f4f2] hover:bg-[#eff3f0] dark:hover:bg-[#1e2722] flex items-center justify-center transition-colors whitespace-nowrap"
                       >
                         {t(lang, 'Commandes')}
                       </button>
@@ -696,7 +738,7 @@ export function ClientsView({
                           if (showCampaignStudio) markSent(client.clientKey);
                         }}
                         aria-label={`WhatsApp — ${client.nom}`}
-                        className="flex-1 sm:flex-initial min-w-[116px] min-h-[44px] px-3.5 py-2 rounded-xl border border-[#b9decb] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] text-sm font-semibold text-[#0f5c46] dark:text-[#36c18b] hover:bg-[#dceee5] dark:hover:bg-[#163126] flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+                        className="flex-1 sm:flex-initial min-w-[116px] min-h-[44px] px-3.5 py-2 rounded-xl border border-[#b9decb] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] text-sm font-semibold text-[#14382c] dark:text-[#36c18b] hover:bg-[#dceee5] dark:hover:bg-[#163126] flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
                       >
                         <MessageCircle className="w-4 h-4" />
                         <span>{showCampaignStudio ? ts(lang, 'send') : 'WhatsApp'}</span>
@@ -707,7 +749,7 @@ export function ClientsView({
                       onClick={() => setConfirmDeleteKey(client.clientKey)}
                       aria-label={`${ts(lang, 'delete')} ${client.nom}`}
                       title={ts(lang, 'deleteClientTitle')}
-                      className="min-h-[44px] w-11 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] text-[#6c7770] dark:text-[#89988f] hover:text-[#b92b27] hover:border-[#f2c4c2] hover:bg-[#fdf2f2] dark:hover:bg-[#2d1616] flex items-center justify-center transition-colors shrink-0"
+                      className="min-h-[44px] w-11 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] text-[#6c7770] dark:text-[#89988f] hover:text-[#b92b27] hover:border-[#f2c4c2] hover:bg-[#fdf2f2] dark:hover:bg-[#2d1616] flex items-center justify-center transition-colors shrink-0"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>

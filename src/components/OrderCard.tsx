@@ -100,7 +100,7 @@ export function OrderCard({
 
   const statusColorClass =
     deadline === 'delivered'
-      ? 'text-[#0f5c46] dark:text-[#36c18b]'
+      ? 'text-[#14382c] dark:text-[#36c18b]'
       : deadline === 'late'
         ? 'text-[#b92b27] dark:text-[#f27c75]'
         : deadline === 'today'
@@ -150,7 +150,7 @@ export function OrderCard({
                     alt={`${order.habit} — ${tf(lang, 'fabricBadge')}`}
                     loading="lazy"
                     decoding="async"
-                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border border-[#dfe5e0] dark:border-[#2a3630] shadow-xs"
+                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border border-[#e9e3d7] dark:border-[#2a3630] shadow-xs"
                   />
                   {isSafeImageDataUrl(order.modelPhoto) && (
                     <span className="absolute bottom-1 start-1 px-1.5 py-0.5 rounded-md bg-black/65 text-[9px] font-bold text-white leading-none">
@@ -168,7 +168,7 @@ export function OrderCard({
                     decoding="async"
                     className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border border-[#d8b268]/60 dark:border-[#d8b268]/50 shadow-xs"
                   />
-                  <span className="absolute bottom-1 start-1 px-1.5 py-0.5 rounded-md bg-[#0f5c46]/90 text-[9px] font-bold text-white leading-none">
+                  <span className="absolute bottom-1 start-1 px-1.5 py-0.5 rounded-md bg-[#14382c]/90 text-[9px] font-bold text-white leading-none">
                     {tf(lang, 'modelBadge')}
                   </span>
                 </div>
@@ -176,7 +176,7 @@ export function OrderCard({
             </div>
           )}
           <div className="min-w-0">
-            <h3 className="font-display text-lg sm:text-xl font-semibold text-[#101613] dark:text-[#f1f4f2] leading-snug flex flex-wrap items-baseline gap-x-2">
+            <h3 className="font-display text-lg sm:text-xl font-semibold text-[#17221e] dark:text-[#f1f4f2] leading-snug flex flex-wrap items-baseline gap-x-2">
               <span>{order.habit}</span>
               {hasMultiPieces ? (
                 <span className="text-xs font-sans font-semibold font-mono-num text-[#9e6e1d] dark:text-[#d8b268]">
@@ -224,7 +224,7 @@ export function OrderCard({
               </span>
 
               {leadDays !== null && leadDays >= 0 && (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#ebf4f0] dark:bg-[#10241c] text-[#0f5c46] dark:text-[#4dd09a] font-mono-num text-[11px] font-semibold ltr-num">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#ebf4f0] dark:bg-[#10241c] text-[#14382c] dark:text-[#4dd09a] font-mono-num text-[11px] font-semibold ltr-num">
                   {t(lang, 'Délai')} : {formatLeadTimeLabel(leadDays, lang)}
                 </span>
               )}
@@ -269,7 +269,7 @@ export function OrderCard({
         <div className="text-end shrink-0">
           {balance > 0 ? (
             <>
-              <span className="block text-lg sm:text-xl font-bold font-mono-num text-[#101613] dark:text-[#f1f4f2] ltr-num leading-tight">
+              <span className="block text-lg sm:text-xl font-bold font-mono-num text-[#17221e] dark:text-[#f1f4f2] ltr-num leading-tight">
                 {formatMoney(balance)}
               </span>
               <span className="block text-xs text-[#6c7770] dark:text-[#89988f] mt-0.5">
@@ -277,7 +277,7 @@ export function OrderCard({
               </span>
             </>
           ) : (
-            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0f5c46] dark:text-[#36c18b]">
+            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#14382c] dark:text-[#36c18b]">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{t(lang, 'Payé')}</span>
             </span>
@@ -291,10 +291,10 @@ export function OrderCard({
           <div
             className={`h-full rounded-full transition-all duration-300 ${
               balance === 0
-                ? 'bg-[#0f5c46] dark:bg-[#36c18b]'
+                ? 'bg-[#14382c] dark:bg-[#36c18b]'
                 : deadline === 'late'
                   ? 'bg-[#b92b27] dark:bg-[#f27c75]'
-                  : 'bg-gradient-to-r from-[#0f5c46] to-[#a87e34] dark:from-[#2fae7c] dark:to-[#d8b268]'
+                  : 'bg-gradient-to-r from-[#14382c] to-[#a87e34] dark:from-[#2fae7c] dark:to-[#d8b268]'
             }`}
             style={{ width: `${paidPercent}%` }}
           />
@@ -338,7 +338,7 @@ export function OrderCard({
             }}
             placeholder={t(lang, 'Montant')}
             aria-label={`${t(lang, 'Montant')} — ${order.nom} ${order.habit}`}
-            className="flex-1 min-w-0 min-h-[44px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-mono-num text-[#101613] dark:text-[#f1f4f2] placeholder:text-[#7b8780] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#36c18b]"
+            className="flex-1 min-w-0 min-h-[44px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm font-mono-num text-[#17221e] dark:text-[#f1f4f2] placeholder:text-[#7b8780] focus:outline-none focus:ring-2 focus:ring-[#14382c] dark:focus:ring-[#36c18b]"
           />
           <button
             type="button"
@@ -354,7 +354,7 @@ export function OrderCard({
             data-sound="coin"
             disabled={busy}
             onClick={() => void handlePay()}
-            className="fx-sheen fx-btn min-h-[44px] px-5 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold transition-colors disabled:opacity-60 whitespace-nowrap shrink-0 shadow-xs cursor-pointer"
+            className="fx-sheen fx-btn min-h-[44px] px-5 py-2 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold transition-colors disabled:opacity-60 whitespace-nowrap shrink-0 shadow-xs cursor-pointer"
           >
             <span className="relative z-10">{t(lang, 'Payer')}</span>
           </button>
@@ -374,7 +374,7 @@ export function OrderCard({
             data-sound="pop"
             onClick={() => onOpenReminder(order)}
             aria-label={`${t(lang, 'Studio de relance')} — ${order.nom} (${order.habit})`}
-            className="group fx-btn min-h-[40px] sm:min-h-[42px] px-2 sm:px-3.5 py-2 rounded-xl border border-[#b9decb] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] text-xs sm:text-sm font-semibold text-[#0f5c46] dark:text-[#36c18b] hover:bg-[#dceee5] dark:hover:bg-[#163126] flex items-center justify-center gap-1 sm:gap-2 transition-colors whitespace-nowrap cursor-pointer"
+            className="group fx-btn min-h-[40px] sm:min-h-[42px] px-2 sm:px-3.5 py-2 rounded-xl border border-[#b9decb] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] text-xs sm:text-sm font-semibold text-[#14382c] dark:text-[#36c18b] hover:bg-[#dceee5] dark:hover:bg-[#163126] flex items-center justify-center gap-1 sm:gap-2 transition-colors whitespace-nowrap cursor-pointer"
           >
             <MessageCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 fx-ico-chat" />
             <span>WhatsApp</span>
@@ -385,7 +385,7 @@ export function OrderCard({
             data-sound="pop"
             onClick={() => onOpenReceipt(order)}
             aria-label={`${t(lang, 'Envoyer le reçu')} — ${order.nom} (${order.habit})`}
-            className="group fx-btn min-h-[40px] sm:min-h-[42px] px-2 sm:px-3.5 py-2 rounded-xl border border-[#b9decb] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] text-xs sm:text-sm font-semibold text-[#0f5c46] dark:text-[#36c18b] hover:bg-[#dceee5] dark:hover:bg-[#163126] flex items-center justify-center gap-1 sm:gap-2 transition-colors whitespace-nowrap cursor-pointer"
+            className="group fx-btn min-h-[40px] sm:min-h-[42px] px-2 sm:px-3.5 py-2 rounded-xl border border-[#b9decb] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] text-xs sm:text-sm font-semibold text-[#14382c] dark:text-[#36c18b] hover:bg-[#dceee5] dark:hover:bg-[#163126] flex items-center justify-center gap-1 sm:gap-2 transition-colors whitespace-nowrap cursor-pointer"
           >
             <MessageCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 fx-ico-chat" />
             <span>WhatsApp</span>
@@ -397,7 +397,7 @@ export function OrderCard({
           data-sound="tap"
           onClick={() => onOpenReceipt(order)}
           aria-label={`${t(lang, 'Voir le reçu')} — ${order.nom} (${order.habit})`}
-          className="group fx-btn min-h-[40px] sm:min-h-[42px] px-2 sm:px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#19211d] text-xs sm:text-sm font-semibold text-[#101613] dark:text-[#f1f4f2] hover:bg-[#eff3f0] dark:hover:bg-[#222d27] flex items-center justify-center gap-1 sm:gap-2 transition-colors whitespace-nowrap cursor-pointer"
+          className="group fx-btn min-h-[40px] sm:min-h-[42px] px-2 sm:px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#19211d] text-xs sm:text-sm font-semibold text-[#17221e] dark:text-[#f1f4f2] hover:bg-[#eff3f0] dark:hover:bg-[#222d27] flex items-center justify-center gap-1 sm:gap-2 transition-colors whitespace-nowrap cursor-pointer"
         >
           <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 text-[#a87e34] dark:text-[#d8b268] fx-ico-doc" />
           <span>{t(lang, 'Reçu')}</span>
@@ -411,8 +411,8 @@ export function OrderCard({
           aria-label={`${order.livre ? t(lang, 'Remettre en cours') : t(lang, 'Marquer livré')} — ${order.nom} (${order.habit})`}
           className={`group fx-btn min-h-[40px] sm:min-h-[42px] px-2 sm:px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold flex items-center justify-center gap-1 sm:gap-2 transition-colors whitespace-nowrap cursor-pointer ${
             order.livre
-              ? 'border-[#b9decb] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] text-[#0f5c46] dark:text-[#36c18b]'
-              : 'border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#19211d] text-[#101613] dark:text-[#f1f4f2] hover:bg-[#eff3f0] dark:hover:bg-[#222d27]'
+              ? 'border-[#b9decb] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] text-[#14382c] dark:text-[#36c18b]'
+              : 'border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#19211d] text-[#17221e] dark:text-[#f1f4f2] hover:bg-[#eff3f0] dark:hover:bg-[#222d27]'
           }`}
         >
           {order.livre ? (
@@ -422,7 +422,7 @@ export function OrderCard({
             </>
           ) : (
             <>
-              <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 text-[#0f5c46] dark:text-[#36c18b] fx-ico-check" />
+              <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 text-[#14382c] dark:text-[#36c18b] fx-ico-check" />
               <span>{t(lang, 'Livré')}</span>
             </>
           )}
@@ -446,7 +446,7 @@ export function OrderCard({
           data-sound="expand"
           onClick={() => setShowMore((s) => !s)}
           aria-expanded={showMore}
-          className="fx-btn min-h-[40px] sm:min-h-[42px] px-1.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-[#5b665f] dark:text-[#98a69e] hover:text-[#101613] dark:hover:text-[#f1f4f2] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] flex items-center justify-center gap-0.5 sm:gap-1.5 transition-colors whitespace-nowrap ms-auto cursor-pointer"
+          className="fx-btn min-h-[40px] sm:min-h-[42px] px-1.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-[#5b665f] dark:text-[#98a69e] hover:text-[#17221e] dark:hover:text-[#f1f4f2] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] flex items-center justify-center gap-0.5 sm:gap-1.5 transition-colors whitespace-nowrap ms-auto cursor-pointer"
         >
           <span>{showMore ? t(lang, 'Moins') : t(lang, 'Plus')}</span>
           {showMore ? (
@@ -476,9 +476,9 @@ export function OrderCard({
                     return (
                       <div
                         key={p.id || idx}
-                        className="rounded-xl bg-[#f4f6f4] dark:bg-[#0d1310] border border-[#dfe5e0] dark:border-[#232d28] px-3.5 py-2.5 space-y-1"
+                        className="rounded-xl bg-[#faf7f2] dark:bg-[#0d1310] border border-[#e9e3d7] dark:border-[#232d28] px-3.5 py-2.5 space-y-1"
                       >
-                        <p className="text-xs font-semibold text-[#101613] dark:text-[#f1f4f2]">
+                        <p className="text-xs font-semibold text-[#17221e] dark:text-[#f1f4f2]">
                           {idx + 1}. {p.qty > 1 ? `${p.qty}x ` : ''}{p.name}
                         </p>
                         <p className="text-xs font-mono-num text-[#4e5953] dark:text-[#b2beb7] whitespace-pre-line leading-relaxed">
@@ -489,7 +489,7 @@ export function OrderCard({
                   })}
                 </div>
               ) : (
-                <p className="text-sm text-[#323d37] dark:text-[#cbd5cf] whitespace-pre-line font-mono-num leading-relaxed bg-[#f4f6f4] dark:bg-[#0d1310] rounded-xl px-3.5 py-2.5 border border-[#dfe5e0] dark:border-[#232d28]">
+                <p className="text-sm text-[#323d37] dark:text-[#cbd5cf] whitespace-pre-line font-mono-num leading-relaxed bg-[#faf7f2] dark:bg-[#0d1310] rounded-xl px-3.5 py-2.5 border border-[#e9e3d7] dark:border-[#232d28]">
                   {measurementsText}
                 </p>
               )}
@@ -506,17 +506,17 @@ export function OrderCard({
               <p className="text-xs font-semibold text-[#5b665f] dark:text-[#a9b5ae]">
                 {t(lang, 'Historique des paiements')}
               </p>
-              <div className="divide-y divide-[#dfe5e0] dark:divide-[#232d28] rounded-xl border border-[#dfe5e0] dark:border-[#232d28] bg-[#f4f6f4] dark:bg-[#0d1310]">
+              <div className="divide-y divide-[#e9e3d7] dark:divide-[#232d28] rounded-xl border border-[#e9e3d7] dark:border-[#232d28] bg-[#faf7f2] dark:bg-[#0d1310]">
                 {paymentHistory.map((h, i) => (
                   <div key={`${h.m}-${i}`} className="px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="text-[#5b665f] dark:text-[#98a69e]">
                       {h.d ? <span className="font-mono-num ltr-num me-1.5">{h.d}</span> : null}
                       {t(lang, 'Encaissé par')} :{' '}
-                      <strong className="text-[#101613] dark:text-[#f1f4f2]">
+                      <strong className="text-[#17221e] dark:text-[#f1f4f2]">
                         {h.par || tf(lang, 'atelierDefault')}
                       </strong>
                     </span>
-                    <span className="font-mono-num font-semibold text-[#0f5c46] dark:text-[#36c18b] ltr-num">
+                    <span className="font-mono-num font-semibold text-[#14382c] dark:text-[#36c18b] ltr-num">
                       {formatMoney(h.v)}
                     </span>
                   </div>
@@ -540,7 +540,7 @@ export function OrderCard({
             <button
               type="button"
               onClick={() => onEdit(order)}
-              className="min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#19211d] text-xs sm:text-sm font-medium text-[#101613] dark:text-[#f1f4f2] hover:bg-[#eff3f0] dark:hover:bg-[#222d27] flex items-center gap-1.5 whitespace-nowrap"
+              className="min-h-[42px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#19211d] text-xs sm:text-sm font-medium text-[#17221e] dark:text-[#f1f4f2] hover:bg-[#eff3f0] dark:hover:bg-[#222d27] flex items-center gap-1.5 whitespace-nowrap"
             >
               <Pencil className="w-4 h-4 shrink-0" />
               <span>{t(lang, 'Modifier')}</span>
@@ -556,7 +556,7 @@ export function OrderCard({
               className={`min-h-[42px] px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                 confirmDelete
                   ? 'border-[#b92b27] bg-[#b92b27] text-white'
-                  : 'border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#19211d] text-[#b92b27] dark:text-[#f27c75] hover:bg-[#fdf2f2] dark:hover:bg-[#2d1616]'
+                  : 'border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#19211d] text-[#b92b27] dark:text-[#f27c75] hover:bg-[#fdf2f2] dark:hover:bg-[#2d1616]'
               }`}
             >
               <Trash2 className="w-4 h-4 shrink-0" />

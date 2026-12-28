@@ -393,14 +393,14 @@ export function MonthlyHistoryView({
 
   return (
     <section className="space-y-6">
-      <div className="space-y-1 pb-4 border-b border-[#dfe5e0] dark:border-[#232d28]">
-        <h2 className="lg:hidden text-xl sm:text-2xl font-semibold font-display text-[#101613] dark:text-[#f1f4f2]">
+      <div className="space-y-1 pb-4 border-b border-[#e9e3d7] dark:border-[#232d28]">
+        <h2 className="lg:hidden text-xl sm:text-2xl font-semibold font-display text-[#17221e] dark:text-[#f1f4f2]">
           {t(lang, 'Tableau de bord')}
         </h2>
         <p className="text-sm text-[#5b665f] dark:text-[#a9b5ae] leading-relaxed">
           {L.subtitle}
           {isEmployee && (
-            <span className="block mt-1 font-medium text-[#101613] dark:text-[#f1f4f2]">
+            <span className="block mt-1 font-medium text-[#17221e] dark:text-[#f1f4f2]">
               {L.employeeNote}
             </span>
           )}
@@ -495,11 +495,11 @@ export function MonthlyHistoryView({
       {/* Screen 3 Inspired Middle Split: Vertical Revenue Chart + Upcoming Deliveries */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         {/* Évolution du Chiffre d’Affaires — Vertical Bar Chart */}
-        <div className="lg:col-span-7 rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 shadow-xs flex flex-col justify-between gap-5">
+        <div className="lg:col-span-7 rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 shadow-xs flex flex-col justify-between gap-5">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-2.5">
               <TrendingUp className="w-5 h-5 text-[#107841] dark:text-[#36c18b] shrink-0" />
-              <h3 className="font-display text-lg font-semibold text-[#101613] dark:text-[#f1f4f2]">
+              <h3 className="font-display text-lg font-semibold text-[#17221e] dark:text-[#f1f4f2]">
                 {t(lang, 'Évolution du Chiffre d’Affaires')}
               </h3>
             </div>
@@ -563,7 +563,7 @@ export function MonthlyHistoryView({
                       <span
                         className={`text-xs font-semibold whitespace-nowrap ${
                           isCurrent
-                            ? 'text-[#101613] dark:text-white'
+                            ? 'text-[#17221e] dark:text-white'
                             : 'text-[#6c7770] dark:text-[#89988f]'
                         }`}
                       >
@@ -576,16 +576,16 @@ export function MonthlyHistoryView({
             </div>
           )}
 
-          <div className="pt-3 border-t border-[#e8ede9] dark:border-[#1e2722] flex flex-wrap items-center justify-between gap-2 text-xs text-[#5b665f] dark:text-[#a9b5ae]">
+          <div className="pt-3 border-t border-[#efeae0] dark:border-[#1e2722] flex flex-wrap items-center justify-between gap-2 text-xs text-[#5b665f] dark:text-[#a9b5ae]">
             <span>
               {L.thisMonth} :{' '}
-              <strong className="font-mono-num text-[#101613] dark:text-[#f1f4f2] ltr-num">
+              <strong className="font-mono-num text-[#17221e] dark:text-[#f1f4f2] ltr-num">
                 {formatMoney(thisMonthTotal)}
               </strong>
             </span>
             <span>
               {L.bestMonth} :{' '}
-              <strong className="font-mono-num text-[#0f5c46] dark:text-[#36c18b] ltr-num">
+              <strong className="font-mono-num text-[#14382c] dark:text-[#36c18b] ltr-num">
                 {formatMoney(Math.max(0, bestMonth.totalCollected))}
               </strong>
             </span>
@@ -593,11 +593,11 @@ export function MonthlyHistoryView({
         </div>
 
         {/* Prochaines Livraisons */}
-        <div className="lg:col-span-5 rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden shadow-xs flex flex-col">
-          <div className="px-5 py-4 border-b border-[#e8ede9] dark:border-[#1e2722] flex items-center justify-between gap-2">
+        <div className="lg:col-span-5 rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden shadow-xs flex flex-col">
+          <div className="px-5 py-4 border-b border-[#efeae0] dark:border-[#1e2722] flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <CalendarClock className="w-5 h-5 text-[#df7214] dark:text-[#f59d4a] shrink-0" />
-              <h3 className="font-display text-lg font-semibold text-[#101613] dark:text-[#f1f4f2] truncate">
+              <h3 className="font-display text-lg font-semibold text-[#17221e] dark:text-[#f1f4f2] truncate">
                 {t(lang, 'Prochaines livraisons')}
               </h3>
             </div>
@@ -618,7 +618,7 @@ export function MonthlyHistoryView({
               {t(lang, 'Aucune livraison en attente pour le moment.')}
             </p>
           ) : (
-            <ul className="divide-y divide-[#e8ede9] dark:divide-[#1e2722] flex-1">
+            <ul className="divide-y divide-[#efeae0] dark:divide-[#1e2722] flex-1">
               {upcomingOrders.map((order) => {
                 const isLate = Boolean(order.date && order.date < todayISO);
                 const isToday = Boolean(order.date && order.date === todayISO);
@@ -648,12 +648,12 @@ export function MonthlyHistoryView({
                         <img
                           src={order.photo}
                           alt={order.habit}
-                          className="w-11 h-11 rounded-xl object-cover border border-[#dfe5e0] dark:border-[#2a3630] shrink-0"
+                          className="w-11 h-11 rounded-xl object-cover border border-[#e9e3d7] dark:border-[#2a3630] shrink-0"
                         />
                       ) : (
                         <span
                           aria-hidden="true"
-                          className="w-11 h-11 rounded-xl bg-[#ebf4f0] dark:bg-[#10241c] flex items-center justify-center text-[#0f5c46] dark:text-[#36c18b] shrink-0"
+                          className="w-11 h-11 rounded-xl bg-[#ebf4f0] dark:bg-[#10241c] flex items-center justify-center text-[#14382c] dark:text-[#36c18b] shrink-0"
                         >
                           <Scissors className="w-4 h-4" />
                         </span>
@@ -675,7 +675,7 @@ export function MonthlyHistoryView({
                             </span>
                           )}
                         </p>
-                        <p className="text-sm font-semibold text-[#101613] dark:text-[#f1f4f2] truncate">
+                        <p className="text-sm font-semibold text-[#17221e] dark:text-[#f1f4f2] truncate">
                           {order.habit}
                         </p>
                         <p className="text-xs text-[#6c7770] dark:text-[#89988f] truncate">
@@ -705,9 +705,9 @@ export function MonthlyHistoryView({
       </div>
 
       {/* Detailed Month-by-Month Ledger Breakdown */}
-      <div className="rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] divide-y divide-[#e8ede9] dark:divide-[#1e2722] overflow-hidden shadow-xs">
-        <div className="px-5 sm:px-6 py-4 bg-[#f7f9f7] dark:bg-[#0d1310]">
-          <h3 className="font-display text-base sm:text-lg font-semibold text-[#101613] dark:text-[#f1f4f2]">
+      <div className="rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] divide-y divide-[#efeae0] dark:divide-[#1e2722] overflow-hidden shadow-xs">
+        <div className="px-5 sm:px-6 py-4 bg-[#fcfaf6] dark:bg-[#0d1310]">
+          <h3 className="font-display text-base sm:text-lg font-semibold text-[#17221e] dark:text-[#f1f4f2]">
             {L.title}
           </h3>
         </div>
@@ -728,7 +728,7 @@ export function MonthlyHistoryView({
                 <div className="flex items-baseline justify-between gap-3 flex-wrap">
                   <div className="space-y-0.5 min-w-0">
                     <div className="flex items-baseline gap-2 flex-wrap">
-                      <h4 className="text-base sm:text-lg font-display font-semibold text-[#101613] dark:text-[#f1f4f2]">
+                      <h4 className="text-base sm:text-lg font-display font-semibold text-[#17221e] dark:text-[#f1f4f2]">
                         {m.label}
                       </h4>
                       {isCurrent && (
@@ -748,7 +748,7 @@ export function MonthlyHistoryView({
                     </p>
                   </div>
 
-                  <p className="text-lg sm:text-xl font-bold font-mono-num text-[#101613] dark:text-[#f1f4f2] ltr-num shrink-0">
+                  <p className="text-lg sm:text-xl font-bold font-mono-num text-[#17221e] dark:text-[#f1f4f2] ltr-num shrink-0">
                     {formatMoney(m.totalCollected)}
                   </p>
                 </div>
@@ -758,7 +758,7 @@ export function MonthlyHistoryView({
                   <div
                     className={`h-full rounded-full transition-all duration-300 ${
                       isCurrent
-                        ? 'bg-gradient-to-r from-[#0f5c46] to-[#d8b268] dark:from-[#2fae7c] dark:to-[#f0c954]'
+                        ? 'bg-gradient-to-r from-[#14382c] to-[#d8b268] dark:from-[#2fae7c] dark:to-[#f0c954]'
                         : 'bg-[#1d6ec8] dark:bg-[#56a2f5]'
                     }`}
                     style={{ width: `${barPct}%` }}
@@ -766,7 +766,7 @@ export function MonthlyHistoryView({
                 </div>
 
                 {showCreators && (
-                  <div className="pt-2.5 border-t border-[#e8ede9] dark:border-[#1e2722] space-y-1.5">
+                  <div className="pt-2.5 border-t border-[#efeae0] dark:border-[#1e2722] space-y-1.5">
                     <p className="text-xs font-semibold text-[#5b665f] dark:text-[#a9b5ae] flex items-center gap-1.5">
                       <Users className="w-3.5 h-3.5" />
                       <span>{L.byMember}</span>
@@ -775,9 +775,9 @@ export function MonthlyHistoryView({
                       {m.byCreator.map((c) => (
                         <div
                           key={c.name}
-                          className="flex items-center justify-between gap-2 text-xs sm:text-sm py-2 px-3 rounded-xl bg-[#f4f6f4] dark:bg-[#0d1310] border border-[#e8ede9] dark:border-[#1e2722]"
+                          className="flex items-center justify-between gap-2 text-xs sm:text-sm py-2 px-3 rounded-xl bg-[#faf7f2] dark:bg-[#0d1310] border border-[#efeae0] dark:border-[#1e2722]"
                         >
-                          <span className="font-medium text-[#101613] dark:text-[#f1f4f2] truncate">
+                          <span className="font-medium text-[#17221e] dark:text-[#f1f4f2] truncate">
                             {c.name}
                           </span>
                           <span className="font-mono-num font-semibold text-[#a87e34] dark:text-[#d8b268] ltr-num shrink-0">

@@ -314,7 +314,7 @@ export function AdminAgentsSection({
       {/* Header & Controls */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl sm:text-2xl font-display font-semibold tracking-tight text-[#101613] dark:text-[#f1f4f2]">
+          <h2 className="text-xl sm:text-2xl font-display font-semibold tracking-tight text-[#17221e] dark:text-[#f1f4f2]">
             Agents terrain &amp; recrutement
           </h2>
           <p className="text-xs sm:text-sm text-[#5b665f] dark:text-[#a9b5ae] mt-0.5">
@@ -328,13 +328,13 @@ export function AdminAgentsSection({
             value={monthKey}
             onChange={(e) => e.target.value && setMonthKey(e.target.value)}
             aria-label="Mois de paie"
-            className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm font-mono-num"
+            className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm font-mono-num"
           />
           <button
             type="button"
             disabled={loading}
             onClick={() => void loadAgents(monthKey)}
-            className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] text-xs font-semibold flex items-center gap-1.5 transition-colors"
+            className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] text-xs font-semibold flex items-center gap-1.5 transition-colors"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Actualiser</span>
@@ -343,7 +343,7 @@ export function AdminAgentsSection({
             type="button"
             onClick={handleExportCsv}
             disabled={!data || data.agents.length === 0}
-            className="min-h-[40px] px-3.5 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50 transition-colors"
+            className="min-h-[40px] px-3.5 py-1.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50 transition-colors"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Exporter CSV</span>
@@ -351,7 +351,7 @@ export function AdminAgentsSection({
           <button
             type="button"
             onClick={() => setCreateOpen(true)}
-            className="min-h-[40px] px-4 py-1.5 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs sm:text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors"
+            className="min-h-[40px] px-4 py-1.5 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs sm:text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors"
           >
             <Plus className="w-4 h-4" />
             <span>Recruter un agent</span>
@@ -360,7 +360,7 @@ export function AdminAgentsSection({
       </div>
 
       {/* Unified 4-metric KPI strip */}
-      <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] grid grid-cols-2 xl:grid-cols-4 divide-y xl:divide-y-0 divide-x divide-[#e8ede9] dark:divide-[#1e2722] overflow-hidden">
+      <div className="rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] grid grid-cols-2 xl:grid-cols-4 divide-y xl:divide-y-0 divide-x divide-[#efeae0] dark:divide-[#1e2722] overflow-hidden">
         <div className="p-4 sm:p-5">
           <p className="text-xs font-medium uppercase tracking-wider text-[#6c7770] dark:text-[#89988f]">
             Agents actifs
@@ -390,7 +390,7 @@ export function AdminAgentsSection({
           <p className="text-xs font-medium uppercase tracking-wider text-[#6c7770] dark:text-[#89988f]">
             Objectif 120 atteint
           </p>
-          <p className="text-2xl font-semibold font-mono-num mt-1.5 text-[#0f5c46] dark:text-[#36c18b]">
+          <p className="text-2xl font-semibold font-mono-num mt-1.5 text-[#14382c] dark:text-[#36c18b]">
             {data?.stats.targetReachedCount ?? 0}
           </p>
           <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae] mt-0.5">
@@ -412,7 +412,7 @@ export function AdminAgentsSection({
       </div>
 
       {/* Agents Table */}
-      <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden">
+      <div className="rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden">
         {!data || data.agents.length === 0 ? (
           <div className="p-10 text-center space-y-3">
             <UserPlus className="w-8 h-8 text-[#8c641c] dark:text-[#d8b268] mx-auto opacity-80" />
@@ -425,7 +425,7 @@ export function AdminAgentsSection({
             <button
               type="button"
               onClick={() => setCreateOpen(true)}
-              className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
             >
               <Plus className="w-4 h-4" />
               <span>Recruter mon premier agent</span>
@@ -435,7 +435,7 @@ export function AdminAgentsSection({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#e8ede9] dark:border-[#1e2722] bg-[#f4f6f4] dark:bg-[#0d1310] text-[11px] font-semibold uppercase tracking-wider text-[#6c7770] dark:text-[#89988f]">
+                <tr className="border-b border-[#efeae0] dark:border-[#1e2722] bg-[#faf7f2] dark:bg-[#0d1310] text-[11px] font-semibold uppercase tracking-wider text-[#6c7770] dark:text-[#89988f]">
                   <th className="py-3 px-4">Agent &amp; zone</th>
                   <th className="py-3 px-4">Aujourd’hui</th>
                   <th className="py-3 px-4">Progression ({monthKey})</th>
@@ -443,7 +443,7 @@ export function AdminAgentsSection({
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#e8ede9] dark:divide-[#1e2722] text-sm">
+              <tbody className="divide-y divide-[#efeae0] dark:divide-[#1e2722] text-sm">
                 {data.agents.map((ag) => {
                   const refUrl = buildAgentReferralUrl(origin, ag.code);
                   const portalUrl = buildAgentPortalUrl(origin, ag.code);
@@ -457,10 +457,10 @@ export function AdminAgentsSection({
                   return (
                     <tr
                       key={ag.id}
-                      className="hover:bg-[#f4f6f4] dark:hover:bg-[#19211d] transition-colors"
+                      className="hover:bg-[#faf7f2] dark:hover:bg-[#19211d] transition-colors"
                     >
                       <td className="py-3.5 px-4">
-                        <div className="font-semibold text-[#101613] dark:text-[#f1f4f2]">
+                        <div className="font-semibold text-[#17221e] dark:text-[#f1f4f2]">
                           {ag.name}
                           {!ag.active && (
                             <span className="ms-2 text-xs font-semibold text-[#b92b27] dark:text-[#f27c75]">
@@ -491,7 +491,7 @@ export function AdminAgentsSection({
                           <span
                             className={`font-semibold ${
                               ag.monthCount >= ag.monthlyTarget
-                                ? 'text-[#0f5c46] dark:text-[#36c18b]'
+                                ? 'text-[#14382c] dark:text-[#36c18b]'
                                 : 'text-[#8c641c] dark:text-[#d8b268]'
                             }`}
                           >
@@ -500,11 +500,11 @@ export function AdminAgentsSection({
                               : `Reste ${ag.compensation.remainingForTarget}`}
                           </span>
                         </div>
-                        <div className="w-full h-1.5 rounded-full bg-[#e8ede9] dark:bg-[#232d28] overflow-hidden">
+                        <div className="w-full h-1.5 rounded-full bg-[#efeae0] dark:bg-[#232d28] overflow-hidden">
                           <div
                             className={`h-full ${
                               ag.monthCount >= ag.monthlyTarget
-                                ? 'bg-[#0f5c46] dark:bg-[#36c18b]'
+                                ? 'bg-[#14382c] dark:bg-[#36c18b]'
                                 : 'bg-[#8c641c] dark:bg-[#d8b268]'
                             }`}
                             style={{ width: `${ag.compensation.progressPercent}%` }}
@@ -516,7 +516,7 @@ export function AdminAgentsSection({
                       </td>
 
                       <td className="py-3.5 px-4">
-                        <div className="font-bold font-mono-num text-[#0f5c46] dark:text-[#36c18b]">
+                        <div className="font-bold font-mono-num text-[#14382c] dark:text-[#36c18b]">
                           {formatMoney(ag.compensation.totalPay)}
                         </div>
                         <div className="text-[11px] text-[#6c7770] dark:text-[#89988f]">
@@ -536,10 +536,10 @@ export function AdminAgentsSection({
                             type="button"
                             onClick={() => void copyText(`ref-${ag.id}`, refUrl, 'Lien parrainage copié.')}
                             title="Copier le lien de parrainage"
-                            className="min-h-[34px] px-2.5 py-1 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] text-xs font-semibold flex items-center gap-1 hover:bg-[#ebefec] dark:hover:bg-[#1e2722] transition-colors"
+                            className="min-h-[34px] px-2.5 py-1 rounded-lg border border-[#e9e3d7] dark:border-[#2a3630] text-xs font-semibold flex items-center gap-1 hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] transition-colors"
                           >
                             {copiedKey === `ref-${ag.id}` ? (
-                              <Check className="w-3.5 h-3.5 text-[#0f5c46]" />
+                              <Check className="w-3.5 h-3.5 text-[#14382c]" />
                             ) : (
                               <Copy className="w-3.5 h-3.5" />
                             )}
@@ -551,7 +551,7 @@ export function AdminAgentsSection({
                               target="_blank"
                               rel="noopener noreferrer"
                               aria-label={`Envoyer les accès à ${ag.name} sur WhatsApp`}
-                              className="w-8 h-8 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] text-[#0f5c46] dark:text-[#36c18b] hover:bg-[#ebf4f0] dark:hover:bg-[#10241c] flex items-center justify-center transition-colors"
+                              className="w-8 h-8 rounded-lg border border-[#e9e3d7] dark:border-[#2a3630] text-[#14382c] dark:text-[#36c18b] hover:bg-[#ebf4f0] dark:hover:bg-[#10241c] flex items-center justify-center transition-colors"
                             >
                               <MessageCircle className="w-4 h-4" />
                             </a>
@@ -563,7 +563,7 @@ export function AdminAgentsSection({
                               setNewPinDraft('');
                               setConfirmDeleteId(null);
                             }}
-                            className="min-h-[34px] px-3 py-1 rounded-lg bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs font-semibold flex items-center gap-1 transition-colors"
+                            className="min-h-[34px] px-3 py-1 rounded-lg bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs font-semibold flex items-center gap-1 transition-colors"
                           >
                             <Eye className="w-3.5 h-3.5" />
                             <span>Gérer</span>
@@ -590,8 +590,8 @@ export function AdminAgentsSection({
             if (e.target === e.currentTarget) setCreateOpen(false);
           }}
         >
-          <div className="w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] shadow-2xl">
-            <div className="px-5 py-4 border-b border-[#e8ede9] dark:border-[#1e2722] flex items-center justify-between">
+          <div className="w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] shadow-2xl">
+            <div className="px-5 py-4 border-b border-[#efeae0] dark:border-[#1e2722] flex items-center justify-between">
               <div>
                 <h3 className="text-base font-display font-semibold">
                   Recruter un nouvel agent terrain
@@ -604,7 +604,7 @@ export function AdminAgentsSection({
                 type="button"
                 onClick={() => setCreateOpen(false)}
                 aria-label="Fermer"
-                className="w-9 h-9 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] flex items-center justify-center"
+                className="w-9 h-9 rounded-lg border border-[#e9e3d7] dark:border-[#2a3630] flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -628,7 +628,7 @@ export function AdminAgentsSection({
                     value={formName}
                     onChange={(e) => setFormName(e.target.value)}
                     placeholder="Ex. Marc Nguema"
-                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm"
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm"
                   />
                 </label>
 
@@ -641,7 +641,7 @@ export function AdminAgentsSection({
                     value={formPhone}
                     onChange={(e) => setFormPhone(e.target.value)}
                     placeholder="+237 6XX XX XX XX"
-                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-mono-num"
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm font-mono-num"
                   />
                 </label>
 
@@ -654,7 +654,7 @@ export function AdminAgentsSection({
                     value={formZone}
                     onChange={(e) => setFormZone(e.target.value)}
                     placeholder="Ex. Douala - Akwa"
-                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm"
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm"
                   />
                 </label>
 
@@ -670,7 +670,7 @@ export function AdminAgentsSection({
                     value={formPin}
                     onChange={(e) => setFormPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                     placeholder="Ex. 4512"
-                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-mono-num tracking-[0.2em]"
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm font-mono-num tracking-[0.2em]"
                   />
                 </label>
 
@@ -683,7 +683,7 @@ export function AdminAgentsSection({
                     value={formCode}
                     onChange={(e) => setFormCode(e.target.value.toUpperCase())}
                     placeholder="Ex. AG-MARC01"
-                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-mono-num uppercase"
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm font-mono-num uppercase"
                   />
                 </label>
 
@@ -696,7 +696,7 @@ export function AdminAgentsSection({
                     min={1}
                     value={formMonthlyTarget}
                     onChange={(e) => setFormMonthlyTarget(e.target.value)}
-                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-mono-num"
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm font-mono-num"
                   />
                 </label>
 
@@ -709,7 +709,7 @@ export function AdminAgentsSection({
                     min={1}
                     value={formDailyTarget}
                     onChange={(e) => setFormDailyTarget(e.target.value)}
-                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-mono-num"
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm font-mono-num"
                   />
                 </label>
 
@@ -723,7 +723,7 @@ export function AdminAgentsSection({
                     step={1000}
                     value={formBaseSalary}
                     onChange={(e) => setFormBaseSalary(e.target.value)}
-                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-mono-num"
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm font-mono-num"
                   />
                 </label>
 
@@ -737,7 +737,7 @@ export function AdminAgentsSection({
                     step={1000}
                     value={formBonusStep}
                     onChange={(e) => setFormBonusStep(e.target.value)}
-                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-mono-num"
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm font-mono-num"
                   />
                 </label>
               </div>
@@ -746,14 +746,14 @@ export function AdminAgentsSection({
                 <button
                   type="button"
                   onClick={() => setCreateOpen(false)}
-                  className="min-h-[42px] px-4 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] text-sm"
+                  className="min-h-[42px] px-4 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] text-sm"
                 >
                   Annuler
                 </button>
                 <button
                   type="submit"
                   disabled={creating}
-                  className="min-h-[42px] px-5 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold disabled:opacity-50 transition-colors"
+                  className="min-h-[42px] px-5 py-2 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold disabled:opacity-50 transition-colors"
                 >
                   {creating ? 'Création...' : 'Recruter l’agent'}
                 </button>
@@ -774,8 +774,8 @@ export function AdminAgentsSection({
             if (e.target === e.currentTarget) setSelectedAgentId(null);
           }}
         >
-          <div className="w-full max-w-xl h-full bg-white dark:bg-[#131916] border-l border-[#dfe5e0] dark:border-[#232d28] flex flex-col overflow-hidden shadow-2xl">
-            <div className="px-5 py-4 border-b border-[#e8ede9] dark:border-[#1e2722] flex items-start justify-between gap-3">
+          <div className="w-full max-w-xl h-full bg-white dark:bg-[#131916] border-l border-[#e9e3d7] dark:border-[#232d28] flex flex-col overflow-hidden shadow-2xl">
+            <div className="px-5 py-4 border-b border-[#efeae0] dark:border-[#1e2722] flex items-start justify-between gap-3">
               <div>
                 <h3 className="text-lg font-display font-semibold">{selectedAgent.name}</h3>
                 <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae] font-mono-num">
@@ -788,7 +788,7 @@ export function AdminAgentsSection({
                 type="button"
                 onClick={() => setSelectedAgentId(null)}
                 aria-label="Fermer"
-                className="w-9 h-9 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] flex items-center justify-center"
+                className="w-9 h-9 rounded-lg border border-[#e9e3d7] dark:border-[#2a3630] flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -796,7 +796,7 @@ export function AdminAgentsSection({
 
             <div className="flex-1 overflow-y-auto p-5 space-y-6">
               {/* Pay summary */}
-              <div className="rounded-xl border border-[#e8ede9] dark:border-[#1e2722] bg-[#f4f6f4] dark:bg-[#0d1310] p-4 grid grid-cols-3 gap-3">
+              <div className="rounded-xl border border-[#efeae0] dark:border-[#1e2722] bg-[#faf7f2] dark:bg-[#0d1310] p-4 grid grid-cols-3 gap-3">
                 <div>
                   <p className="text-[11px] uppercase tracking-wider text-[#6c7770] dark:text-[#89988f]">
                     Mois ({monthKey})
@@ -818,7 +818,7 @@ export function AdminAgentsSection({
                   <p className="text-[11px] uppercase tracking-wider text-[#6c7770] dark:text-[#89988f]">
                     Total à verser
                   </p>
-                  <p className="text-lg font-semibold font-mono-num text-[#0f5c46] dark:text-[#36c18b]">
+                  <p className="text-lg font-semibold font-mono-num text-[#14382c] dark:text-[#36c18b]">
                     {formatMoney(selectedAgent.compensation.totalPay)}
                   </p>
                 </div>
@@ -840,7 +840,7 @@ export function AdminAgentsSection({
                         'Lien parrainage copié.',
                       )
                     }
-                    className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                    className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] text-xs font-semibold flex items-center gap-1.5 transition-colors"
                   >
                     <Copy className="w-3.5 h-3.5" />
                     <span>Copier lien parrainage tailleurs</span>
@@ -854,7 +854,7 @@ export function AdminAgentsSection({
                         'Lien espace agent copié.',
                       )
                     }
-                    className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                    className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] text-xs font-semibold flex items-center gap-1.5 transition-colors"
                   >
                     <Copy className="w-3.5 h-3.5" />
                     <span>Copier lien tableau de bord agent</span>
@@ -863,7 +863,7 @@ export function AdminAgentsSection({
               </div>
 
               {/* Reset PIN & Suspend */}
-              <div className="space-y-3 pt-4 border-t border-[#e8ede9] dark:border-[#1e2722]">
+              <div className="space-y-3 pt-4 border-t border-[#efeae0] dark:border-[#1e2722]">
                 <h4 className="text-sm font-display font-semibold flex items-center gap-1.5">
                   <KeyRound className="w-4 h-4 text-[#8c641c] dark:text-[#d8b268]" />
                   <span>Sécurité &amp; statut</span>
@@ -878,7 +878,7 @@ export function AdminAgentsSection({
                       setNewPinDraft(e.target.value.replace(/\D/g, '').slice(0, 4))
                     }
                     placeholder="Nouveau PIN (4 ch.)"
-                    className="w-40 min-h-[38px] px-3 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-xs font-mono-num"
+                    className="w-40 min-h-[38px] px-3 py-1.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-xs font-mono-num"
                   />
                   <button
                     type="button"
@@ -891,7 +891,7 @@ export function AdminAgentsSection({
                       );
                       setNewPinDraft('');
                     }}
-                    className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs font-semibold disabled:opacity-50 transition-colors"
+                    className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs font-semibold disabled:opacity-50 transition-colors"
                   >
                     Changer PIN
                   </button>
@@ -923,7 +923,7 @@ export function AdminAgentsSection({
                           'Agent réactivé.',
                         )
                       }
-                      className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] text-white text-xs font-semibold flex items-center gap-1.5"
+                      className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] text-white text-xs font-semibold flex items-center gap-1.5"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>Réactiver</span>
@@ -933,7 +933,7 @@ export function AdminAgentsSection({
               </div>
 
               {/* Accounts Created by This Agent — Grouped by Date */}
-              <div className="space-y-3 pt-4 border-t border-[#e8ede9] dark:border-[#1e2722]">
+              <div className="space-y-3 pt-4 border-t border-[#efeae0] dark:border-[#1e2722]">
                 <div className="flex items-center justify-between gap-2">
                   <h4 className="text-sm font-display font-semibold">
                     Carnet par date · {monthKey} ({selectedAgent.monthAccounts.length})
@@ -941,7 +941,7 @@ export function AdminAgentsSection({
                   <span
                     className={`text-xs font-semibold ${
                       selectedAgent.monthCount >= selectedAgent.monthlyTarget
-                        ? 'text-[#0f5c46] dark:text-[#36c18b]'
+                        ? 'text-[#14382c] dark:text-[#36c18b]'
                         : 'text-[#8c641c] dark:text-[#d8b268]'
                     }`}
                   >
@@ -962,16 +962,16 @@ export function AdminAgentsSection({
                     ).map((day) => (
                       <div
                         key={day.dateKey}
-                        className="rounded-xl border border-[#e8ede9] dark:border-[#1e2722] overflow-hidden"
+                        className="rounded-xl border border-[#efeae0] dark:border-[#1e2722] overflow-hidden"
                       >
-                        <div className="px-3.5 py-2 bg-[#f4f6f4] dark:bg-[#0d1310] border-b border-[#e8ede9] dark:border-[#1e2722] flex items-center justify-between gap-2 text-xs">
+                        <div className="px-3.5 py-2 bg-[#faf7f2] dark:bg-[#0d1310] border-b border-[#efeae0] dark:border-[#1e2722] flex items-center justify-between gap-2 text-xs">
                           <span className="font-semibold text-[#4e5953] dark:text-[#a9b5ae]">
                             {day.dateLabel}
                           </span>
                           <span
                             className={`font-mono-num font-semibold ${
                               day.dailyTargetReached
-                                ? 'text-[#0f5c46] dark:text-[#36c18b]'
+                                ? 'text-[#14382c] dark:text-[#36c18b]'
                                 : 'text-[#6c7770] dark:text-[#89988f]'
                             }`}
                           >
@@ -979,7 +979,7 @@ export function AdminAgentsSection({
                             {day.dailyTargetReached ? ' · Jour validé' : ''}
                           </span>
                         </div>
-                        <div className="divide-y divide-[#e8ede9] dark:divide-[#1e2722]">
+                        <div className="divide-y divide-[#efeae0] dark:divide-[#1e2722]">
                           {day.accounts.map((acc) => (
                             <div
                               key={acc.id}
@@ -1010,7 +1010,7 @@ export function AdminAgentsSection({
               </div>
 
               {/* Delete Agent */}
-              <div className="pt-4 border-t border-[#e8ede9] dark:border-[#1e2722]">
+              <div className="pt-4 border-t border-[#efeae0] dark:border-[#1e2722]">
                 {confirmDeleteId !== selectedAgent.id ? (
                   <button
                     type="button"
@@ -1033,7 +1033,7 @@ export function AdminAgentsSection({
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteId(null)}
-                      className="min-h-[36px] px-3.5 py-1.5 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] text-xs"
+                      className="min-h-[36px] px-3.5 py-1.5 rounded-lg border border-[#e9e3d7] dark:border-[#2a3630] text-xs"
                     >
                       Annuler
                     </button>

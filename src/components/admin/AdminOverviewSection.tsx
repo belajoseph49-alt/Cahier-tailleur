@@ -38,7 +38,7 @@ export interface AdminOverviewSectionProps {
   onCreate: () => void;
 }
 
-const CARD = 'rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916]';
+const CARD = 'rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916]';
 const MUTED = 'text-[#5b665f] dark:text-[#a9b5ae]';
 
 function Metric(props: { label: string; value: string; detail: string; onClick: () => void }) {
@@ -46,7 +46,7 @@ function Metric(props: { label: string; value: string; detail: string; onClick: 
     <button
       type="button"
       onClick={props.onClick}
-      className={`${CARD} text-left p-4 sm:p-5 hover:border-[#0f5c46] dark:hover:border-[#d8b268] transition-colors`}
+      className={`${CARD} text-left p-4 sm:p-5 hover:border-[#14382c] dark:hover:border-[#d8b268] transition-colors`}
     >
       <span className={`block text-xs font-medium ${MUTED}`}>{props.label}</span>
       <span className="block mt-1.5 text-2xl sm:text-3xl font-display font-semibold font-mono-num">
@@ -63,7 +63,7 @@ function Task(props: { icon: Icon; title: string; detail: string; onClick: () =>
     <button
       type="button"
       onClick={props.onClick}
-      className="w-full text-left px-5 py-4 flex items-center gap-3 hover:bg-[#f4f6f4] dark:hover:bg-[#19211d] transition-colors"
+      className="w-full text-left px-5 py-4 flex items-center gap-3 hover:bg-[#faf7f2] dark:hover:bg-[#19211d] transition-colors"
     >
       <span className="w-10 h-10 shrink-0 rounded-xl bg-[#fbf6ea] dark:bg-[#262116] text-[#8c641c] dark:text-[#d8b268] flex items-center justify-center">
         <TaskIcon className="w-5 h-5" />
@@ -89,7 +89,7 @@ function WorkshopLine(props: {
     : null;
   return (
     <li className="px-5 py-3 flex items-center gap-3">
-      <span className="w-10 h-10 shrink-0 rounded-full bg-[#ebf4f0] dark:bg-[#10241c] text-[#0f5c46] dark:text-[#36c18b] font-display font-semibold flex items-center justify-center">
+      <span className="w-10 h-10 shrink-0 rounded-full bg-[#ebf4f0] dark:bg-[#10241c] text-[#14382c] dark:text-[#36c18b] font-display font-semibold flex items-center justify-center">
         {name.charAt(0).toUpperCase()}
       </span>
       <span className="flex-1 min-w-0">
@@ -102,7 +102,7 @@ function WorkshopLine(props: {
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`Relancer ${name} sur WhatsApp`}
-          className="w-10 h-10 shrink-0 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] text-[#0f5c46] dark:text-[#36c18b] flex items-center justify-center"
+          className="w-10 h-10 shrink-0 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] text-[#14382c] dark:text-[#36c18b] flex items-center justify-center"
         >
           <MessageCircle className="w-4 h-4" />
         </a>
@@ -110,7 +110,7 @@ function WorkshopLine(props: {
       <button
         type="button"
         onClick={props.onManage}
-        className="min-h-[40px] px-3.5 shrink-0 rounded-xl bg-[#0f5c46] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d] text-xs font-semibold"
+        className="min-h-[40px] px-3.5 shrink-0 rounded-xl bg-[#14382c] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d] text-xs font-semibold"
       >
         Gérer
       </button>
@@ -127,13 +127,13 @@ function WorkshopList(props: {
 }) {
   return (
     <section className={`${CARD} overflow-hidden`}>
-      <h3 className="px-5 py-4 border-b border-[#e8ede9] dark:border-[#1e2722] text-sm font-display font-semibold">
+      <h3 className="px-5 py-4 border-b border-[#efeae0] dark:border-[#1e2722] text-sm font-display font-semibold">
         {props.title}
       </h3>
       {props.workshops.length === 0 ? (
         <p className={`px-5 py-8 text-center text-xs ${MUTED}`}>{props.empty}</p>
       ) : (
-        <ul className="divide-y divide-[#e8ede9] dark:divide-[#1e2722]">
+        <ul className="divide-y divide-[#efeae0] dark:divide-[#1e2722]">
           {props.workshops.map((w) => (
             <WorkshopLine
               key={w.id}
@@ -198,17 +198,17 @@ export function AdminOverviewSection(props: AdminOverviewSectionProps) {
             onClick={run}
             className={`${CARD} min-h-[56px] px-4 flex items-center gap-3 text-sm font-semibold hover:bg-[#ebf4f0] dark:hover:bg-[#10241c] transition-colors`}
           >
-            <ShortcutIcon className="w-5 h-5 text-[#0f5c46] dark:text-[#d8b268]" />
+            <ShortcutIcon className="w-5 h-5 text-[#14382c] dark:text-[#d8b268]" />
             <span className="truncate">{label}</span>
           </button>
         ))}
       </div>
 
       <section className={`${CARD} overflow-hidden`}>
-        <h3 className="px-5 py-4 border-b border-[#e8ede9] dark:border-[#1e2722] text-sm font-display font-semibold">
+        <h3 className="px-5 py-4 border-b border-[#efeae0] dark:border-[#1e2722] text-sm font-display font-semibold">
           À faire aujourd’hui
         </h3>
-        <div className="divide-y divide-[#e8ede9] dark:divide-[#1e2722]">
+        <div className="divide-y divide-[#efeae0] dark:divide-[#1e2722]">
           {pendingCount > 0 && (
             <Task icon={ReceiptText} title={`${pendingCount} paiement(s) à valider`} detail="Vérifiez le dépôt puis activez l’atelier." onClick={() => onOpenSection('payments')} />
           )}
@@ -220,7 +220,7 @@ export function AdminOverviewSection(props: AdminOverviewSectionProps) {
           )}
           {nothingToDo && (
             <p className={`px-5 py-6 flex items-center justify-center gap-2 text-sm ${MUTED}`}>
-              <CheckCircle2 className="w-5 h-5 text-[#0f5c46] dark:text-[#36c18b]" />
+              <CheckCircle2 className="w-5 h-5 text-[#14382c] dark:text-[#36c18b]" />
               Tout est à jour.
             </p>
           )}

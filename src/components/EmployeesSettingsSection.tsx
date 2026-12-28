@@ -175,10 +175,10 @@ export function EmployeesSettingsSection({
   };
 
   return (
-    <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-4">
+    <div className="rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <h3 className="text-base sm:text-lg font-display font-semibold text-[#101613] dark:text-[#f1f4f2] flex items-center gap-2">
+          <h3 className="text-base sm:text-lg font-display font-semibold text-[#17221e] dark:text-[#f1f4f2] flex items-center gap-2">
             <Users className="w-5 h-5 text-[#8c641c] dark:text-[#d8b268]" />
             <span>{ts(lang, 'teamTitle')}</span>
           </h3>
@@ -190,7 +190,7 @@ export function EmployeesSettingsSection({
         <button
           type="button"
           onClick={() => setShowAddForm((v) => !v)}
-          className="min-h-[42px] px-4 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap"
+          className="min-h-[42px] px-4 py-2 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap"
         >
           <Plus className="w-4 h-4 shrink-0" />
           <span>{showAddForm ? ts(lang, 'close') : ts(lang, 'addEmployeeBtn')}</span>
@@ -200,9 +200,9 @@ export function EmployeesSettingsSection({
       {showAddForm && (
         <form
           onSubmit={(e) => void handleCreate(e)}
-          className="rounded-xl border border-[#e3d4b5] dark:border-[#4b3e24] bg-[#f4f6f4] dark:bg-[#0d1310] p-4 space-y-3"
+          className="rounded-xl border border-[#e3d4b5] dark:border-[#4b3e24] bg-[#faf7f2] dark:bg-[#0d1310] p-4 space-y-3"
         >
-          <p className="text-sm font-display font-semibold text-[#101613] dark:text-[#f1f4f2]">
+          <p className="text-sm font-display font-semibold text-[#17221e] dark:text-[#f1f4f2]">
             {ts(lang, 'newEmployeeTitle')}
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -216,7 +216,7 @@ export function EmployeesSettingsSection({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Kofi Mensah"
-                className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#a87e34] dark:focus:ring-[#d8b268]"
+                className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#a87e34] dark:focus:ring-[#d8b268]"
               />
             </label>
 
@@ -231,7 +231,7 @@ export function EmployeesSettingsSection({
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
                 placeholder="kofi.atelier"
-                className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#a87e34] dark:focus:ring-[#d8b268]"
+                className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#a87e34] dark:focus:ring-[#d8b268]"
               />
             </label>
 
@@ -245,7 +245,7 @@ export function EmployeesSettingsSection({
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="690 00 00 00"
-                className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#a87e34] dark:focus:ring-[#d8b268]"
+                className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#a87e34] dark:focus:ring-[#d8b268]"
               />
             </label>
 
@@ -262,7 +262,7 @@ export function EmployeesSettingsSection({
                 value={pin}
                 onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                 placeholder="1234"
-                className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-base font-mono-num tracking-[0.25em] text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#a87e34] dark:focus:ring-[#d8b268]"
+                className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-base font-mono-num tracking-[0.25em] text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#a87e34] dark:focus:ring-[#d8b268]"
               />
             </label>
           </div>
@@ -271,14 +271,14 @@ export function EmployeesSettingsSection({
             <button
               type="submit"
               disabled={busy}
-              className="min-h-[44px] px-5 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold disabled:opacity-60"
+              className="min-h-[44px] px-5 py-2 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold disabled:opacity-60"
             >
               {busy ? ts(lang, 'saving') : ts(lang, 'createEmployeeBtn')}
             </button>
             <button
               type="button"
               onClick={() => setShowAddForm(false)}
-              className="min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium text-[#5b665f] dark:text-[#a9b5ae] hover:bg-[#ebefec] dark:hover:bg-[#1e2722]"
+              className="min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium text-[#5b665f] dark:text-[#a9b5ae] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722]"
             >
               {ts(lang, 'cancel')}
             </button>
@@ -291,7 +291,7 @@ export function EmployeesSettingsSection({
           {ts(lang, 'noEmployeesYet')}
         </p>
       ) : (
-        <div className="divide-y divide-[#e8ede9] dark:divide-[#1e2722] rounded-xl border border-[#dfe5e0] dark:border-[#232d28] bg-[#f4f6f4]/50 dark:bg-[#0d1310]/60 overflow-hidden">
+        <div className="divide-y divide-[#efeae0] dark:divide-[#1e2722] rounded-xl border border-[#e9e3d7] dark:border-[#232d28] bg-[#faf7f2]/50 dark:bg-[#0d1310]/60 overflow-hidden">
           {employees.map((emp) => {
             const initial = (emp.name.trim()[0] || 'E').toUpperCase();
             return (
@@ -302,12 +302,12 @@ export function EmployeesSettingsSection({
                       {initial}
                     </div>
                     <div className="min-w-0 space-y-0.5">
-                      <p className="text-sm sm:text-base font-semibold text-[#101613] dark:text-[#f1f4f2] truncate">
+                      <p className="text-sm sm:text-base font-semibold text-[#17221e] dark:text-[#f1f4f2] truncate">
                         {emp.name}{' '}
                         <span
                           className={`text-xs font-semibold ${
                             emp.active
-                              ? 'text-[#0f5c46] dark:text-[#36c18b]'
+                              ? 'text-[#14382c] dark:text-[#36c18b]'
                               : 'text-[#b92b27] dark:text-[#f27c75]'
                           }`}
                         >
@@ -315,7 +315,7 @@ export function EmployeesSettingsSection({
                         </span>
                       </p>
                       <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae] ltr-num break-all">
-                        ID : <strong className="text-[#101613] dark:text-[#f1f4f2]">{emp.identifier}</strong>
+                        ID : <strong className="text-[#17221e] dark:text-[#f1f4f2]">{emp.identifier}</strong>
                         {emp.phone ? ` · ${emp.phone}` : ''}
                       </p>
                     </div>
@@ -334,7 +334,7 @@ export function EmployeesSettingsSection({
                       <span className="block text-[11px] font-medium text-[#6c7770] dark:text-[#89988f]">
                         Total ({emp.ordersCount})
                       </span>
-                      <span className="font-mono-num text-sm font-bold text-[#101613] dark:text-[#f1f4f2] ltr-num">
+                      <span className="font-mono-num text-sm font-bold text-[#17221e] dark:text-[#f1f4f2] ltr-num">
                         {formatMoney(emp.totalCollected)}
                       </span>
                     </div>
@@ -342,7 +342,7 @@ export function EmployeesSettingsSection({
                 </div>
 
                 {resetPinId === emp.id && (
-                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#e8ede9] dark:border-[#1e2722]">
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#efeae0] dark:border-[#1e2722]">
                     <input
                       type="password"
                       inputMode="numeric"
@@ -353,13 +353,13 @@ export function EmployeesSettingsSection({
                         setResetPinValue(e.target.value.replace(/\D/g, '').slice(0, 4))
                       }
                       placeholder={ts(lang, 'newPinLabel')}
-                      className="min-h-[42px] w-48 px-3 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm font-mono-num tracking-[0.2em] text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#a87e34] dark:focus:ring-[#d8b268]"
+                      className="min-h-[42px] w-48 px-3 py-1.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm font-mono-num tracking-[0.2em] text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#a87e34] dark:focus:ring-[#d8b268]"
                     />
                     <button
                       type="button"
                       disabled={busy}
                       onClick={() => void handleSaveResetPin(emp.id)}
-                      className="min-h-[42px] px-4 py-1.5 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:text-[#0b0f0d] text-[#f4f6f4] text-xs font-semibold disabled:opacity-60"
+                      className="min-h-[42px] px-4 py-1.5 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:text-[#0b0f0d] text-[#faf7f2] text-xs font-semibold disabled:opacity-60"
                     >
                       {ts(lang, 'save')}
                     </button>
@@ -405,7 +405,7 @@ export function EmployeesSettingsSection({
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="min-h-[38px] px-3 py-1.5 rounded-lg bg-[#0f5c46] hover:bg-[#0b4a38] text-white text-xs font-semibold flex items-center gap-1.5"
+                    className="min-h-[38px] px-3 py-1.5 rounded-lg bg-[#14382c] hover:bg-[#0e2a21] text-white text-xs font-semibold flex items-center gap-1.5"
                   >
                     <Share2 className="w-3.5 h-3.5" />
                     <span>WhatsApp</span>
@@ -418,7 +418,7 @@ export function EmployeesSettingsSection({
                       setResetPinId((prev) => (prev === emp.id ? null : emp.id));
                       setResetPinValue('');
                     }}
-                    className="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#dfe5e0] dark:border-[#232d28] text-xs font-semibold text-[#101613] dark:text-[#f1f4f2] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] flex items-center gap-1.5"
+                    className="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#e9e3d7] dark:border-[#232d28] text-xs font-semibold text-[#17221e] dark:text-[#f1f4f2] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] flex items-center gap-1.5"
                   >
                     <KeyRound className="w-3.5 h-3.5" />
                     <span>{ts(lang, 'changePinBtn')}</span>
@@ -428,7 +428,7 @@ export function EmployeesSettingsSection({
                     type="button"
                     disabled={busy}
                     onClick={() => void handleToggleActive(emp)}
-                    className="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#dfe5e0] dark:border-[#232d28] text-xs font-semibold text-[#101613] dark:text-[#f1f4f2] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] flex items-center gap-1.5"
+                    className="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#e9e3d7] dark:border-[#232d28] text-xs font-semibold text-[#17221e] dark:text-[#f1f4f2] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] flex items-center gap-1.5"
                   >
                     {emp.active ? (
                       <>
@@ -437,7 +437,7 @@ export function EmployeesSettingsSection({
                       </>
                     ) : (
                       <>
-                        <UserCheck className="w-3.5 h-3.5 text-[#0f5c46] dark:text-[#36c18b]" />
+                        <UserCheck className="w-3.5 h-3.5 text-[#14382c] dark:text-[#36c18b]" />
                         <span>{ts(lang, 'enableBtn')}</span>
                       </>
                     )}
@@ -455,7 +455,7 @@ export function EmployeesSettingsSection({
                     className={`min-h-[38px] px-3 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 transition-colors ${
                       confirmDeleteId === emp.id
                         ? 'border-[#b92b27] bg-[#b92b27] text-white'
-                        : 'border-[#dfe5e0] dark:border-[#232d28] text-[#b92b27] dark:text-[#f27c75] hover:bg-[#fdf2f2] dark:hover:bg-[#2d1616]'
+                        : 'border-[#e9e3d7] dark:border-[#232d28] text-[#b92b27] dark:text-[#f27c75] hover:bg-[#fdf2f2] dark:hover:bg-[#2d1616]'
                     }`}
                   >
                     <Trash2 className="w-3.5 h-3.5" />

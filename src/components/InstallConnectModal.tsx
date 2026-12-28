@@ -209,13 +209,13 @@ export function InstallConnectModal({
         }
       }}
     >
-      <div className="relative w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] text-[#101613] dark:text-[#f1f4f2] p-6 sm:p-7 shadow-2xl space-y-5">
+      <div className="relative w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] text-[#17221e] dark:text-[#f1f4f2] p-6 sm:p-7 shadow-2xl space-y-5">
         {!mustCompleteWorkshopSetup && (
           <button
             type="button"
             onClick={onClose}
             aria-label={ts(lang, 'close')}
-            className="absolute top-4 end-4 w-9 h-9 rounded-lg flex items-center justify-center text-[#4e5953] dark:text-[#a9b5ae] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] transition-colors"
+            className="absolute top-4 end-4 w-9 h-9 rounded-lg flex items-center justify-center text-[#4e5953] dark:text-[#a9b5ae] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -226,10 +226,10 @@ export function InstallConnectModal({
           <img
             src="/pwa-192x192.png"
             alt={t(lang, 'Cahier du tailleur')}
-            className="w-14 h-14 rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] shrink-0"
+            className="w-14 h-14 rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] shrink-0"
           />
           <div className="min-w-0">
-            <h2 className="text-xl font-bold font-display text-[#101613] dark:text-[#f1f4f2] leading-tight">
+            <h2 className="text-xl font-bold font-display text-[#17221e] dark:text-[#f1f4f2] leading-tight">
               {mustCompleteWorkshopSetup
                 ? ts(lang, 'icmSetupTitle')
                 : isSignedIn
@@ -250,7 +250,7 @@ export function InstallConnectModal({
             <Tag className="w-4 h-4 text-[#8c641c] dark:text-[#d8b268] shrink-0" />
             <span>
               Invitation enregistrée · Code agent{' '}
-              <strong className="font-mono-num text-[#101613] dark:text-[#f1f4f2]">
+              <strong className="font-mono-num text-[#17221e] dark:text-[#f1f4f2]">
                 {referralCode}
               </strong>
             </span>
@@ -261,9 +261,9 @@ export function InstallConnectModal({
         {mustCompleteWorkshopSetup && (
           <form
             onSubmit={(e) => void handleSaveWorkshop(e)}
-            className="rounded-xl border border-[#e3d4b5] dark:border-[#4b3e24] bg-[#f4f6f4] dark:bg-[#0d1310] p-4 space-y-3.5"
+            className="rounded-xl border border-[#e3d4b5] dark:border-[#4b3e24] bg-[#faf7f2] dark:bg-[#0d1310] p-4 space-y-3.5"
           >
-            <div className="flex items-center gap-2 text-sm font-bold text-[#101613] dark:text-[#f1f4f2]">
+            <div className="flex items-center gap-2 text-sm font-bold text-[#17221e] dark:text-[#f1f4f2]">
               <Building2 className="w-4 h-4 text-[#8c641c] dark:text-[#d8b268]" />
               <span>{ts(lang, 'icmIdentityTitle')}</span>
             </div>
@@ -274,15 +274,15 @@ export function InstallConnectModal({
                 <img
                   src={workshopLogo}
                   alt={t(lang, 'Logo de l’atelier')}
-                  className="w-14 h-14 rounded-xl object-contain border border-[#dfe5e0] dark:border-[#2a3630] bg-white p-1 shrink-0"
+                  className="w-14 h-14 rounded-xl object-contain border border-[#e9e3d7] dark:border-[#2a3630] bg-white p-1 shrink-0"
                 />
               ) : (
-                <div className="w-14 h-14 rounded-xl border border-dashed border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] flex items-center justify-center text-[#6c7770] dark:text-[#89988f] shrink-0">
+                <div className="w-14 h-14 rounded-xl border border-dashed border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] flex items-center justify-center text-[#6c7770] dark:text-[#89988f] shrink-0">
                   <ImagePlus className="w-5 h-5" />
                 </div>
               )}
               <div className="flex flex-wrap items-center gap-2">
-                <label className="min-h-[38px] px-3 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs font-semibold text-[#101613] dark:text-[#f1f4f2] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] flex items-center gap-1.5 cursor-pointer transition-colors">
+                <label className="min-h-[38px] px-3 py-1.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs font-semibold text-[#17221e] dark:text-[#f1f4f2] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] flex items-center gap-1.5 cursor-pointer transition-colors">
                   <ImagePlus className="w-3.5 h-3.5 text-[#8c641c] dark:text-[#d8b268]" />
                   <span>{isSafeImageDataUrl(workshopLogo) ? ts(lang, 'icmChangePhoto') : ts(lang, 'icmAddLogo')}</span>
                   <input
@@ -297,7 +297,7 @@ export function InstallConnectModal({
                     type="button"
                     onClick={() => setWorkshopLogo('')}
                     aria-label={ts(lang, 'remove')}
-                    className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#232d28] text-xs font-medium text-[#b92b27] dark:text-[#f27c75] hover:bg-[#fdf2f2] dark:hover:bg-[#2d1616] flex items-center gap-1 transition-colors"
+                    className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-[#e9e3d7] dark:border-[#232d28] text-xs font-medium text-[#b92b27] dark:text-[#f27c75] hover:bg-[#fdf2f2] dark:hover:bg-[#2d1616] flex items-center gap-1 transition-colors"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>{ts(lang, 'remove')}</span>
@@ -323,7 +323,7 @@ export function InstallConnectModal({
                     setSetupError(null);
                   }}
                   placeholder={t(lang, 'Ex. Couture La Grâce')}
-                  className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#a87e34] dark:focus:ring-[#d8b268]"
+                  className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#a87e34] dark:focus:ring-[#d8b268]"
                 />
               </label>
 
@@ -342,7 +342,7 @@ export function InstallConnectModal({
                     setSetupError(null);
                   }}
                   placeholder="+237 6XX XX XX XX"
-                  className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm font-mono-num text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#a87e34] dark:focus:ring-[#d8b268]"
+                  className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm font-mono-num text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#a87e34] dark:focus:ring-[#d8b268]"
                 />
                 <span className="block text-[11px] text-[#6c7770] dark:text-[#89988f]">
                   {ts(lang, 'icmWhatsappHint')}
@@ -355,14 +355,14 @@ export function InstallConnectModal({
                   value={workshopCountry}
                   onChange={(e) => setWorkshopCountry(e.target.value)}
                   placeholder={ts(lang, 'countryLabel')}
-                  className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs sm:text-sm text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#a87e34] dark:focus:ring-[#d8b268]"
+                  className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs sm:text-sm text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#a87e34] dark:focus:ring-[#d8b268]"
                 />
                 <input
                   type="text"
                   value={workshopCity}
                   onChange={(e) => setWorkshopCity(e.target.value)}
                   placeholder={ts(lang, 'cityLabel')}
-                  className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs sm:text-sm text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#a87e34] dark:focus:ring-[#d8b268]"
+                  className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs sm:text-sm text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#a87e34] dark:focus:ring-[#d8b268]"
                 />
               </div>
               <input
@@ -370,7 +370,7 @@ export function InstallConnectModal({
                 value={workshopNeighborhood}
                 onChange={(e) => setWorkshopNeighborhood(e.target.value)}
                 placeholder={ts(lang, 'neighborhoodLabel')}
-                className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs sm:text-sm text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#a87e34] dark:focus:ring-[#d8b268]"
+                className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs sm:text-sm text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#a87e34] dark:focus:ring-[#d8b268]"
               />
             </div>
 
@@ -387,7 +387,7 @@ export function InstallConnectModal({
             <button
               type="submit"
               disabled={savingWorkshop || !workshopName.trim() || !hasValidWhatsApp}
-              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
             >
               {savingWorkshop ? ts(lang, 'validating') : ts(lang, 'icmValidateContinue')}
             </button>
@@ -395,7 +395,7 @@ export function InstallConnectModal({
         )}
 
         {workshopSaved && (
-          <div className="rounded-xl border border-[#cce3d8] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] px-3.5 py-2.5 text-xs font-semibold text-[#0f5c46] dark:text-[#36c18b] flex items-center gap-2">
+          <div className="rounded-xl border border-[#cce3d8] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] px-3.5 py-2.5 text-xs font-semibold text-[#14382c] dark:text-[#36c18b] flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{ts(lang, 'icmConfiguredSync')}</span>
           </div>
@@ -406,8 +406,8 @@ export function InstallConnectModal({
           <>
             {(justInstalled || isInstalled) && !(workshopSaved && apkUrl && !isIOS) ? (
               <div className="rounded-xl border border-[#cce3d8] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] p-4 flex items-start gap-3">
-                <CheckCircle2 className="w-5 h-5 text-[#0f5c46] dark:text-[#36c18b] shrink-0 mt-0.5" />
-                <div className="text-sm text-[#0f5c46] dark:text-[#36c18b]">
+                <CheckCircle2 className="w-5 h-5 text-[#14382c] dark:text-[#36c18b] shrink-0 mt-0.5" />
+                <div className="text-sm text-[#14382c] dark:text-[#36c18b]">
                   <p className="font-bold">{ts(lang, 'installedBadge')}</p>
                   <p className="text-xs mt-0.5 opacity-90">
                     {ts(lang, 'installGuideAndroid3')}
@@ -423,13 +423,13 @@ export function InstallConnectModal({
                       lang={lang}
                       apkUrl={apkUrl}
                       onStarted={() => setApkTriggered(true)}
-                      className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm sm:text-base font-bold flex items-center justify-center gap-2.5 transition-colors"
+                      className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm sm:text-base font-bold flex items-center justify-center gap-2.5 transition-colors"
                     >
                       <Download className="w-5 h-5 shrink-0" />
                       <span>{ts(lang, 'icmDlInstallApk')}</span>
                     </ApkDownloadLink>
                     {apkTriggered && (
-                      <p className="text-xs text-[#0f5c46] dark:text-[#36c18b] text-center">
+                      <p className="text-xs text-[#14382c] dark:text-[#36c18b] text-center">
                         {ts(lang, 'installApkSub')}
                       </p>
                     )}
@@ -443,16 +443,16 @@ export function InstallConnectModal({
                     onClick={() => void handleInstallClick()}
                     className={`w-full min-h-[48px] px-5 py-3 rounded-xl text-sm sm:text-base font-bold flex items-center justify-center gap-2.5 transition-colors disabled:opacity-60 ${
                       apkUrl && !isIOS
-                        ? 'border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-[#101613] dark:text-[#f1f4f2] hover:bg-[#ebefec] dark:hover:bg-[#1e2722]'
-                        : 'bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d]'
+                        ? 'border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-[#17221e] dark:text-[#f1f4f2] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722]'
+                        : 'bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d]'
                     }`}
                   >
                     <Smartphone className="w-5 h-5 shrink-0" />
                     <span>{installing ? ts(lang, 'validating') : installCtaLabel}</span>
                   </button>
                 ) : isIOS ? (
-                  <div className="rounded-xl border border-[#dfe5e0] dark:border-[#232d28] bg-[#f4f6f4] dark:bg-[#0d1310] p-4 space-y-2">
-                    <p className="text-sm font-bold text-[#101613] dark:text-[#f1f4f2] flex items-center gap-2">
+                  <div className="rounded-xl border border-[#e9e3d7] dark:border-[#232d28] bg-[#faf7f2] dark:bg-[#0d1310] p-4 space-y-2">
+                    <p className="text-sm font-bold text-[#17221e] dark:text-[#f1f4f2] flex items-center gap-2">
                       <Share className="w-4 h-4 text-[#8c641c] dark:text-[#d8b268] shrink-0" />
                       <span>{ts(lang, 'installAppTitle')}</span>
                     </p>
@@ -477,13 +477,13 @@ export function InstallConnectModal({
                     <button
                       type="button"
                       onClick={() => void handleInstallClick()}
-                      className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm sm:text-base font-bold flex items-center justify-center gap-2.5 transition-colors"
+                      className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm sm:text-base font-bold flex items-center justify-center gap-2.5 transition-colors"
                     >
                       <Smartphone className="w-5 h-5 shrink-0" />
                       <span>{installCtaLabel}</span>
                     </button>
                     {showManualHint && (
-                      <p className="rounded-xl border border-[#dfe5e0] dark:border-[#232d28] bg-[#f4f6f4] dark:bg-[#0d1310] p-3 text-xs text-[#4e5953] dark:text-[#a9b5ae] leading-relaxed">
+                      <p className="rounded-xl border border-[#e9e3d7] dark:border-[#232d28] bg-[#faf7f2] dark:bg-[#0d1310] p-3 text-xs text-[#4e5953] dark:text-[#a9b5ae] leading-relaxed">
                         {isAndroid
                           ? ts(lang, 'installGuideAndroid2')
                           : ts(lang, 'installGuideDesktop')}
@@ -496,8 +496,8 @@ export function InstallConnectModal({
 
             {/* Prefilled account notice */}
             {prefillEmail && !isSignedIn && (
-              <div className="rounded-xl border border-[#dfe5e0] dark:border-[#232d28] bg-[#f4f6f4] dark:bg-[#0d1310] px-3.5 py-2.5 text-xs text-[#4e5953] dark:text-[#a9b5ae]">
-                <strong className="text-[#101613] dark:text-[#f1f4f2] ltr-num break-all">
+              <div className="rounded-xl border border-[#e9e3d7] dark:border-[#232d28] bg-[#faf7f2] dark:bg-[#0d1310] px-3.5 py-2.5 text-xs text-[#4e5953] dark:text-[#a9b5ae]">
+                <strong className="text-[#17221e] dark:text-[#f1f4f2] ltr-num break-all">
                   {prefillEmail}
                 </strong>
               </div>
@@ -511,7 +511,7 @@ export function InstallConnectModal({
                   onClick={onContinueToLogin}
                   className={`w-full min-h-[46px] px-5 py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-colors ${
                     justInstalled || isInstalled
-                      ? 'bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d]'
+                      ? 'bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d]'
                       : 'border border-[#e3d4b5] dark:border-[#4b3e24] bg-[#f7f1e3] dark:bg-[#262116] text-[#8c641c] dark:text-[#d8b268] hover:bg-[#f3ebda] dark:hover:bg-[#2d2618]'
                   }`}
                 >
@@ -524,8 +524,8 @@ export function InstallConnectModal({
                   onClick={onClose}
                   className={`w-full min-h-[46px] px-5 py-2.5 rounded-xl text-sm font-bold transition-colors ${
                     justInstalled || isInstalled
-                      ? 'bg-[#0f5c46] hover:bg-[#0b4a38] text-white'
-                      : 'border border-[#dfe5e0] dark:border-[#2a3630] text-[#101613] dark:text-[#f1f4f2] hover:bg-[#ebefec] dark:hover:bg-[#1e2722]'
+                      ? 'bg-[#14382c] hover:bg-[#0e2a21] text-white'
+                      : 'border border-[#e9e3d7] dark:border-[#2a3630] text-[#17221e] dark:text-[#f1f4f2] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722]'
                   }`}
                 >
                   {ts(lang, 'icmOpenNotebook')}

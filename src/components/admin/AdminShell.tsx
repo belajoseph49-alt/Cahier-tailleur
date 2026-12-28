@@ -57,7 +57,7 @@ const ALL_ITEMS = NAV_GROUPS.flatMap((group) => group.items);
 const PHONE_TABS: AdminSection[] = ['overview', 'workshops', 'payments'];
 
 const ICON_BUTTON =
-  'w-10 h-10 shrink-0 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] items-center justify-center hover:bg-[#ebefec] dark:hover:bg-[#1e2722] transition-colors';
+  'w-10 h-10 shrink-0 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] items-center justify-center hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] transition-colors';
 
 export interface AdminShellProps {
   section: AdminSection;
@@ -146,7 +146,7 @@ function Brand() {
 
 function TopBar(props: AdminShellProps & { title: string }) {
   return (
-    <header className="sticky top-0 z-30 bg-[#f4f6f4]/95 dark:bg-[#0b0f0d]/95 backdrop-blur-md border-b border-[#dfe5e0] dark:border-[#232d28]">
+    <header className="sticky top-0 z-30 bg-[#faf7f2]/95 dark:bg-[#0b0f0d]/95 backdrop-blur-md border-b border-[#e9e3d7] dark:border-[#232d28]">
       <div className="h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-lg font-display font-semibold tracking-tight truncate">{props.title}</h1>
@@ -184,7 +184,7 @@ function PhoneTabs({
   return (
     <nav
       aria-label="Raccourcis"
-      className="lg:hidden fixed bottom-0 inset-x-0 z-40 grid grid-cols-4 border-t border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] pb-[env(safe-area-inset-bottom,0px)]"
+      className="lg:hidden fixed bottom-0 inset-x-0 z-40 grid grid-cols-4 border-t border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] pb-[env(safe-area-inset-bottom,0px)]"
     >
       {ALL_ITEMS.filter((item) => PHONE_TABS.includes(item.id)).map(({ id, label, icon: ItemIcon }) => (
         <button
@@ -193,7 +193,7 @@ function PhoneTabs({
           aria-current={section === id ? 'page' : undefined}
           onClick={() => onSelect(id)}
           className={`relative min-h-[60px] flex flex-col items-center justify-center gap-1 text-[11px] ${
-            section === id ? 'text-[#0f5c46] dark:text-[#d8b268] font-semibold' : idle
+            section === id ? 'text-[#14382c] dark:text-[#d8b268] font-semibold' : idle
           }`}
         >
           <ItemIcon className="w-5 h-5" />
@@ -255,7 +255,7 @@ export function AdminShell(props: AdminShellProps) {
   };
 
   return (
-    <div className="min-h-[100dvh] flex bg-[#f4f6f4] dark:bg-[#0b0f0d] text-[#101613] dark:text-[#f1f4f2]">
+    <div className="min-h-[100dvh] flex bg-[#faf7f2] dark:bg-[#0b0f0d] text-[#17221e] dark:text-[#f1f4f2]">
       <aside className="hidden lg:flex sticky top-0 h-[100dvh] w-64 shrink-0 flex-col gap-6 overflow-y-auto bg-[#0b3a29] dark:bg-[#080b0a] p-4">
         <Brand />
         <RailNav section={section} counts={counts} onSelect={select} />

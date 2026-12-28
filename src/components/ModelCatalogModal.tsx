@@ -334,7 +334,7 @@ export function ModelCatalogModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-4xl max-h-[92dvh] flex flex-col bg-white dark:bg-[#121916] text-[#101613] dark:text-[#f1f4f2] rounded-t-3xl sm:rounded-3xl border border-[#dfe5e0] dark:border-[#232d28] shadow-2xl overflow-hidden">
+      <div className="w-full max-w-4xl max-h-[92dvh] flex flex-col bg-white dark:bg-[#121916] text-[#17221e] dark:text-[#f1f4f2] rounded-t-3xl sm:rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between gap-3 px-4 sm:px-6 h-16 bg-gradient-to-r from-[#093826] via-[#0d4a33] to-[#093826] text-white shrink-0">
           <div className="min-w-0">
@@ -356,16 +356,16 @@ export function ModelCatalogModal({
         </div>
 
         {/* Controls */}
-        <div className="px-4 sm:px-6 py-3.5 border-b border-[#e8ede9] dark:border-[#1f2924] bg-[#f7f9f7] dark:bg-[#0d1310] space-y-3 shrink-0">
+        <div className="px-4 sm:px-6 py-3.5 border-b border-[#efeae0] dark:border-[#1f2924] bg-[#fcfaf6] dark:bg-[#0d1310] space-y-3 shrink-0">
           <div className="flex flex-wrap items-center gap-2">
             {/* Tabs */}
-            <div className="inline-flex max-w-full overflow-x-auto p-1 rounded-xl bg-[#e7ede9] dark:bg-[#17201b] border border-[#d6ddd8] dark:border-[#26322c]">
+            <div className="inline-flex max-w-full overflow-x-auto p-1 rounded-xl bg-[#e7ede9] dark:bg-[#17201b] border border-[#e2dbcd] dark:border-[#26322c]">
               <button
                 type="button"
                 onClick={() => setTab('real')}
                 className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   tab === 'real'
-                    ? 'bg-white dark:bg-[#0f5c46] text-[#0f5c46] dark:text-white shadow-xs'
+                    ? 'bg-white dark:bg-[#14382c] text-[#14382c] dark:text-white shadow-xs'
                     : 'text-[#4e5d56] dark:text-[#a9b5ae]'
                 }`}
               >
@@ -377,7 +377,7 @@ export function ModelCatalogModal({
                 onClick={() => setTab('internet')}
                 className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   tab === 'internet'
-                    ? 'bg-white dark:bg-[#0f5c46] text-[#0f5c46] dark:text-white shadow-xs'
+                    ? 'bg-white dark:bg-[#14382c] text-[#14382c] dark:text-white shadow-xs'
                     : 'text-[#4e5d56] dark:text-[#a9b5ae]'
                 }`}
               >
@@ -389,7 +389,7 @@ export function ModelCatalogModal({
                 onClick={() => setTab('bank')}
                 className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   tab === 'bank'
-                    ? 'bg-white dark:bg-[#0f5c46] text-[#0f5c46] dark:text-white shadow-xs'
+                    ? 'bg-white dark:bg-[#14382c] text-[#14382c] dark:text-white shadow-xs'
                     : 'text-[#4e5d56] dark:text-[#a9b5ae]'
                 }`}
               >
@@ -399,7 +399,7 @@ export function ModelCatalogModal({
             </div>
 
             <div className="flex items-center gap-2 w-full sm:w-auto sm:ms-auto">
-              <label className="flex-1 sm:flex-none justify-center min-h-[36px] px-3 py-1.5 rounded-xl bg-[#0f5c46] hover:bg-[#127055] dark:bg-[#d8b268] dark:hover:bg-[#e3c27f] text-white dark:text-[#0b0f0d] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors">
+              <label className="flex-1 sm:flex-none justify-center min-h-[36px] px-3 py-1.5 rounded-xl bg-[#14382c] hover:bg-[#127055] dark:bg-[#d8b268] dark:hover:bg-[#e3c27f] text-white dark:text-[#0b0f0d] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors">
                 <Camera className="w-3.5 h-3.5" />
                 <span>{busyId === 'capture' ? tf(lang, 'savingBtn') : tf(lang, 'capturePhotoBtn')}</span>
                 <input
@@ -411,8 +411,8 @@ export function ModelCatalogModal({
                 />
               </label>
 
-              <label className="flex-1 sm:flex-none justify-center min-h-[36px] px-3 py-1.5 rounded-xl border border-[#cfd8d2] dark:border-[#2d3b34] bg-white dark:bg-[#161e1a] text-xs font-semibold text-[#101613] dark:text-[#f1f4f2] hover:bg-[#ebf4f0] dark:hover:bg-[#1b2923] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors">
-                <ImagePlus className="w-3.5 h-3.5 text-[#0f5c46] dark:text-[#d8b268]" />
+              <label className="flex-1 sm:flex-none justify-center min-h-[36px] px-3 py-1.5 rounded-xl border border-[#cfd8d2] dark:border-[#2d3b34] bg-white dark:bg-[#161e1a] text-xs font-semibold text-[#17221e] dark:text-[#f1f4f2] hover:bg-[#ebf4f0] dark:hover:bg-[#1b2923] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors">
+                <ImagePlus className="w-3.5 h-3.5 text-[#14382c] dark:text-[#d8b268]" />
                 <span>{tf(lang, 'galleryBtn')}</span>
                 <input
                   type="file"
@@ -440,12 +440,12 @@ export function ModelCatalogModal({
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={tf(lang, 'searchModelsPlaceholder')}
-                  className="w-full min-h-[40px] ps-9 pe-3 py-1.5 rounded-xl border border-[#d6ddd8] dark:border-[#2a3630] bg-white dark:bg-[#141c18] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#d8b268]"
+                  className="w-full min-h-[40px] ps-9 pe-3 py-1.5 rounded-xl border border-[#e2dbcd] dark:border-[#2a3630] bg-white dark:bg-[#141c18] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#14382c] dark:focus:ring-[#d8b268]"
                 />
               </div>
               <button
                 type="submit"
-                className="min-h-[40px] px-3.5 rounded-xl bg-[#0f5c46] hover:bg-[#127055] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-h-[40px] px-3.5 rounded-xl bg-[#14382c] hover:bg-[#127055] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Globe className="w-3.5 h-3.5" />
                 <span>{tf(lang, 'searchBtn')}</span>
@@ -465,7 +465,7 @@ export function ModelCatalogModal({
                   }}
                   className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     styleFilter === st.id
-                      ? 'bg-[#0f5c46] text-white dark:bg-[#d8b268] dark:text-[#0b0f0d]'
+                      ? 'bg-[#14382c] text-white dark:bg-[#d8b268] dark:text-[#0b0f0d]'
                       : 'bg-white dark:bg-[#18211c] text-[#4e5d56] dark:text-[#a9b5ae] border border-[#dce3de] dark:border-[#26322c]'
                   }`}
                 >
@@ -476,7 +476,7 @@ export function ModelCatalogModal({
           </form>
 
           {statusMsg && (
-            <p className="text-xs font-semibold text-[#0f5c46] dark:text-[#4dd09a]">
+            <p className="text-xs font-semibold text-[#14382c] dark:text-[#4dd09a]">
               {statusMsg}
             </p>
           )}
@@ -499,7 +499,7 @@ export function ModelCatalogModal({
                       setTab('internet');
                       void runWebSearch(search, styleFilter);
                     }}
-                    className="min-h-[38px] px-4 rounded-xl bg-[#0f5c46] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[38px] px-4 rounded-xl bg-[#14382c] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Globe className="w-4 h-4" />
                     <span>{tf(lang, 'searchInternetBtn')}</span>
@@ -515,7 +515,7 @@ export function ModelCatalogModal({
                     return (
                       <article
                         key={model.id}
-                        className="rounded-2xl border border-[#dfe5e0] dark:border-[#25312b] bg-[#f9fbf9] dark:bg-[#151d19] overflow-hidden flex flex-col shadow-xs"
+                        className="rounded-2xl border border-[#e9e3d7] dark:border-[#25312b] bg-[#f9fbf9] dark:bg-[#151d19] overflow-hidden flex flex-col shadow-xs"
                       >
                         <button
                           type="button"
@@ -547,7 +547,7 @@ export function ModelCatalogModal({
                               type="button"
                               onClick={() => void handlePickRealLookbook(model)}
                               disabled={isBusy}
-                              className="flex-1 min-h-[34px] px-2 rounded-lg bg-[#0f5c46] hover:bg-[#127055] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d] text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-60"
+                              className="flex-1 min-h-[34px] px-2 rounded-lg bg-[#14382c] hover:bg-[#127055] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d] text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-60"
                             >
                               {isBusy ? (
                                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -561,7 +561,7 @@ export function ModelCatalogModal({
                               onClick={() => void handleShareRealLookbook(model, 'native')}
                               aria-label={tf(lang, 'shareAria', { name: label })}
                               title={tf(lang, 'shareModelTitle')}
-                              className="min-h-[34px] w-8 rounded-lg border border-[#d6ddd8] dark:border-[#2a3630] bg-white dark:bg-[#18211c] flex items-center justify-center text-[#0f5c46] dark:text-[#d8b268] hover:bg-[#ebf4f0] dark:hover:bg-[#1f2d26] cursor-pointer"
+                              className="min-h-[34px] w-8 rounded-lg border border-[#e2dbcd] dark:border-[#2a3630] bg-white dark:bg-[#18211c] flex items-center justify-center text-[#14382c] dark:text-[#d8b268] hover:bg-[#ebf4f0] dark:hover:bg-[#1f2d26] cursor-pointer"
                             >
                               <Share2 className="w-3.5 h-3.5" />
                             </button>
@@ -577,7 +577,7 @@ export function ModelCatalogModal({
               <div className="rounded-2xl border border-[#d8e5de] dark:border-[#23322b] bg-[#f2f7f4] dark:bg-[#141f1a] p-3.5 sm:p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h4 className="text-xs sm:text-sm font-bold text-[#0f5c46] dark:text-[#d8b268]">
+                    <h4 className="text-xs sm:text-sm font-bold text-[#14382c] dark:text-[#d8b268]">
                       {tf(lang, 'exploreMoreTitle')}
                     </h4>
                     <p className="text-[11px] text-[#55645c] dark:text-[#98a89f]">
@@ -590,7 +590,7 @@ export function ModelCatalogModal({
                       setTab('internet');
                       void runWebSearch(search || habitHint, styleFilter);
                     }}
-                    className="min-h-[34px] px-3 rounded-lg bg-[#0f5c46] hover:bg-[#127055] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[34px] px-3 rounded-lg bg-[#14382c] hover:bg-[#127055] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Globe className="w-3.5 h-3.5" />
                     <span>{tf(lang, 'openSearchBtn')}</span>
@@ -610,7 +610,7 @@ export function ModelCatalogModal({
                           setTab('internet');
                           void runWebSearch(chip.query, chip.style);
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#18241e] border border-[#cfe0d7] dark:border-[#2a3b33] text-[11px] font-semibold text-[#1d342a] dark:text-[#e3ece7] hover:border-[#0f5c46] cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#18241e] border border-[#cfe0d7] dark:border-[#2a3b33] text-[11px] font-semibold text-[#1d342a] dark:text-[#e3ece7] hover:border-[#14382c] cursor-pointer"
                       >
                         {chipLabel}
                       </button>
@@ -636,7 +636,7 @@ export function ModelCatalogModal({
                         setStyleFilter(chip.style);
                         void runWebSearch(chip.query, chip.style);
                       }}
-                      className="px-2.5 py-1.5 rounded-lg bg-[#edf4f0] dark:bg-[#18241e] border border-[#d2e0d8] dark:border-[#293931] text-[11px] font-semibold text-[#0f5c46] dark:text-[#d8b268] hover:bg-[#dcebe3] whitespace-nowrap shrink-0 cursor-pointer"
+                      className="px-2.5 py-1.5 rounded-lg bg-[#edf4f0] dark:bg-[#18241e] border border-[#d2e0d8] dark:border-[#293931] text-[11px] font-semibold text-[#14382c] dark:text-[#d8b268] hover:bg-[#dcebe3] whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       {chipLabel}
                     </button>
@@ -645,7 +645,7 @@ export function ModelCatalogModal({
               </div>
 
               {webLoading ? (
-                <div className="py-14 flex flex-col items-center justify-center gap-2.5 text-[#0f5c46] dark:text-[#d8b268]">
+                <div className="py-14 flex flex-col items-center justify-center gap-2.5 text-[#14382c] dark:text-[#d8b268]">
                   <Loader2 className="w-7 h-7 animate-spin" />
                   <p className="text-xs font-semibold">{tf(lang, 'searchingWeb')}</p>
                 </div>
@@ -656,7 +656,7 @@ export function ModelCatalogModal({
                     return (
                       <article
                         key={item.id}
-                        className="rounded-2xl border border-[#dfe5e0] dark:border-[#25312b] bg-[#f9fbf9] dark:bg-[#151d19] overflow-hidden flex flex-col"
+                        className="rounded-2xl border border-[#e9e3d7] dark:border-[#25312b] bg-[#f9fbf9] dark:bg-[#151d19] overflow-hidden flex flex-col"
                       >
                         <button
                           type="button"
@@ -687,7 +687,7 @@ export function ModelCatalogModal({
                               type="button"
                               onClick={() => void handleImportWebResult(item, 'select')}
                               disabled={isBusy}
-                              className="flex-1 min-h-[30px] px-1.5 rounded-lg bg-[#0f5c46] hover:bg-[#127055] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d] text-[10px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-60"
+                              className="flex-1 min-h-[30px] px-1.5 rounded-lg bg-[#14382c] hover:bg-[#127055] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d] text-[10px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-60"
                             >
                               {isBusy ? (
                                 <Loader2 className="w-3 h-3 animate-spin" />
@@ -702,7 +702,7 @@ export function ModelCatalogModal({
                               disabled={isBusy}
                               aria-label={tf(lang, 'saveToBankAria', { name: item.title })}
                               title={tf(lang, 'saveToBankTitle')}
-                              className="min-h-[30px] w-7 rounded-lg border border-[#d6ddd8] dark:border-[#2a3630] bg-white dark:bg-[#18211c] flex items-center justify-center text-[#0f5c46] dark:text-[#d8b268] cursor-pointer"
+                              className="min-h-[30px] w-7 rounded-lg border border-[#e2dbcd] dark:border-[#2a3630] bg-white dark:bg-[#18211c] flex items-center justify-center text-[#14382c] dark:text-[#d8b268] cursor-pointer"
                             >
                               <FolderHeart className="w-3.5 h-3.5" />
                             </button>
@@ -712,7 +712,7 @@ export function ModelCatalogModal({
                               disabled={isBusy}
                               aria-label={tf(lang, 'shareAria', { name: item.title })}
                               title={tf(lang, 'shareModelAria')}
-                              className="min-h-[30px] w-7 rounded-lg border border-[#d6ddd8] dark:border-[#2a3630] bg-white dark:bg-[#18211c] flex items-center justify-center text-[#4e5d56] dark:text-[#a9b5ae] cursor-pointer"
+                              className="min-h-[30px] w-7 rounded-lg border border-[#e2dbcd] dark:border-[#2a3630] bg-white dark:bg-[#18211c] flex items-center justify-center text-[#4e5d56] dark:text-[#a9b5ae] cursor-pointer"
                             >
                               <Share2 className="w-3.5 h-3.5" />
                             </button>
@@ -723,7 +723,7 @@ export function ModelCatalogModal({
                   })}
                 </div>
               ) : (
-                <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#26322c] bg-[#f7f9f7] dark:bg-[#151d19] p-5 text-center space-y-2">
+                <div className="rounded-2xl border border-[#e9e3d7] dark:border-[#26322c] bg-[#fcfaf6] dark:bg-[#151d19] p-5 text-center space-y-2">
                   <p className="text-sm font-semibold">
                     {webRateLimited
                       ? tf(lang, 'webRateLimitedTitle')
@@ -737,7 +737,7 @@ export function ModelCatalogModal({
 
               {/* Direct links to global real fashion catalogs */}
               <div className="rounded-2xl border border-[#d8e5de] dark:border-[#23322b] bg-[#f2f7f4] dark:bg-[#141f1a] p-3.5 space-y-2.5">
-                <p className="text-xs font-bold text-[#0f5c46] dark:text-[#d8b268]">
+                <p className="text-xs font-bold text-[#14382c] dark:text-[#d8b268]">
                   {tf(lang, 'openGalleriesLabel')}
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -747,10 +747,10 @@ export function ModelCatalogModal({
                       href={link.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="min-h-[34px] px-3 rounded-lg bg-white dark:bg-[#18241e] border border-[#cfe0d7] dark:border-[#2a3b33] text-xs font-semibold text-[#101613] dark:text-[#f1f4f2] hover:border-[#0f5c46] inline-flex items-center gap-1.5"
+                      className="min-h-[34px] px-3 rounded-lg bg-white dark:bg-[#18241e] border border-[#cfe0d7] dark:border-[#2a3b33] text-xs font-semibold text-[#17221e] dark:text-[#f1f4f2] hover:border-[#14382c] inline-flex items-center gap-1.5"
                     >
                       <span>{link.label}</span>
-                      <ExternalLink className="w-3 h-3 text-[#0f5c46] dark:text-[#d8b268]" />
+                      <ExternalLink className="w-3 h-3 text-[#14382c] dark:text-[#d8b268]" />
                     </a>
                   ))}
                 </div>
@@ -761,7 +761,7 @@ export function ModelCatalogModal({
           {tab === 'bank' &&
             (bankItems.length === 0 ? (
               <div className="py-12 text-center space-y-3">
-                <div className="w-12 h-12 rounded-2xl bg-[#ebf4f0] dark:bg-[#16261f] text-[#0f5c46] dark:text-[#d8b268] flex items-center justify-center mx-auto">
+                <div className="w-12 h-12 rounded-2xl bg-[#ebf4f0] dark:bg-[#16261f] text-[#14382c] dark:text-[#d8b268] flex items-center justify-center mx-auto">
                   <FolderHeart className="w-6 h-6" />
                 </div>
                 <div className="space-y-1">
@@ -778,7 +778,7 @@ export function ModelCatalogModal({
                 {bankItems.map((item) => (
                   <article
                     key={item.id}
-                    className="rounded-2xl border border-[#dfe5e0] dark:border-[#25312b] bg-[#f9fbf9] dark:bg-[#151d19] overflow-hidden flex flex-col"
+                    className="rounded-2xl border border-[#e9e3d7] dark:border-[#25312b] bg-[#f9fbf9] dark:bg-[#151d19] overflow-hidden flex flex-col"
                   >
                     <button
                       type="button"
@@ -806,7 +806,7 @@ export function ModelCatalogModal({
                             onSelectModel(item.imageDataUrl, item.label);
                             onClose();
                           }}
-                          className="flex-1 min-h-[30px] px-2 rounded-lg bg-[#0f5c46] hover:bg-[#127055] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d] text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+                          className="flex-1 min-h-[30px] px-2 rounded-lg bg-[#14382c] hover:bg-[#127055] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d] text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
                         >
                           <Check className="w-3 h-3" />
                           <span>{tf(lang, 'chooseBtn')}</span>
@@ -816,7 +816,7 @@ export function ModelCatalogModal({
                           onClick={() => void handleShareSaved(item, 'native')}
                           aria-label={tf(lang, 'shareAria', { name: item.label })}
                           title={tf(lang, 'shareModelAria')}
-                          className="min-h-[30px] w-7 rounded-lg border border-[#d6ddd8] dark:border-[#2a3630] bg-white dark:bg-[#18211c] flex items-center justify-center text-[#0f5c46] dark:text-[#d8b268] cursor-pointer"
+                          className="min-h-[30px] w-7 rounded-lg border border-[#e2dbcd] dark:border-[#2a3630] bg-white dark:bg-[#18211c] flex items-center justify-center text-[#14382c] dark:text-[#d8b268] cursor-pointer"
                         >
                           <Share2 className="w-3.5 h-3.5" />
                         </button>
@@ -825,7 +825,7 @@ export function ModelCatalogModal({
                           onClick={() => void handleShareSaved(item, 'download')}
                           aria-label={tf(lang, 'downloadAria', { name: item.label })}
                           title={tf(lang, 'downloadBtn')}
-                          className="min-h-[30px] w-7 rounded-lg border border-[#d6ddd8] dark:border-[#2a3630] bg-white dark:bg-[#18211c] flex items-center justify-center text-[#4e5d56] dark:text-[#a9b5ae] cursor-pointer"
+                          className="min-h-[30px] w-7 rounded-lg border border-[#e2dbcd] dark:border-[#2a3630] bg-white dark:bg-[#18211c] flex items-center justify-center text-[#4e5d56] dark:text-[#a9b5ae] cursor-pointer"
                         >
                           <Download className="w-3.5 h-3.5" />
                         </button>

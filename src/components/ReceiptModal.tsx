@@ -164,9 +164,9 @@ export function ReceiptModal({
     >
       <div
         id="printable-receipt"
-        className="w-full max-w-md bg-white dark:bg-[#131916] text-[#101613] dark:text-[#f1f4f2] rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] shadow-2xl overflow-hidden my-auto print:bg-white print:text-black print:border-0 print:shadow-none print:rounded-none"
+        className="w-full max-w-md bg-white dark:bg-[#131916] text-[#17221e] dark:text-[#f1f4f2] rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] shadow-2xl overflow-hidden my-auto print:bg-white print:text-black print:border-0 print:shadow-none print:rounded-none"
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#e8ede9] dark:border-[#1e2722] bg-[#f4f6f4] dark:bg-[#0d1310] no-print">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#efeae0] dark:border-[#1e2722] bg-[#faf7f2] dark:bg-[#0d1310] no-print">
           <h2 id="receipt-modal-title" className="text-lg font-bold font-display">
             {t(lang, 'Facture / Reçu')}
           </h2>
@@ -174,14 +174,14 @@ export function ReceiptModal({
             type="button"
             onClick={onClose}
             aria-label={t(lang, 'Fermer')}
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#4e5953] dark:text-[#a9b5ae] hover:bg-[#e8ede9] dark:hover:bg-[#1e2722] transition-colors"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#4e5953] dark:text-[#a9b5ae] hover:bg-[#efeae0] dark:hover:bg-[#1e2722] transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Branded Invoice Header matching the generated PNG receipt */}
-        <div className="relative bg-gradient-to-br from-[#0a3f30] via-[#0f5c46] to-[#124e3c] text-white px-6 pt-6 pb-8 text-center border-b-4 border-[#d8b268]">
+        <div className="relative bg-gradient-to-br from-[#0a3f30] via-[#14382c] to-[#124e3c] text-white px-6 pt-6 pb-8 text-center border-b-4 border-[#d8b268]">
           {hasLogo && (
             <div className="flex justify-center mb-3">
               <img
@@ -203,7 +203,7 @@ export function ReceiptModal({
 
           <span
             className={`inline-block absolute left-1/2 -translate-x-1/2 -bottom-3.5 px-4 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider border-2 border-white dark:border-[#131916] shadow-sm ${
-              isPaid ? 'bg-[#0f5c46] text-white' : 'bg-[#d97706] text-white'
+              isPaid ? 'bg-[#14382c] text-white' : 'bg-[#d97706] text-white'
             }`}
           >
             {isPaid ? t(lang, 'PAYÉ') : t(lang, 'ACOMPTE')}
@@ -282,7 +282,7 @@ export function ReceiptModal({
                 <span className="text-[#5b665f] dark:text-[#a9b5ae] print:text-black/70">
                   {t(lang, 'Délai')}
                 </span>
-                <span className="font-mono-num ltr-num font-semibold text-end text-[#0f5c46] dark:text-[#4dd09a] print:text-black">
+                <span className="font-mono-num ltr-num font-semibold text-end text-[#14382c] dark:text-[#4dd09a] print:text-black">
                   {formatLeadTimeLabel(leadDays, lang)}
                 </span>
               </div>
@@ -303,10 +303,10 @@ export function ReceiptModal({
               </div>
               {fin.discount > 0 && (
                 <div className="flex justify-between gap-4">
-                  <span className="text-[#0f5c46] dark:text-[#36c18b] print:text-black/70">
+                  <span className="text-[#14382c] dark:text-[#36c18b] print:text-black/70">
                     {ta(lang, 'discountLabel')}
                   </span>
-                  <span className="font-mono-num font-medium text-[#0f5c46] dark:text-[#36c18b] ltr-num">
+                  <span className="font-mono-num font-medium text-[#14382c] dark:text-[#36c18b] ltr-num">
                     -{formatMoney(fin.discount)}
                   </span>
                 </div>
@@ -323,7 +323,7 @@ export function ReceiptModal({
               )}
               {(fin.discount > 0 || fin.savCost > 0) && (
                 <div className="flex justify-between gap-4 font-semibold">
-                  <span className="text-[#101613] dark:text-[#f1f4f2] print:text-black">
+                  <span className="text-[#17221e] dark:text-[#f1f4f2] print:text-black">
                     {ta(lang, 'netTotalLabel')}
                   </span>
                   <span className="font-mono-num ltr-num">{formatMoney(fin.netTotal)}</span>
@@ -343,10 +343,10 @@ export function ReceiptModal({
                 </div>
               )}
               <div className="flex justify-between gap-4">
-                <span className="font-medium text-[#0f5c46] dark:text-[#36c18b] print:text-black/70">
+                <span className="font-medium text-[#14382c] dark:text-[#36c18b] print:text-black/70">
                   {t(lang, 'Total versé')}
                 </span>
-                <span className="font-mono-num font-semibold text-[#0f5c46] dark:text-[#36c18b] print:text-black ltr-num">
+                <span className="font-mono-num font-semibold text-[#14382c] dark:text-[#36c18b] print:text-black ltr-num">
                   {formatMoney(order.paye)}
                 </span>
               </div>
@@ -356,7 +356,7 @@ export function ReceiptModal({
                   className={`font-mono-num ltr-num ${
                     balance > 0
                       ? 'text-[#8c641c] dark:text-[#d8b268] print:text-black'
-                      : 'text-[#0f5c46] dark:text-[#36c18b] print:text-black'
+                      : 'text-[#14382c] dark:text-[#36c18b] print:text-black'
                   }`}
                 >
                   {formatMoney(balance)}
@@ -365,8 +365,8 @@ export function ReceiptModal({
             </div>
           </div>
 
-          <div className="pt-4 border-t border-dashed border-[#dfe5e0] dark:border-[#2a3630] print:border-black/25 text-center space-y-1">
-            <p className="text-sm font-display italic font-medium text-[#101613] dark:text-[#f1f4f2] print:text-black">
+          <div className="pt-4 border-t border-dashed border-[#e9e3d7] dark:border-[#2a3630] print:border-black/25 text-center space-y-1">
+            <p className="text-sm font-display italic font-medium text-[#17221e] dark:text-[#f1f4f2] print:text-black">
               {t(lang, 'Merci')}
             </p>
             {hasFooterContacts && (
@@ -385,9 +385,9 @@ export function ReceiptModal({
           </div>
         </div>
 
-        <div className="px-5 py-4 bg-[#f4f6f4] dark:bg-[#0d1310] border-t border-[#e8ede9] dark:border-[#1e2722] space-y-2.5 no-print">
+        <div className="px-5 py-4 bg-[#faf7f2] dark:bg-[#0d1310] border-t border-[#efeae0] dark:border-[#1e2722] space-y-2.5 no-print">
           {notice && (
-            <div className="rounded-xl border border-[#b7ddc8] dark:border-[#1f4f3c] bg-[#eff8f3] dark:bg-[#10241c] px-3.5 py-2.5 text-xs text-[#0b4a38] dark:text-[#7ee0b4] flex flex-wrap items-center justify-between gap-2">
+            <div className="rounded-xl border border-[#b7ddc8] dark:border-[#1f4f3c] bg-[#eff8f3] dark:bg-[#10241c] px-3.5 py-2.5 text-xs text-[#0e2a21] dark:text-[#7ee0b4] flex flex-wrap items-center justify-between gap-2">
               <span className="font-medium">{notice.text}</span>
               {notice.waUrl && (
                 <a
@@ -408,7 +408,7 @@ export function ReceiptModal({
               type="button"
               disabled={sharing || downloading}
               onClick={() => void handleShareReceipt()}
-              className="flex-1 min-h-[44px] px-4 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center justify-center gap-2 transition-colors whitespace-nowrap disabled:opacity-60"
+              className="flex-1 min-h-[44px] px-4 py-2 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center justify-center gap-2 transition-colors whitespace-nowrap disabled:opacity-60"
             >
               {sharing ? (
                 <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
@@ -422,7 +422,7 @@ export function ReceiptModal({
               type="button"
               disabled={sharing || downloading}
               onClick={() => void handleDownloadReceipt()}
-              className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm font-semibold text-[#101613] dark:text-[#f1f4f2] flex items-center justify-center gap-2 hover:bg-[#ebefec] dark:hover:bg-[#1e2722] transition-colors whitespace-nowrap disabled:opacity-60"
+              className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm font-semibold text-[#17221e] dark:text-[#f1f4f2] flex items-center justify-center gap-2 hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] transition-colors whitespace-nowrap disabled:opacity-60"
             >
               {downloading ? (
                 <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
@@ -435,7 +435,7 @@ export function ReceiptModal({
             <button
               type="button"
               onClick={() => window.print()}
-              className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm font-medium text-[#101613] dark:text-[#f1f4f2] flex items-center justify-center gap-2 hover:bg-[#ebefec] dark:hover:bg-[#1e2722] transition-colors whitespace-nowrap"
+              className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm font-medium text-[#17221e] dark:text-[#f1f4f2] flex items-center justify-center gap-2 hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] transition-colors whitespace-nowrap"
             >
               <Printer className="w-4 h-4" />
               <span>{t(lang, 'Imprimer')}</span>
@@ -456,10 +456,10 @@ export function ReceiptModal({
             <button
               type="button"
               onClick={handleCopy}
-              className="min-h-[40px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs font-medium text-[#4e5953] dark:text-[#a9b5ae] flex items-center justify-center gap-1.5 hover:bg-[#ebefec] dark:hover:bg-[#1e2722] transition-colors whitespace-nowrap"
+              className="min-h-[40px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs font-medium text-[#4e5953] dark:text-[#a9b5ae] flex items-center justify-center gap-1.5 hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] transition-colors whitespace-nowrap"
             >
               {copied ? (
-                <Check className="w-3.5 h-3.5 text-[#0f5c46] dark:text-[#36c18b]" />
+                <Check className="w-3.5 h-3.5 text-[#14382c] dark:text-[#36c18b]" />
               ) : (
                 <Copy className="w-3.5 h-3.5" />
               )}

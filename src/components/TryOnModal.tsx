@@ -77,7 +77,7 @@ export function TryOnModal({ clientName, lang, onClose }: TryOnModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center p-3" role="dialog" aria-modal="true">
-      <div className="w-full max-w-md max-h-[92vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#141b18] text-[#101613] dark:text-[#f1f4f2] p-4 flex flex-col gap-3">
+      <div className="w-full max-w-md max-h-[92vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#141b18] text-[#17221e] dark:text-[#f1f4f2] p-4 flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold">{t(lang, 'Essayage')} — {clientName}</h2>
           <button type="button" onClick={onClose} aria-label={t(lang, 'Fermer')} className="min-h-[44px] w-11 flex items-center justify-center">
@@ -97,13 +97,13 @@ export function TryOnModal({ clientName, lang, onClose }: TryOnModalProps) {
           onChange={(e) => setStyle(e.target.value)}
           maxLength={200}
           placeholder={t(lang, 'Ou écrivez le modèle : boubou bazin bleu…')}
-          className="min-h-[44px] rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-transparent px-3"
+          className="min-h-[44px] rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-transparent px-3"
         />
         <button
           type="button"
           onClick={() => void dress()}
           disabled={busy || !consent || !person || (!garment && !style.trim())}
-          className="min-h-[52px] rounded-xl bg-[#0f5c46] text-white font-bold flex items-center justify-center gap-2 disabled:opacity-40"
+          className="min-h-[52px] rounded-xl bg-[#14382c] text-white font-bold flex items-center justify-center gap-2 disabled:opacity-40"
         >
           {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : <Sparkles className="w-5 h-5" />}
           <span>{busy ? t(lang, 'Un instant…') : t(lang, 'Habiller')}</span>
@@ -113,7 +113,7 @@ export function TryOnModal({ clientName, lang, onClose }: TryOnModalProps) {
           <>
             <img src={result} alt={t(lang, 'Essayage')} className="w-full rounded-xl" />
             <p className="text-xs text-[#6c7770]">{t(lang, 'Image créée par une IA : le rendu réel peut différer. Prenez toujours les mesures.')}</p>
-            <a href={result} download="essayage.png" className="min-h-[44px] rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] flex items-center justify-center text-sm font-semibold">
+            <a href={result} download="essayage.png" className="min-h-[44px] rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] flex items-center justify-center text-sm font-semibold">
               {t(lang, 'Enregistrer l’image')}
             </a>
           </>

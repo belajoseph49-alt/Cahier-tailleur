@@ -106,7 +106,7 @@ export function GarmentDirectoryPicker({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           required={required}
-          className="w-full min-h-[44px] ps-3.5 pe-11 py-2.5 rounded-xl border border-[#d6ddd8] dark:border-[#2a3630] bg-[#f7f9f7] dark:bg-[#0d1310] text-sm font-medium text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#f0c954]"
+          className="w-full min-h-[44px] ps-3.5 pe-11 py-2.5 rounded-xl border border-[#e2dbcd] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm font-medium text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#14382c] dark:focus:ring-[#f0c954]"
         />
         <button
           type="button"
@@ -116,7 +116,7 @@ export function GarmentDirectoryPicker({
           title={tf(lang, 'directoryTitle', { count: totalCount })}
           className={`absolute end-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
             open
-              ? 'bg-[#0f5c46] text-white dark:bg-[#d8b268] dark:text-[#0b0f0d]'
+              ? 'bg-[#14382c] text-white dark:bg-[#d8b268] dark:text-[#0b0f0d]'
               : 'text-[#4e5d56] dark:text-[#a9b5ae] hover:bg-[#e7efe9] dark:hover:bg-[#1e2923]'
           }`}
         >
@@ -139,7 +139,7 @@ export function GarmentDirectoryPicker({
             className="fixed inset-x-3 bottom-3 max-h-[72dvh] sm:max-h-none flex flex-col sm:absolute sm:inset-x-auto sm:bottom-auto sm:top-full sm:start-0 sm:w-[440px] sm:max-w-[calc(100vw-2rem)] sm:mt-1.5 z-50 rounded-2xl border border-[#d2ddd6] dark:border-[#2b3831] bg-white dark:bg-[#131a16] shadow-2xl overflow-hidden"
           >
           {/* Search bar inside dropdown */}
-          <div className="p-2.5 border-b border-[#e8ede9] dark:border-[#202b25] bg-[#f8faf8] dark:bg-[#0f1512] space-y-2">
+          <div className="p-2.5 border-b border-[#efeae0] dark:border-[#202b25] bg-[#f8faf8] dark:bg-[#0f1512] space-y-2">
             <div className="relative flex items-center">
               <Search className="w-4 h-4 text-[#6d7a73] dark:text-[#89988f] absolute start-3 pointer-events-none" />
               <input
@@ -160,14 +160,14 @@ export function GarmentDirectoryPicker({
                   }
                 }}
                 placeholder={tf(lang, 'searchGarmentPlaceholder')}
-                className="w-full min-h-[38px] ps-9 pe-8 py-1.5 rounded-xl border border-[#d6ddd8] dark:border-[#2a3630] bg-white dark:bg-[#141c18] text-xs sm:text-sm text-[#101613] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#0f5c46] dark:focus:ring-[#d8b268]"
+                className="w-full min-h-[38px] ps-9 pe-8 py-1.5 rounded-xl border border-[#e2dbcd] dark:border-[#2a3630] bg-white dark:bg-[#141c18] text-xs sm:text-sm text-[#17221e] dark:text-[#f1f4f2] focus:outline-none focus:ring-2 focus:ring-[#14382c] dark:focus:ring-[#d8b268]"
               />
               {search && (
                 <button
                   type="button"
                   onClick={() => setSearch('')}
                   aria-label={tf(lang, 'clearSearchAria')}
-                  className="absolute end-2 p-1 rounded-md text-[#6d7a73] hover:text-[#101613] dark:hover:text-white cursor-pointer"
+                  className="absolute end-2 p-1 rounded-md text-[#6d7a73] hover:text-[#17221e] dark:hover:text-white cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -181,7 +181,7 @@ export function GarmentDirectoryPicker({
                 onClick={() => setSelectedCat('all')}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   selectedCat === 'all'
-                    ? 'bg-[#0f5c46] text-white dark:bg-[#d8b268] dark:text-[#0b0f0d]'
+                    ? 'bg-[#14382c] text-white dark:bg-[#d8b268] dark:text-[#0b0f0d]'
                     : 'bg-white dark:bg-[#18211c] text-[#4e5d56] dark:text-[#a9b5ae] border border-[#dce3de] dark:border-[#26322c]'
                 }`}
               >
@@ -196,7 +196,7 @@ export function GarmentDirectoryPicker({
                   onClick={() => setSelectedCat(cat.id)}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     selectedCat === cat.id
-                      ? 'bg-[#0f5c46] text-white dark:bg-[#d8b268] dark:text-[#0b0f0d]'
+                      ? 'bg-[#14382c] text-white dark:bg-[#d8b268] dark:text-[#0b0f0d]'
                       : 'bg-white dark:bg-[#18211c] text-[#4e5d56] dark:text-[#a9b5ae] border border-[#dce3de] dark:border-[#26322c]'
                   }`}
                 >
@@ -211,7 +211,7 @@ export function GarmentDirectoryPicker({
             <button
               type="button"
               onClick={() => handleAddAndSelect(search)}
-              className="w-full px-3.5 py-2.5 flex items-center gap-2 text-start text-xs sm:text-sm font-semibold text-[#0f5c46] dark:text-[#f0c954] bg-[#ebf4f0] dark:bg-[#13261e] hover:bg-[#dcebe4] dark:hover:bg-[#193328] border-b border-[#d5e5dc] dark:border-[#234033] transition-colors cursor-pointer"
+              className="w-full px-3.5 py-2.5 flex items-center gap-2 text-start text-xs sm:text-sm font-semibold text-[#14382c] dark:text-[#f0c954] bg-[#ebf4f0] dark:bg-[#13261e] hover:bg-[#dcebe4] dark:hover:bg-[#193328] border-b border-[#d5e5dc] dark:border-[#234033] transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4 shrink-0" />
               <span className="truncate">
@@ -231,7 +231,7 @@ export function GarmentDirectoryPicker({
                   <button
                     type="button"
                     onClick={() => handleAddAndSelect(search)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0f5c46] text-white dark:bg-[#d8b268] dark:text-[#0b0f0d] text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#14382c] text-white dark:bg-[#d8b268] dark:text-[#0b0f0d] text-xs font-semibold cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>{tf(lang, 'useAndSave')}</span>
@@ -254,8 +254,8 @@ export function GarmentDirectoryPicker({
                           key={item.id}
                           className={`flex items-center justify-between gap-2 rounded-xl transition-colors ${
                             isSelected
-                              ? 'bg-[#ebf4f0] dark:bg-[#162921] text-[#0f5c46] dark:text-[#f0c954]'
-                              : 'hover:bg-[#f4f7f5] dark:hover:bg-[#18211c] text-[#101613] dark:text-[#e9eeeb]'
+                              ? 'bg-[#ebf4f0] dark:bg-[#162921] text-[#14382c] dark:text-[#f0c954]'
+                              : 'hover:bg-[#f4f7f5] dark:hover:bg-[#18211c] text-[#17221e] dark:text-[#e9eeeb]'
                           }`}
                         >
                           <button

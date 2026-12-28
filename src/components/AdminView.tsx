@@ -207,7 +207,7 @@ function workshopStatusText(w: AdminWorkshop): { text: string; tone: string } {
       : 'Actif';
     return {
       text: `Actif · ${planLabel} (${w.daysLeft} j)`,
-      tone: 'text-[#0f5c46] dark:text-[#36c18b]',
+      tone: 'text-[#14382c] dark:text-[#36c18b]',
     };
   }
   if (w.status === 'trial') {
@@ -1110,14 +1110,14 @@ export function AdminView({
   // --- Unauthenticated or Forbidden Sign-in Shell ---
   if (!account || errorCode === 401 || errorCode === 403) {
     return (
-      <div className="min-h-[100dvh] bg-[#f4f6f4] dark:bg-[#0b0f0d] text-[#101613] dark:text-[#f1f4f2] flex flex-col">
-        <header className="sticky top-0 z-30 bg-[#f4f6f4]/95 dark:bg-[#0b0f0d]/95 backdrop-blur-md border-b border-[#dfe5e0] dark:border-[#232d28]">
+      <div className="min-h-[100dvh] bg-[#faf7f2] dark:bg-[#0b0f0d] text-[#17221e] dark:text-[#f1f4f2] flex flex-col">
+        <header className="sticky top-0 z-30 bg-[#faf7f2]/95 dark:bg-[#0b0f0d]/95 backdrop-blur-md border-b border-[#e9e3d7] dark:border-[#232d28]">
           <div className="w-full px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={onBackToApp}
-                className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs font-semibold text-[#101613] dark:text-[#f1f4f2] flex items-center gap-1.5 hover:bg-[#ebefec] dark:hover:bg-[#1e2722] whitespace-nowrap transition-colors"
+                className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs font-semibold text-[#17221e] dark:text-[#f1f4f2] flex items-center gap-1.5 hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] whitespace-nowrap transition-colors"
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span>Retour au cahier</span>
@@ -1130,7 +1130,7 @@ export function AdminView({
               type="button"
               onClick={onToggleDark}
               aria-label="Changer de thème"
-              className="w-9 h-9 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-[#4e5953] dark:text-[#a9b5ae] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] flex items-center justify-center transition-colors"
+              className="w-9 h-9 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-[#4e5953] dark:text-[#a9b5ae] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] flex items-center justify-center transition-colors"
             >
               {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -1223,7 +1223,7 @@ export function AdminView({
                   <button
                     type="button"
                     onClick={exportWorkshopsCsv}
-                    className="min-h-[40px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                    className="min-h-[40px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>Exporter CSV</span>
@@ -1231,7 +1231,7 @@ export function AdminView({
                   <button
                     type="button"
                     onClick={() => setCreateWorkshopOpen(true)}
-                    className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs sm:text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                    className="min-h-[40px] px-4 py-2 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs sm:text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Nouvel atelier</span>
@@ -1257,8 +1257,8 @@ export function AdminView({
                       onClick={() => setWorkshopStatusFilter(key)}
                       className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                         workshopStatusFilter === key
-                          ? 'bg-[#0f5c46] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d]'
-                          : 'border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-[#4e5953] dark:text-[#a9b5ae] hover:bg-[#ebefec] dark:hover:bg-[#1e2722]'
+                          ? 'bg-[#14382c] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d]'
+                          : 'border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-[#4e5953] dark:text-[#a9b5ae] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722]'
                       }`}
                     >
                       {label} ({count})
@@ -1273,17 +1273,17 @@ export function AdminView({
                     value={workshopSearch}
                     onChange={(e) => setWorkshopSearch(e.target.value)}
                     placeholder="Rechercher atelier, e-mail, téléphone ou agent..."
-                    className="w-full min-h-[40px] ps-9 pe-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#a87e34]/30 dark:focus:ring-[#d8b268]/30"
+                    className="w-full min-h-[40px] ps-9 pe-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#a87e34]/30 dark:focus:ring-[#d8b268]/30"
                   />
                 </div>
               </div>
 
               {/* Clean Scannable Table */}
-              <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden">
+              <div className="rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-[#e8ede9] dark:border-[#1e2722] bg-[#f4f6f4] dark:bg-[#0d1310] text-[11px] font-semibold uppercase tracking-wider text-[#6c7770] dark:text-[#89988f]">
+                      <tr className="border-b border-[#efeae0] dark:border-[#1e2722] bg-[#faf7f2] dark:bg-[#0d1310] text-[11px] font-semibold uppercase tracking-wider text-[#6c7770] dark:text-[#89988f]">
                         <th className="py-3 px-2 md:px-4">Atelier &amp; contact</th>
                         <th className="py-3 px-2 md:px-4">Statut &amp; échéance</th>
                         <th className="hidden md:table-cell py-3 px-2 md:px-4">Activité</th>
@@ -1291,7 +1291,7 @@ export function AdminView({
                         <th className="py-3 px-2 md:px-4 text-right">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#e8ede9] dark:divide-[#1e2722] text-sm">
+                    <tbody className="divide-y divide-[#efeae0] dark:divide-[#1e2722] text-sm">
                       {filteredWorkshops.length === 0 ? (
                         <tr>
                           <td
@@ -1313,10 +1313,10 @@ export function AdminView({
                           return (
                             <tr
                               key={w.id}
-                              className="hover:bg-[#f4f6f4] dark:hover:bg-[#19211d] transition-colors"
+                              className="hover:bg-[#faf7f2] dark:hover:bg-[#19211d] transition-colors"
                             >
                               <td className="py-3.5 px-2 md:px-4">
-                                <p className="font-semibold text-[#101613] dark:text-[#f1f4f2]">
+                                <p className="font-semibold text-[#17221e] dark:text-[#f1f4f2]">
                                   {w.atelierName || 'Atelier sans nom'}
                                 </p>
                                 <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae] break-all md:break-normal">
@@ -1358,7 +1358,7 @@ export function AdminView({
                               </td>
 
                               <td className="hidden md:table-cell py-3.5 px-2 md:px-4 text-xs">
-                                <p className="font-medium text-[#101613] dark:text-[#f1f4f2]">
+                                <p className="font-medium text-[#17221e] dark:text-[#f1f4f2]">
                                   {w.recruitedByAgentName
                                     ? `Agent : ${w.recruitedByAgentName}`
                                     : 'Inscription directe'}
@@ -1376,7 +1376,7 @@ export function AdminView({
                                       target="_blank"
                                       rel="noopener noreferrer"
                                       aria-label={`WhatsApp ${w.atelierName || w.email}`}
-                                      className="w-8 h-8 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] text-[#0f5c46] dark:text-[#36c18b] hover:bg-[#ebf4f0] dark:hover:bg-[#10241c] flex items-center justify-center transition-colors"
+                                      className="w-8 h-8 rounded-lg border border-[#e9e3d7] dark:border-[#2a3630] text-[#14382c] dark:text-[#36c18b] hover:bg-[#ebf4f0] dark:hover:bg-[#10241c] flex items-center justify-center transition-colors"
                                     >
                                       <MessageCircle className="w-4 h-4" />
                                     </a>
@@ -1384,7 +1384,7 @@ export function AdminView({
                                   <button
                                     type="button"
                                     onClick={() => setSelectedWorkshopId(w.id)}
-                                    className="min-h-[34px] px-3.5 py-1 rounded-lg bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs font-semibold transition-colors"
+                                    className="min-h-[34px] px-3.5 py-1 rounded-lg bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs font-semibold transition-colors"
                                   >
                                     Gérer
                                   </button>
@@ -1442,7 +1442,7 @@ export function AdminView({
                 <button
                   type="button"
                   onClick={exportPaymentsCsv}
-                  className="min-h-[40px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                  className="min-h-[40px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Exporter CSV</span>
@@ -1450,8 +1450,8 @@ export function AdminView({
               </div>
 
               {/* Pending Approval Queue */}
-              <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden">
-                <div className="px-5 py-3.5 border-b border-[#e8ede9] dark:border-[#1e2722] flex items-center justify-between">
+              <div className="rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden">
+                <div className="px-5 py-3.5 border-b border-[#efeae0] dark:border-[#1e2722] flex items-center justify-between">
                   <h3 className="text-sm font-display font-semibold flex items-center gap-2">
                     <Clock className="w-4 h-4 text-[#9e6e1d] dark:text-[#dfb55b]" />
                     <span>Demandes en attente ({pendingPayments.length})</span>
@@ -1462,7 +1462,7 @@ export function AdminView({
                     Aucune demande d’abonnement en attente.
                   </p>
                 ) : (
-                  <div className="divide-y divide-[#e8ede9] dark:divide-[#1e2722]">
+                  <div className="divide-y divide-[#efeae0] dark:divide-[#1e2722]">
                     {pendingPayments.map((p) => {
                       const waHref = p.phone
                         ? buildWhatsAppUrl(
@@ -1499,7 +1499,7 @@ export function AdminView({
                                 href={waHref}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="min-h-[36px] px-3 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] text-xs font-semibold text-[#0f5c46] dark:text-[#36c18b] hover:bg-[#ebf4f0] dark:hover:bg-[#10241c] flex items-center gap-1 transition-colors"
+                                className="min-h-[36px] px-3 py-1.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] text-xs font-semibold text-[#14382c] dark:text-[#36c18b] hover:bg-[#ebf4f0] dark:hover:bg-[#10241c] flex items-center gap-1 transition-colors"
                               >
                                 <MessageCircle className="w-3.5 h-3.5" />
                                 <span>WhatsApp</span>
@@ -1509,7 +1509,7 @@ export function AdminView({
                               type="button"
                               disabled={busyPaymentId === p.id}
                               onClick={() => void handleApprovePayment(p.id)}
-                              className="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] text-white text-xs font-semibold flex items-center gap-1 disabled:opacity-50 transition-colors"
+                              className="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] text-white text-xs font-semibold flex items-center gap-1 disabled:opacity-50 transition-colors"
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               <span>Activer</span>
@@ -1534,7 +1534,7 @@ export function AdminView({
               {/* Editable MTN & Orange Deposit Numbers */}
               <form
                 onSubmit={(e) => void handleSaveDepositSettings(e)}
-                className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-4"
+                className="rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-4"
               >
                 <div>
                   <h3 className="text-base font-display font-semibold">
@@ -1556,7 +1556,7 @@ export function AdminView({
                       onChange={(e) =>
                         setDepositForm((d) => ({ ...d, mtnNumber: e.target.value }))
                       }
-                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-mono-num"
+                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm font-mono-num"
                     />
                   </label>
                   <label className="block space-y-1">
@@ -1569,7 +1569,7 @@ export function AdminView({
                       onChange={(e) =>
                         setDepositForm((d) => ({ ...d, mtnName: e.target.value }))
                       }
-                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm"
+                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm"
                     />
                   </label>
                   <label className="block space-y-1">
@@ -1583,7 +1583,7 @@ export function AdminView({
                         setDepositForm((d) => ({ ...d, whatsappNumber: e.target.value }))
                       }
                       placeholder="+237 6XX XX XX XX"
-                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-mono-num"
+                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm font-mono-num"
                     />
                   </label>
                   <label className="block space-y-1">
@@ -1596,7 +1596,7 @@ export function AdminView({
                       onChange={(e) =>
                         setDepositForm((d) => ({ ...d, orangeNumber: e.target.value }))
                       }
-                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-mono-num"
+                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm font-mono-num"
                     />
                   </label>
                   <label className="block space-y-1">
@@ -1609,7 +1609,7 @@ export function AdminView({
                       onChange={(e) =>
                         setDepositForm((d) => ({ ...d, orangeName: e.target.value }))
                       }
-                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm"
+                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm"
                     />
                   </label>
                   <label className="block space-y-1">
@@ -1623,7 +1623,7 @@ export function AdminView({
                         setDepositForm((d) => ({ ...d, note: e.target.value }))
                       }
                       placeholder="Ex. Activation en 5 minutes"
-                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm"
+                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm"
                     />
                   </label>
                 </div>
@@ -1632,7 +1632,7 @@ export function AdminView({
                   <button
                     type="submit"
                     disabled={savingDepositSettings}
-                    className="min-h-[42px] px-5 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs sm:text-sm font-semibold flex items-center gap-1.5 disabled:opacity-50 transition-colors"
+                    className="min-h-[42px] px-5 py-2 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs sm:text-sm font-semibold flex items-center gap-1.5 disabled:opacity-50 transition-colors"
                   >
                     <Save className="w-4 h-4" />
                     <span>
@@ -1643,11 +1643,11 @@ export function AdminView({
               </form>
 
               {/* Native Android SMS Auto-Relay & Manual Receipt Verification */}
-              <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-5">
+              <div className="rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <h3 className="text-base font-display font-semibold flex items-center gap-2">
-                      <Radio className={`w-4 h-4 ${relayActive ? 'text-[#0f5c46] dark:text-[#36c18b] animate-pulse' : 'text-[#6c7770]'}`} />
+                      <Radio className={`w-4 h-4 ${relayActive ? 'text-[#14382c] dark:text-[#36c18b] animate-pulse' : 'text-[#6c7770]'}`} />
                       <span>Relais SMS automatique (MTN MoMo &amp; Orange Money)</span>
                     </h3>
                     <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae] mt-0.5">
@@ -1661,7 +1661,7 @@ export function AdminView({
                         type="button"
                         onClick={() => void handleScanAdminInbox()}
                         disabled={scanningInbox}
-                        className="min-h-[38px] px-3 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-xs font-semibold hover:bg-[#e8ede9] dark:hover:bg-[#1a241f] disabled:opacity-60"
+                        className="min-h-[38px] px-3 py-1.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-xs font-semibold hover:bg-[#efeae0] dark:hover:bg-[#1a241f] disabled:opacity-60"
                       >
                         {scanningInbox ? 'Analyse...' : 'Scanner les SMS récents'}
                       </button>
@@ -1673,7 +1673,7 @@ export function AdminView({
                         }}
                         className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors ${
                           relayActive
-                            ? 'bg-[#0f5c46] text-white dark:bg-[#36c18b] dark:text-[#0b0f0d]'
+                            ? 'bg-[#14382c] text-white dark:bg-[#36c18b] dark:text-[#0b0f0d]'
                             : 'bg-[#d8b268]/20 text-[#8a651a] dark:text-[#d8b268] border border-[#d8b268]/40'
                         }`}
                       >
@@ -1681,14 +1681,14 @@ export function AdminView({
                       </button>
                     </div>
                   ) : (
-                    <span className="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-[#f4f6f4] dark:bg-[#1a241f] text-[#5b665f] dark:text-[#a9b5ae] shrink-0">
+                    <span className="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-[#faf7f2] dark:bg-[#1a241f] text-[#5b665f] dark:text-[#a9b5ae] shrink-0">
                       Écoute auto disponible dans l’APK Android
                     </span>
                   )}
                 </div>
 
                 {relayStatusNote && (
-                  <p className="text-xs font-medium text-[#0f5c46] dark:text-[#36c18b] bg-[#ebf4f0] dark:bg-[#10241c] border border-[#cce3d8] dark:border-[#1f4f3c] rounded-xl px-3.5 py-2">
+                  <p className="text-xs font-medium text-[#14382c] dark:text-[#36c18b] bg-[#ebf4f0] dark:bg-[#10241c] border border-[#cce3d8] dark:border-[#1f4f3c] rounded-xl px-3.5 py-2">
                     {relayStatusNote}
                   </p>
                 )}
@@ -1707,7 +1707,7 @@ export function AdminView({
                       value={manualSmsText}
                       onChange={(e) => setManualSmsText(e.target.value)}
                       placeholder="Ex. Vous avez recu 50000 FCFA de 699123456. Ref: MP261224.1234.A56789"
-                      className="w-full px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-xs resize-none"
+                      className="w-full px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-xs resize-none"
                     />
                   </label>
                   <label className="block space-y-1 md:col-span-2">
@@ -1719,21 +1719,21 @@ export function AdminView({
                       value={manualSmsSender}
                       onChange={(e) => setManualSmsSender(e.target.value)}
                       placeholder="OrangeMoney"
-                      className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-xs"
+                      className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-xs"
                     />
                   </label>
                   <div className="md:col-span-3">
                     <button
                       type="submit"
                       disabled={ingestingSms || !manualSmsText.trim()}
-                      className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs font-bold disabled:opacity-50"
+                      className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs font-bold disabled:opacity-50"
                     >
                       {ingestingSms ? 'Enregistrement...' : 'Enregistrer & apparier'}
                     </button>
                   </div>
                 </form>
 
-                <div className="pt-3 border-t border-[#e8ede9] dark:border-[#1e2722] space-y-2">
+                <div className="pt-3 border-t border-[#efeae0] dark:border-[#1e2722] space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae]">
                       Derniers reçus SMS ({mmReceipts.length})
@@ -1741,7 +1741,7 @@ export function AdminView({
                     <button
                       type="button"
                       onClick={() => void loadMobileMoneyReceipts()}
-                      className="text-xs font-semibold text-[#0f5c46] dark:text-[#36c18b] hover:underline"
+                      className="text-xs font-semibold text-[#14382c] dark:text-[#36c18b] hover:underline"
                     >
                       Actualiser
                     </button>
@@ -1751,14 +1751,14 @@ export function AdminView({
                       Aucun SMS Mobile Money reçu pour le moment.
                     </p>
                   ) : (
-                    <div className="divide-y divide-[#e8ede9] dark:divide-[#1e2722] max-h-60 overflow-y-auto">
+                    <div className="divide-y divide-[#efeae0] dark:divide-[#1e2722] max-h-60 overflow-y-auto">
                       {mmReceipts.slice(0, 15).map((r) => (
                         <div
                           key={r.id}
                           className="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
                         >
                           <div className="min-w-0 space-y-0.5">
-                            <p className="font-semibold text-[#101613] dark:text-[#f1f4f2] font-mono-num ltr-num">
+                            <p className="font-semibold text-[#17221e] dark:text-[#f1f4f2] font-mono-num ltr-num">
                               {r.provider === 'orange_money' ? 'Orange' : 'MTN'} · {r.transactionId}
                             </p>
                             <p className="text-[11px] text-[#6c7770] dark:text-[#89988f]">
@@ -1776,7 +1776,7 @@ export function AdminView({
                             <span
                               className={`text-[11px] font-semibold ${
                                 r.status === 'matched'
-                                  ? 'text-[#0f5c46] dark:text-[#36c18b]'
+                                  ? 'text-[#14382c] dark:text-[#36c18b]'
                                   : r.status === 'ignored'
                                     ? 'text-[#6c7770]'
                                     : 'text-[#9e6e1d] dark:text-[#d8b268]'
@@ -1797,8 +1797,8 @@ export function AdminView({
               </div>
 
               {/* Payment History Ledger */}
-              <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden">
-                <div className="px-5 py-3.5 border-b border-[#e8ede9] dark:border-[#1e2722] flex flex-wrap items-center justify-between gap-3">
+              <div className="rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden">
+                <div className="px-5 py-3.5 border-b border-[#efeae0] dark:border-[#1e2722] flex flex-wrap items-center justify-between gap-3">
                   <h3 className="text-sm font-display font-semibold">
                     Historique des paiements ({filteredPayments.length})
                   </h3>
@@ -1809,7 +1809,7 @@ export function AdminView({
                         setPaymentPlanFilter(e.target.value as 'all' | SubscriptionPlanId)
                       }
                       aria-label="Filtrer par formule"
-                      className="min-h-[36px] px-3 py-1 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-xs"
+                      className="min-h-[36px] px-3 py-1 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-xs"
                     >
                       <option value="all">Toutes formules</option>
                       <option value="1m">1 mois</option>
@@ -1821,14 +1821,14 @@ export function AdminView({
                       value={paymentSearch}
                       onChange={(e) => setPaymentSearch(e.target.value)}
                       placeholder="Rechercher référence ou atelier..."
-                      className="min-h-[36px] px-3 py-1 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-xs"
+                      className="min-h-[36px] px-3 py-1 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-xs"
                     />
                   </div>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-[#e8ede9] dark:border-[#1e2722] bg-[#f4f6f4] dark:bg-[#0d1310] text-[11px] font-semibold uppercase tracking-wider text-[#6c7770] dark:text-[#89988f]">
+                      <tr className="border-b border-[#efeae0] dark:border-[#1e2722] bg-[#faf7f2] dark:bg-[#0d1310] text-[11px] font-semibold uppercase tracking-wider text-[#6c7770] dark:text-[#89988f]">
                         <th className="py-2.5 px-4">Date</th>
                         <th className="py-2.5 px-4">Atelier</th>
                         <th className="py-2.5 px-4">Formule</th>
@@ -1837,7 +1837,7 @@ export function AdminView({
                         <th className="py-2.5 px-4">Statut</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#e8ede9] dark:divide-[#1e2722] text-xs">
+                    <tbody className="divide-y divide-[#efeae0] dark:divide-[#1e2722] text-xs">
                       {filteredPayments.length === 0 ? (
                         <tr>
                           <td
@@ -1906,7 +1906,7 @@ export function AdminView({
                     }
                     void handleGenerateCodeDirect(codeEmail, codePurpose);
                   }}
-                  className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-4"
+                  className="rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-4"
                 >
                   <h3 className="text-base font-display font-semibold">
                     Générer un code valable 15 minutes
@@ -1926,7 +1926,7 @@ export function AdminView({
                       value={codeEmail}
                       onChange={(e) => setCodeEmail(e.target.value)}
                       placeholder="tailleur@gmail.com"
-                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm"
+                      className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm"
                     />
                   </label>
                   <div className="grid grid-cols-2 gap-2">
@@ -1936,7 +1936,7 @@ export function AdminView({
                       className={`min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold border transition-colors ${
                         codePurpose === 'login'
                           ? 'border-[#8c641c] dark:border-[#d8b268] bg-[#f7f1e3] dark:bg-[#262116] text-[#8c641c] dark:text-[#d8b268]'
-                          : 'border-[#dfe5e0] dark:border-[#2a3630] text-[#4e5953] dark:text-[#a9b5ae]'
+                          : 'border-[#e9e3d7] dark:border-[#2a3630] text-[#4e5953] dark:text-[#a9b5ae]'
                       }`}
                     >
                       Connexion directe
@@ -1947,7 +1947,7 @@ export function AdminView({
                       className={`min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold border transition-colors ${
                         codePurpose === 'pin_reset'
                           ? 'border-[#8c641c] dark:border-[#d8b268] bg-[#f7f1e3] dark:bg-[#262116] text-[#8c641c] dark:text-[#d8b268]'
-                          : 'border-[#dfe5e0] dark:border-[#2a3630] text-[#4e5953] dark:text-[#a9b5ae]'
+                          : 'border-[#e9e3d7] dark:border-[#2a3630] text-[#4e5953] dark:text-[#a9b5ae]'
                       }`}
                     >
                       Réinitialiser PIN
@@ -1960,7 +1960,7 @@ export function AdminView({
                         type="checkbox"
                         checked={sendCodeByEmail}
                         onChange={(e) => setSendCodeByEmail(e.target.checked)}
-                        className="w-4 h-4 rounded accent-[#0f5c46] dark:accent-[#d8b268]"
+                        className="w-4 h-4 rounded accent-[#14382c] dark:accent-[#d8b268]"
                       />
                       <span>Envoyer aussi par e-mail automatiquement</span>
                     </label>
@@ -1973,7 +1973,7 @@ export function AdminView({
                   <button
                     type="submit"
                     disabled={generatingCode}
-                    className="min-h-[42px] px-5 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold disabled:opacity-50 transition-colors"
+                    className="min-h-[42px] px-5 py-2 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold disabled:opacity-50 transition-colors"
                   >
                     {generatingCode ? 'Génération...' : 'Générer le code'}
                   </button>
@@ -1982,13 +1982,13 @@ export function AdminView({
                 {generatedCode && (
                   <div className="rounded-2xl border border-[#b9decb] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] p-6 space-y-4">
                     <div>
-                      <p className="text-xs font-semibold text-[#0f5c46] dark:text-[#36c18b]">
+                      <p className="text-xs font-semibold text-[#14382c] dark:text-[#36c18b]">
                         Code généré pour {generatedCode.email}
                       </p>
                       <p className="text-4xl font-bold font-mono-num tracking-[0.3em] text-[#093c2d] dark:text-[#cfe9dc] mt-2">
                         {generatedCode.code}
                       </p>
-                      <p className="text-xs text-[#0f5c46] dark:text-[#7ed9b4] mt-1">
+                      <p className="text-xs text-[#14382c] dark:text-[#7ed9b4] mt-1">
                         Valable jusqu’à {formatDateTime(generatedCode.expiresAt)}
                       </p>
                     </div>
@@ -2004,7 +2004,7 @@ export function AdminView({
                         className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white dark:bg-[#131916] border border-[#b9decb] dark:border-[#1f4f3c] text-xs font-semibold flex items-center gap-1.5"
                       >
                         {copiedCode ? (
-                          <Check className="w-3.5 h-3.5 text-[#0f5c46]" />
+                          <Check className="w-3.5 h-3.5 text-[#14382c]" />
                         ) : (
                           <Copy className="w-3.5 h-3.5" />
                         )}
@@ -2016,7 +2016,7 @@ export function AdminView({
                         )}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                        className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
                       >
                         <MessageCircle className="w-3.5 h-3.5" />
                         <span>Envoyer sur WhatsApp</span>
@@ -2027,14 +2027,14 @@ export function AdminView({
               </div>
 
               {/* Recent Auth Codes Audit */}
-              <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden">
-                <div className="px-5 py-3.5 border-b border-[#e8ede9] dark:border-[#1e2722]">
+              <div className="rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden">
+                <div className="px-5 py-3.5 border-b border-[#efeae0] dark:border-[#1e2722]">
                   <h3 className="text-sm font-display font-semibold">Derniers codes émis</h3>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
-                      <tr className="border-b border-[#e8ede9] dark:border-[#1e2722] bg-[#f4f6f4] dark:bg-[#0d1310] text-[11px] font-semibold uppercase tracking-wider text-[#6c7770] dark:text-[#89988f]">
+                      <tr className="border-b border-[#efeae0] dark:border-[#1e2722] bg-[#faf7f2] dark:bg-[#0d1310] text-[11px] font-semibold uppercase tracking-wider text-[#6c7770] dark:text-[#89988f]">
                         <th className="py-2.5 px-4">E-mail</th>
                         <th className="py-2.5 px-4">Type</th>
                         <th className="py-2.5 px-4">Statut</th>
@@ -2042,7 +2042,7 @@ export function AdminView({
                         <th className="py-2.5 px-4">Date</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#e8ede9] dark:divide-[#1e2722]">
+                    <tbody className="divide-y divide-[#efeae0] dark:divide-[#1e2722]">
                       {(overview?.authCodes ?? []).length === 0 ? (
                         <tr>
                           <td
@@ -2098,7 +2098,7 @@ export function AdminView({
 
               <form
                 onSubmit={(e) => void handleAddAdmin(e)}
-                className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 space-y-3"
+                className="rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 space-y-3"
               >
                 <label className="block space-y-1.5">
                   <span className="text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae]">
@@ -2111,12 +2111,12 @@ export function AdminView({
                       value={newAdminEmail}
                       onChange={(e) => setNewAdminEmail(e.target.value)}
                       placeholder="collaborateur@gmail.com"
-                      className="flex-1 min-w-[220px] min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm"
+                      className="flex-1 min-w-[220px] min-h-[42px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm"
                     />
                     <button
                       type="submit"
                       disabled={addingAdmin}
-                      className="min-h-[42px] px-5 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold disabled:opacity-50 transition-colors"
+                      className="min-h-[42px] px-5 py-2 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold disabled:opacity-50 transition-colors"
                     >
                       {addingAdmin ? 'Ajout...' : 'Ajouter'}
                     </button>
@@ -2129,7 +2129,7 @@ export function AdminView({
                 )}
               </form>
 
-              <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] divide-y divide-[#e8ede9] dark:divide-[#1e2722]">
+              <div className="rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] divide-y divide-[#efeae0] dark:divide-[#1e2722]">
                 {(overview?.admins ?? []).map((adm) => {
                   const isSelf =
                     normalizeAdminEmail(adm.email) === normalizeAdminEmail(account.email);
@@ -2163,7 +2163,7 @@ export function AdminView({
                             <button
                               type="button"
                               onClick={() => setConfirmRemoveId(null)}
-                              className="min-h-[34px] px-2.5 py-1 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] text-xs"
+                              className="min-h-[34px] px-2.5 py-1 rounded-lg border border-[#e9e3d7] dark:border-[#2a3630] text-xs"
                             >
                               Annuler
                             </button>
@@ -2190,7 +2190,7 @@ export function AdminView({
           {section === 'security' && (
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
               {/* Maintenance & Cleanup (clean, no noisy telemetry) */}
-              <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-5">
+              <div className="rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-5">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h3 className="text-base font-display font-semibold flex items-center gap-2">
@@ -2205,7 +2205,7 @@ export function AdminView({
                     type="button"
                     disabled={loadingDiagnostics}
                     onClick={() => void loadDiagnostics()}
-                    className="min-h-[36px] px-3 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                    className="min-h-[36px] px-3 py-1.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] text-xs font-semibold flex items-center gap-1.5 transition-colors"
                   >
                     <RefreshCw
                       className={`w-3.5 h-3.5 ${loadingDiagnostics ? 'animate-spin' : ''}`}
@@ -2216,7 +2216,7 @@ export function AdminView({
 
                 {diagnostics ? (
                   <>
-                    <div className="rounded-xl border border-[#e8ede9] dark:border-[#1e2722] bg-[#f4f6f4] dark:bg-[#0d1310] grid grid-cols-2 divide-x divide-[#e8ede9] dark:divide-[#1e2722]">
+                    <div className="rounded-xl border border-[#efeae0] dark:border-[#1e2722] bg-[#faf7f2] dark:bg-[#0d1310] grid grid-cols-2 divide-x divide-[#efeae0] dark:divide-[#1e2722]">
                       <div className="p-4">
                         <p className="text-[11px] uppercase tracking-wider font-medium text-[#6c7770] dark:text-[#89988f]">
                           Sessions expirées
@@ -2240,7 +2240,7 @@ export function AdminView({
                         type="button"
                         disabled={cleaningUp}
                         onClick={() => void handleRunCleanup()}
-                        className="min-h-[42px] px-4 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs sm:text-sm font-semibold flex items-center gap-1.5 disabled:opacity-50 transition-colors"
+                        className="min-h-[42px] px-4 py-2 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs sm:text-sm font-semibold flex items-center gap-1.5 disabled:opacity-50 transition-colors"
                       >
                         <Sparkles className="w-3.5 h-3.5" />
                         <span>
@@ -2259,7 +2259,7 @@ export function AdminView({
               </div>
 
               {/* Admin Personal 4-Digit PIN */}
-              <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6">
+              <div className="rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6">
                 <PinSettingsSection
                   hasPin={hasPin}
                   pinUpdatedAt={pinUpdatedAt}

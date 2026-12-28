@@ -25,13 +25,13 @@ export function PrivacyPolicyView({ lang = 'fr', onBack }: PrivacyPolicyViewProp
   };
 
   return (
-    <div className="min-h-screen bg-[#f4f6f4] dark:bg-[#0b0f0d] text-[#101613] dark:text-[#f1f4f2]">
-      <header className="sticky top-0 z-20 border-b border-[#dfe5e0] dark:border-[#232d28] bg-[#f4f6f4]/95 dark:bg-[#0d1310]/95 backdrop-blur-xs">
+    <div className="min-h-screen bg-[#faf7f2] dark:bg-[#0b0f0d] text-[#17221e] dark:text-[#f1f4f2]">
+      <header className="sticky top-0 z-20 border-b border-[#e9e3d7] dark:border-[#232d28] bg-[#faf7f2]/95 dark:bg-[#0d1310]/95 backdrop-blur-xs">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={onBack}
-            className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs sm:text-sm font-semibold text-[#101613] dark:text-[#f1f4f2] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] flex items-center gap-1.5 whitespace-nowrap transition-colors"
+            className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs sm:text-sm font-semibold text-[#17221e] dark:text-[#f1f4f2] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] flex items-center gap-1.5 whitespace-nowrap transition-colors"
           >
             <ArrowLeft className="w-4 h-4 shrink-0" />
             <span>{ts(lang, 'back')}</span>
@@ -41,7 +41,7 @@ export function PrivacyPolicyView({ lang = 'fr', onBack }: PrivacyPolicyViewProp
             <img
               src="/pwa-192x192.png"
               alt="Cahier du tailleur"
-              className="w-8 h-8 rounded-lg border border-[#dfe5e0] dark:border-[#232d28] shrink-0"
+              className="w-8 h-8 rounded-lg border border-[#e9e3d7] dark:border-[#232d28] shrink-0"
             />
             <span className="hidden sm:inline text-sm font-display font-bold truncate">
               Cahier du tailleur
@@ -60,13 +60,13 @@ export function PrivacyPolicyView({ lang = 'fr', onBack }: PrivacyPolicyViewProp
       </header>
 
       <main className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
-        <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-6 sm:p-8 space-y-6">
-          <div className="space-y-2 border-b border-[#e8ede9] dark:border-[#1e2722] pb-5">
+        <div className="rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-6 sm:p-8 space-y-6">
+          <div className="space-y-2 border-b border-[#efeae0] dark:border-[#1e2722] pb-5">
             <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#8c641c] dark:text-[#d8b268]">
               <ShieldCheck className="w-4 h-4" />
               <span>Google Play Store</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold font-display tracking-tight text-[#101613] dark:text-[#f1f4f2]">
+            <h1 className="text-2xl sm:text-3xl font-bold font-display tracking-tight text-[#17221e] dark:text-[#f1f4f2]">
               {ts(lang, 'privacyTitle')}
             </h1>
             <p className="text-sm text-[#4e5953] dark:text-[#a9b5ae]">
@@ -76,7 +76,7 @@ export function PrivacyPolicyView({ lang = 'fr', onBack }: PrivacyPolicyViewProp
           </div>
 
           <section className="space-y-2">
-            <h2 className="text-lg font-display font-bold text-[#101613] dark:text-[#f1f4f2]">
+            <h2 className="text-lg font-display font-bold text-[#17221e] dark:text-[#f1f4f2]">
               1. Présentation
             </h2>
             <p className="text-sm leading-relaxed text-[#4e5953] dark:text-[#a9b5ae]">
@@ -88,35 +88,35 @@ export function PrivacyPolicyView({ lang = 'fr', onBack }: PrivacyPolicyViewProp
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-lg font-display font-bold text-[#101613] dark:text-[#f1f4f2]">
+            <h2 className="text-lg font-display font-bold text-[#17221e] dark:text-[#f1f4f2]">
               2. Données collectées
             </h2>
             <ul className="list-disc list-inside space-y-1.5 text-sm leading-relaxed text-[#4e5953] dark:text-[#a9b5ae]">
               <li>
-                <strong className="text-[#101613] dark:text-[#f1f4f2]">Compte et authentification</strong> : adresse e-mail ou identifiant
+                <strong className="text-[#17221e] dark:text-[#f1f4f2]">Compte et authentification</strong> : adresse e-mail ou identifiant
                 employé, rôle (propriétaire ou employé), et code PIN à 4 chiffres enregistré sous
                 forme chiffrée/hachée (jamais en clair).
               </li>
               <li>
-                <strong className="text-[#101613] dark:text-[#f1f4f2]">Informations d’atelier</strong> : nom de l’atelier, numéro WhatsApp,
+                <strong className="text-[#17221e] dark:text-[#f1f4f2]">Informations d’atelier</strong> : nom de l’atelier, numéro WhatsApp,
                 adresse structurée (pays, ville, quartier, rue), coordonnées géographiques
                 optionnelles (uniquement si vous cliquez sur « Remplir avec ma position »),
                 langue choisie et logo optionnel.
               </li>
               <li>
-                <strong className="text-[#101613] dark:text-[#f1f4f2]">Données métier saisies par l’utilisateur</strong> : noms et numéros de
+                <strong className="text-[#17221e] dark:text-[#f1f4f2]">Données métier saisies par l’utilisateur</strong> : noms et numéros de
                 téléphone des clients, mesures de vêtements, descriptions de commandes, prix,
                 acomptes, paiements, dates de livraison et lots de groupe.
               </li>
               <li>
-                <strong className="text-[#101613] dark:text-[#f1f4f2]">Abonnement</strong> : formule demandée, date, référence de dépôt mobile
+                <strong className="text-[#17221e] dark:text-[#f1f4f2]">Abonnement</strong> : formule demandée, date, référence de dépôt mobile
                 money et statut de validation par l’administrateur.
               </li>
             </ul>
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-lg font-display font-bold text-[#101613] dark:text-[#f1f4f2]">
+            <h2 className="text-lg font-display font-bold text-[#17221e] dark:text-[#f1f4f2]">
               3. Utilisation des données
             </h2>
             <p className="text-sm leading-relaxed text-[#4e5953] dark:text-[#a9b5ae]">
@@ -129,7 +129,7 @@ export function PrivacyPolicyView({ lang = 'fr', onBack }: PrivacyPolicyViewProp
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-lg font-display font-bold text-[#101613] dark:text-[#f1f4f2]">
+            <h2 className="text-lg font-display font-bold text-[#17221e] dark:text-[#f1f4f2]">
               4. Stockage local et synchronisation
             </h2>
             <p className="text-sm leading-relaxed text-[#4e5953] dark:text-[#a9b5ae]">
@@ -139,7 +139,7 @@ export function PrivacyPolicyView({ lang = 'fr', onBack }: PrivacyPolicyViewProp
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-lg font-display font-bold text-[#101613] dark:text-[#f1f4f2]">
+            <h2 className="text-lg font-display font-bold text-[#17221e] dark:text-[#f1f4f2]">
               5. Partage avec des tiers et services de cartographie
             </h2>
             <p className="text-sm leading-relaxed text-[#4e5953] dark:text-[#a9b5ae]">
@@ -161,7 +161,7 @@ export function PrivacyPolicyView({ lang = 'fr', onBack }: PrivacyPolicyViewProp
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-lg font-display font-bold text-[#101613] dark:text-[#f1f4f2]">
+            <h2 className="text-lg font-display font-bold text-[#17221e] dark:text-[#f1f4f2]">
               6. Sécurité
             </h2>
             <p className="text-sm leading-relaxed text-[#4e5953] dark:text-[#a9b5ae]">
@@ -172,7 +172,7 @@ export function PrivacyPolicyView({ lang = 'fr', onBack }: PrivacyPolicyViewProp
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-lg font-display font-bold text-[#101613] dark:text-[#f1f4f2]">
+            <h2 className="text-lg font-display font-bold text-[#17221e] dark:text-[#f1f4f2]">
               7. Suppression des données et du compte
             </h2>
             <p className="text-sm leading-relaxed text-[#4e5953] dark:text-[#a9b5ae]">
@@ -191,7 +191,7 @@ export function PrivacyPolicyView({ lang = 'fr', onBack }: PrivacyPolicyViewProp
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-lg font-display font-bold text-[#101613] dark:text-[#f1f4f2]">
+            <h2 className="text-lg font-display font-bold text-[#17221e] dark:text-[#f1f4f2]">
               8. Public concerné
             </h2>
             <p className="text-sm leading-relaxed text-[#4e5953] dark:text-[#a9b5ae]">
@@ -200,8 +200,8 @@ export function PrivacyPolicyView({ lang = 'fr', onBack }: PrivacyPolicyViewProp
             </p>
           </section>
 
-          <section className="rounded-xl border border-[#dfe5e0] dark:border-[#232d28] bg-[#f4f6f4] dark:bg-[#0d1310] p-4 sm:p-5 space-y-2">
-            <h2 className="text-base font-display font-bold text-[#101613] dark:text-[#f1f4f2] flex items-center gap-2">
+          <section className="rounded-xl border border-[#e9e3d7] dark:border-[#232d28] bg-[#faf7f2] dark:bg-[#0d1310] p-4 sm:p-5 space-y-2">
+            <h2 className="text-base font-display font-bold text-[#17221e] dark:text-[#f1f4f2] flex items-center gap-2">
               <Mail className="w-4 h-4 text-[#8c641c] dark:text-[#d8b268]" />
               <span>9. Contact</span>
             </h2>

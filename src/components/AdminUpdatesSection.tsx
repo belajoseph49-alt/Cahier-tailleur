@@ -298,11 +298,11 @@ export function AdminUpdatesSection({
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#0f5c46] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#14382c] dark:bg-[#d8b268] text-white dark:text-[#0b0f0d] flex items-center justify-center shrink-0">
               <Smartphone className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-display font-semibold text-[#101613] dark:text-[#f1f4f2]">
+              <h2 className="text-base font-display font-semibold text-[#17221e] dark:text-[#f1f4f2]">
                 Application Android (APK GitHub)
               </h2>
               <p className="text-xs sm:text-sm text-[#5b665f] dark:text-[#a9b5ae] mt-0.5">
@@ -319,7 +319,7 @@ export function AdminUpdatesSection({
                   <span>En attente sur GitHub (dépôt privé / non compilé)</span>
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#cce3d8] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] text-xs font-semibold text-[#0f5c46] dark:text-[#36c18b]">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#cce3d8] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] text-xs font-semibold text-[#14382c] dark:text-[#36c18b]">
                   <Check className="w-3.5 h-3.5" />
                   <span>{apkSource === 'local' ? 'APK hébergé actif' : 'APK prêt au téléchargement'}</span>
                 </span>
@@ -329,7 +329,7 @@ export function AdminUpdatesSection({
                 disabled={checkingApk}
                 onClick={() => void loadAppDistribution(true)}
                 aria-label="Vérifier la disponibilité de l’APK"
-                className="min-h-[30px] px-2.5 py-1 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs font-medium text-[#4e5953] dark:text-[#a9b5ae] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] inline-flex items-center gap-1 disabled:opacity-50"
+                className="min-h-[30px] px-2.5 py-1 rounded-lg border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs font-medium text-[#4e5953] dark:text-[#a9b5ae] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] inline-flex items-center gap-1 disabled:opacity-50"
               >
                 <RefreshCw className={`w-3 h-3 ${checkingApk ? 'animate-spin' : ''}`} />
                 <span>Vérifier</span>
@@ -355,7 +355,7 @@ export function AdminUpdatesSection({
                 }
               }}
               placeholder="Ex. moncompte/cahier-du-tailleur"
-              className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm font-mono-num text-[#101613] dark:text-[#f1f4f2]"
+              className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm font-mono-num text-[#17221e] dark:text-[#f1f4f2]"
             />
           </label>
 
@@ -368,7 +368,7 @@ export function AdminUpdatesSection({
               value={apkUrlInput}
               onChange={(e) => setApkUrlInput(e.target.value)}
               placeholder="https://github.com/.../releases/latest/download/cahier-du-tailleur.apk"
-              className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm font-mono-num text-[#101613] dark:text-[#f1f4f2]"
+              className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-sm font-mono-num text-[#17221e] dark:text-[#f1f4f2]"
             />
           </label>
         </div>
@@ -376,7 +376,7 @@ export function AdminUpdatesSection({
         {resolvedApkPreview.apkUrl && (
           <p className="text-xs text-[#4e5953] dark:text-[#a9b5ae] break-all">
             Lien APK qui sera appliqué :{' '}
-            <strong className="font-mono-num text-[#101613] dark:text-[#f1f4f2]">
+            <strong className="font-mono-num text-[#17221e] dark:text-[#f1f4f2]">
               {resolvedApkPreview.apkUrl}
             </strong>
           </p>
@@ -388,7 +388,7 @@ export function AdminUpdatesSection({
               <>
                 <ApkDownloadLink
                   apkUrl={activeApkUrl}
-                  className="min-h-[40px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs font-semibold text-[#101613] dark:text-[#f1f4f2] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] inline-flex items-center gap-1.5 transition-colors"
+                  className="min-h-[40px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs font-semibold text-[#17221e] dark:text-[#f1f4f2] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] inline-flex items-center gap-1.5 transition-colors"
                 >
                   <Download className="w-3.5 h-3.5 text-[#8c641c] dark:text-[#d8b268]" />
                   <span>Tester l’APK</span>
@@ -396,10 +396,10 @@ export function AdminUpdatesSection({
                 <button
                   type="button"
                   onClick={() => void handleCopyApkUrl()}
-                  className="min-h-[40px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs font-semibold text-[#101613] dark:text-[#f1f4f2] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] inline-flex items-center gap-1.5 transition-colors"
+                  className="min-h-[40px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs font-semibold text-[#17221e] dark:text-[#f1f4f2] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] inline-flex items-center gap-1.5 transition-colors"
                 >
                   {copiedApkLink ? (
-                    <Check className="w-3.5 h-3.5 text-[#0f5c46] dark:text-[#36c18b]" />
+                    <Check className="w-3.5 h-3.5 text-[#14382c] dark:text-[#36c18b]" />
                   ) : (
                     <Copy className="w-3.5 h-3.5" />
                   )}
@@ -412,7 +412,7 @@ export function AdminUpdatesSection({
           <button
             type="submit"
             disabled={savingApk}
-            className="min-h-[42px] px-5 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center gap-2 disabled:opacity-50 transition-colors"
+            className="min-h-[42px] px-5 py-2 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center gap-2 disabled:opacity-50 transition-colors"
           >
             <Download className="w-4 h-4" />
             <span>{savingApk ? 'Application...' : 'Activer ce lien APK'}</span>
@@ -424,14 +424,14 @@ export function AdminUpdatesSection({
         {/* Left: Publish update into all user apps */}
         <form
           onSubmit={(e) => void handlePublish(e)}
-          className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-4"
+          className="rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-4"
         >
           <div className="flex items-start gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#f7f1e3] dark:bg-[#262116] border border-[#e3d4b5] dark:border-[#4b3e24] flex items-center justify-center text-[#8c641c] dark:text-[#d8b268] shrink-0">
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-display font-semibold text-[#101613] dark:text-[#f1f4f2]">
+              <h2 className="text-base font-display font-semibold text-[#17221e] dark:text-[#f1f4f2]">
                 Publier une mise à jour dans l’application
               </h2>
               <p className="text-xs sm:text-sm text-[#5b665f] dark:text-[#a9b5ae] mt-0.5">
@@ -450,7 +450,7 @@ export function AdminUpdatesSection({
                 value={version}
                 onChange={(e) => setVersion(e.target.value)}
                 placeholder="v2.5"
-                className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm font-mono-num text-[#101613] dark:text-[#f1f4f2]"
+                className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm font-mono-num text-[#17221e] dark:text-[#f1f4f2]"
               />
             </label>
             <label className="block space-y-1 sm:col-span-2">
@@ -463,7 +463,7 @@ export function AdminUpdatesSection({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Ex. Mesures pro & Relances WhatsApp clients"
-                className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2]"
+                className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm text-[#17221e] dark:text-[#f1f4f2]"
               />
             </label>
           </div>
@@ -478,7 +478,7 @@ export function AdminUpdatesSection({
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
               placeholder={`Prise de mesures pro avec virgule et demi-cm\nEnvoi de vos nouveaux modèles et vœux sur WhatsApp\nSynchronisation plus rapide`}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-sm text-[#101613] dark:text-[#f1f4f2]"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-sm text-[#17221e] dark:text-[#f1f4f2]"
             />
           </label>
 
@@ -486,7 +486,7 @@ export function AdminUpdatesSection({
             <button
               type="submit"
               disabled={publishing}
-              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center gap-2 disabled:opacity-50 transition-colors"
+              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-sm font-semibold flex items-center gap-2 disabled:opacity-50 transition-colors"
             >
               <Megaphone className="w-4 h-4" />
               <span>{publishing ? 'Publication...' : 'Publier la mise à jour'}</span>
@@ -495,13 +495,13 @@ export function AdminUpdatesSection({
         </form>
 
         {/* Right: WhatsApp Broadcast to New Users */}
-        <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-4">
+        <div className="rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-4">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#ebf4f0] dark:bg-[#10241c] border border-[#b9decb] dark:border-[#1f4f3c] flex items-center justify-center text-[#0f5c46] dark:text-[#36c18b] shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#ebf4f0] dark:bg-[#10241c] border border-[#b9decb] dark:border-[#1f4f3c] flex items-center justify-center text-[#14382c] dark:text-[#36c18b] shrink-0">
               <MessageCircle className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-display font-semibold text-[#101613] dark:text-[#f1f4f2]">
+              <h2 className="text-base font-display font-semibold text-[#17221e] dark:text-[#f1f4f2]">
                 Envoyer la mise à jour sur WhatsApp
               </h2>
               <p className="text-xs sm:text-sm text-[#5b665f] dark:text-[#a9b5ae] mt-0.5">
@@ -528,8 +528,8 @@ export function AdminUpdatesSection({
                 }}
                 className={`min-h-[38px] px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-colors ${
                   audience === id
-                    ? 'border-[#0f5c46] bg-[#0f5c46] text-white'
-                    : 'border-[#dfe5e0] dark:border-[#2a3630] bg-[#f4f6f4] dark:bg-[#0d1310] text-[#101613] dark:text-[#f1f4f2] hover:bg-[#ebefec] dark:hover:bg-[#1e2722]'
+                    ? 'border-[#14382c] bg-[#14382c] text-white'
+                    : 'border-[#e9e3d7] dark:border-[#2a3630] bg-[#faf7f2] dark:bg-[#0d1310] text-[#17221e] dark:text-[#f1f4f2] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722]'
                 }`}
               >
                 {label}
@@ -537,12 +537,12 @@ export function AdminUpdatesSection({
             ))}
           </div>
 
-          <div className="rounded-xl border border-[#e8ede9] dark:border-[#1e2722] bg-[#f4f6f4] dark:bg-[#0d1310] p-3.5 space-y-1.5">
+          <div className="rounded-xl border border-[#efeae0] dark:border-[#1e2722] bg-[#faf7f2] dark:bg-[#0d1310] p-3.5 space-y-1.5">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6c7770] dark:text-[#89988f]">
               Aperçu du message WhatsApp ({targetWorkshops.length} destinataire
               {targetWorkshops.length > 1 ? 's' : ''})
             </p>
-            <pre className="text-xs text-[#101613] dark:text-[#f1f4f2] whitespace-pre-wrap font-sans leading-relaxed max-h-48 overflow-y-auto">
+            <pre className="text-xs text-[#17221e] dark:text-[#f1f4f2] whitespace-pre-wrap font-sans leading-relaxed max-h-48 overflow-y-auto">
               {previewText}
             </pre>
           </div>
@@ -570,7 +570,7 @@ export function AdminUpdatesSection({
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => markSent(nextUnsent.id)}
-                  className="min-h-[44px] px-4 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] text-white text-xs sm:text-sm font-semibold flex items-center gap-2 transition-colors whitespace-nowrap"
+                  className="min-h-[44px] px-4 py-2 rounded-xl bg-[#14382c] hover:bg-[#0e2a21] text-white text-xs sm:text-sm font-semibold flex items-center gap-2 transition-colors whitespace-nowrap"
                 >
                   <Send className="w-4 h-4" />
                   <span>
@@ -579,7 +579,7 @@ export function AdminUpdatesSection({
                   </span>
                 </a>
               ) : targetWorkshops.length > 0 ? (
-                <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#0f5c46] dark:text-[#36c18b]">
+                <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#14382c] dark:text-[#36c18b]">
                   <Check className="w-4 h-4" />
                   <span>Diffusé aux {targetWorkshops.length} utilisateurs !</span>
                 </span>
@@ -592,9 +592,9 @@ export function AdminUpdatesSection({
               <button
                 type="button"
                 onClick={() => void handleCopyBroadcast()}
-                className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] text-xs font-semibold text-[#101613] dark:text-[#f1f4f2] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] flex items-center gap-1.5 transition-colors"
+                className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] text-xs font-semibold text-[#17221e] dark:text-[#f1f4f2] hover:bg-[#f2eee6] dark:hover:bg-[#1e2722] flex items-center gap-1.5 transition-colors"
               >
-                {copiedMsg ? <Check className="w-4 h-4 text-[#0f5c46]" /> : <Copy className="w-4 h-4" />}
+                {copiedMsg ? <Check className="w-4 h-4 text-[#14382c]" /> : <Copy className="w-4 h-4" />}
                 <span>{copiedMsg ? 'Copié' : 'Copier'}</span>
               </button>
             </div>
@@ -603,7 +603,7 @@ export function AdminUpdatesSection({
               <button
                 type="button"
                 onClick={() => setSentIds(new Set())}
-                className="min-h-[36px] px-3 py-1 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae] flex items-center gap-1"
+                className="min-h-[36px] px-3 py-1 rounded-lg border border-[#e9e3d7] dark:border-[#2a3630] text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae] flex items-center gap-1"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Réinitialiser</span>
@@ -615,9 +615,9 @@ export function AdminUpdatesSection({
 
       {/* Published Updates History & Recipient Queue */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
-        <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-[#e8ede9] dark:border-[#1e2722]">
-            <h3 className="text-sm font-display font-semibold text-[#101613] dark:text-[#f1f4f2]">
+        <div className="rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-[#efeae0] dark:border-[#1e2722]">
+            <h3 className="text-sm font-display font-semibold text-[#17221e] dark:text-[#f1f4f2]">
               Historique des mises à jour publiées ({announcements.length})
             </h3>
           </div>
@@ -628,14 +628,14 @@ export function AdminUpdatesSection({
               Aucune mise à jour publiée pour le moment. Publiez-en une ci-dessus pour alerter tous les ateliers.
             </p>
           ) : (
-            <div className="divide-y divide-[#e8ede9] dark:divide-[#1e2722]">
+            <div className="divide-y divide-[#efeae0] dark:divide-[#1e2722]">
               {announcements.map((a) => {
                 const selected = activeAnnouncement?.id === a.id;
                 return (
                   <div
                     key={a.id}
                     className={`p-4 flex items-start justify-between gap-3 ${
-                      selected ? 'bg-[#f4f6f4] dark:bg-[#19211d]' : ''
+                      selected ? 'bg-[#faf7f2] dark:bg-[#19211d]' : ''
                     }`}
                   >
                     <button
@@ -650,7 +650,7 @@ export function AdminUpdatesSection({
                         <span className="text-xs font-bold font-mono-num text-[#8c641c] dark:text-[#d8b268]">
                           {a.version}
                         </span>
-                        <span className="text-sm font-semibold text-[#101613] dark:text-[#f1f4f2]">
+                        <span className="text-sm font-semibold text-[#17221e] dark:text-[#f1f4f2]">
                           {a.title}
                         </span>
                       </div>
@@ -678,9 +678,9 @@ export function AdminUpdatesSection({
         </div>
 
         {/* Target Users with WhatsApp */}
-        <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-[#e8ede9] dark:border-[#1e2722]">
-            <h3 className="text-sm font-display font-semibold text-[#101613] dark:text-[#f1f4f2]">
+        <div className="rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-[#efeae0] dark:border-[#1e2722]">
+            <h3 className="text-sm font-display font-semibold text-[#17221e] dark:text-[#f1f4f2]">
               Utilisateurs destinataires ({targetWorkshops.length})
             </h3>
           </div>
@@ -689,7 +689,7 @@ export function AdminUpdatesSection({
               Aucun atelier avec numéro WhatsApp pour ce filtre.
             </p>
           ) : (
-            <div className="divide-y divide-[#e8ede9] dark:divide-[#1e2722] max-h-[380px] overflow-y-auto">
+            <div className="divide-y divide-[#efeae0] dark:divide-[#1e2722] max-h-[380px] overflow-y-auto">
               {targetWorkshops.map((w) => {
                 const sent = sentIds.has(w.id);
                 return (
@@ -698,7 +698,7 @@ export function AdminUpdatesSection({
                     className="px-4 py-3 flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-[#101613] dark:text-[#f1f4f2] truncate">
+                      <p className="text-sm font-semibold text-[#17221e] dark:text-[#f1f4f2] truncate">
                         {w.atelierName || w.email}
                       </p>
                       <p className="text-xs font-mono-num text-[#5b665f] dark:text-[#a9b5ae]">
@@ -728,8 +728,8 @@ export function AdminUpdatesSection({
                       onClick={() => markSent(w.id)}
                       className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-colors ${
                         sent
-                          ? 'border border-[#b9decb] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] text-[#0f5c46] dark:text-[#36c18b]'
-                          : 'bg-[#0f5c46] hover:bg-[#0b4a38] text-white'
+                          ? 'border border-[#b9decb] dark:border-[#1f4f3c] bg-[#ebf4f0] dark:bg-[#10241c] text-[#14382c] dark:text-[#36c18b]'
+                          : 'bg-[#14382c] hover:bg-[#0e2a21] text-white'
                       }`}
                     >
                       {sent ? <Check className="w-3.5 h-3.5" /> : <MessageCircle className="w-3.5 h-3.5" />}
