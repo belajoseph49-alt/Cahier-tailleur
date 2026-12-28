@@ -1,3 +1,4 @@
+import { UNPAID_TRIAL_START_MS } from '../utils/tailor';
 import crypto from 'crypto';
 import { and, asc, desc, eq, gt, isNotNull, lt, lte, or, sql } from 'drizzle-orm';
 import { db } from './index.ts';
@@ -217,7 +218,11 @@ export async function getOrCreateUser(uid: string, email: string) {
 
     const [user] = await db
       .insert(users)
-      .values({ uid, email: cleanEmail || email })
+      .values({
+        uid,
+        email: cleanEmail || email,
+        trialStartedAt: new Date(UNPAID_TRIAL_START_MS),
+      })
       .onConflictDoUpdate({
         target: users.uid,
         set: { email: cleanEmail || email, updatedAt: now },
@@ -1044,6 +1049,26 @@ export async function adminApproveSubscriptionPayment(paymentId: number): Promis
         .where(eq(users.id, payment.userId))
         .limit(1);
       if (!owner) return { status: 'not_found' };
+
+      if (payment.plan === 'reg') {
+        const now = new Date();
+        const approved = await tx
+          .update(subscriptionPayments)
+          .set({ status: 'confirmed_admin', periodStart: now })
+          .where(
+            and(
+              eq(subscriptionPayments.id, paymentId),
+              eq(subscriptionPayments.status, 'pending'),
+            ),
+          )
+          .returning({ id: subscriptionPayments.id });
+        if (approved.length === 0) return { status: 'already_processed' };
+        await tx
+          .update(users)
+          .set({ trialStartedAt: now, updatedAt: now })
+          .where(eq(users.id, owner.id));
+        return { status: 'approved' };
+      }
 
       const planId: SubscriptionPlanId = isValidPlanId(payment.plan) ? payment.plan : '1m';
       const { periodStart, periodEnd, plan } = calculateSubscriptionExpiry(

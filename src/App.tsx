@@ -51,6 +51,7 @@ import {
 import { apiFetch, isNativeCapacitorApp } from './lib/apiBase';
 import { subscribeRealtimeStream } from './lib/realtimeClient';
 import {
+  UNPAID_TRIAL_START_MS,
   addDaysISO,
   ANNUAL_SUBSCRIPTION_PRICE,
   buildCustomGarmentCategory,
@@ -107,6 +108,8 @@ import {
   writeSyncQueue,
 } from './utils/offlineSync';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
+import { usePaymentSmsAutoDetect } from './hooks/usePaymentSmsAutoDetect';
+import { matchPlanByAmount } from './utils/mobileMoneySms';
 import { usePWAInstall } from './hooks/usePWAInstall';
 import { parseInstallIntent } from './utils/installLink';
 import {
@@ -127,6 +130,7 @@ import {
 import { AdminView, type ActiveSessionAccount } from './components/AdminView';
 import { AtelierHomeView } from './components/AtelierHomeView';
 import { ManualAuthCard } from './components/ManualAuthCard';
+import { RegistrationNotice } from './components/RegistrationNotice';
 import { MonthlyHistoryView } from './components/MonthlyHistoryView';
 import { LotsView } from './components/LotsView';
 import { PrivacyPolicyView } from './components/PrivacyPolicyView';
@@ -431,8 +435,12 @@ export default function App() {
     return () => window.removeEventListener('ct:atelier-pro-dirty', onProDirty);
   }, []);
 
+  // Filled once ensureAccessOrPrompt exists below: every change to the workshop asks it first.
+  const accessGateRef = useRef<() => boolean>(() => false);
+
   const handleSaveOrderMeta = useCallback(
     (orderId: string, nextMeta: OrderExtraMeta): boolean => {
+      if (!accessGateRef.current()) return false;
       const updated = { ...orderMetaMap, [orderId]: nextMeta };
       const ok = writeOrderMetaMap(updated);
       if (ok) {
@@ -445,6 +453,7 @@ export default function App() {
 
   const handleAddExpense = useCallback(
     (item: Omit<AtelierExpense, 'id'>) => {
+      if (!accessGateRef.current()) return;
       setExpenses((prev) => {
         const updated = [{ ...item, id: `exp-${Date.now()}` }, ...prev];
         writeExpenses(updated);
@@ -455,6 +464,7 @@ export default function App() {
   );
 
   const handleDeleteExpense = useCallback((id: string) => {
+    if (!accessGateRef.current()) return;
     setExpenses((prev) => {
       const updated = prev.filter((e) => e.id !== id);
       writeExpenses(updated);
@@ -463,6 +473,7 @@ export default function App() {
   }, []);
 
   const handleAddStock = useCallback((item: Omit<StockItem, 'id'>) => {
+    if (!accessGateRef.current()) return;
     setStockItems((prev) => {
       const updated = [{ ...item, id: `stk-${Date.now()}` }, ...prev];
       writeStockItems(updated);
@@ -471,6 +482,7 @@ export default function App() {
   }, []);
 
   const handleUpdateStockQty = useCallback((id: string, nextQty: number) => {
+    if (!accessGateRef.current()) return;
     setStockItems((prev) => {
       const updated = prev.map((s) => (s.id === id ? { ...s, qty: Math.max(0, nextQty) } : s));
       writeStockItems(updated);
@@ -479,6 +491,7 @@ export default function App() {
   }, []);
 
   const handleDeleteStock = useCallback((id: string) => {
+    if (!accessGateRef.current()) return;
     setStockItems((prev) => {
       const updated = prev.filter((s) => s.id !== id);
       writeStockItems(updated);
@@ -487,6 +500,7 @@ export default function App() {
   }, []);
 
   const handleAddAdvance = useCallback((item: Omit<WorkerAdvance, 'id'>) => {
+    if (!accessGateRef.current()) return;
     setWorkerAdvances((prev) => {
       const updated = [{ ...item, id: `adv-${Date.now()}` }, ...prev];
       writeWorkerAdvances(updated);
@@ -495,6 +509,7 @@ export default function App() {
   }, []);
 
   const handleDeleteAdvance = useCallback((id: string) => {
+    if (!accessGateRef.current()) return;
     setWorkerAdvances((prev) => {
       const updated = prev.filter((a) => a.id !== id);
       writeWorkerAdvances(updated);
@@ -1184,6 +1199,10 @@ export default function App() {
     () => computeSubscriptionStatus(data.trialStartedAt, data.subscription),
     [data.trialStartedAt, data.subscription],
   );
+  // The server starts an unpaid account's trial at UNPAID_TRIAL_START_MS.
+  const isUnregistered =
+    new Date(data.trialStartedAt).getTime() === UNPAID_TRIAL_START_MS &&
+    subscriptionStatus.status === 'expired';
   const allClientGroups = useMemo(
     () => groupOrdersByClient(scopedOrders, todayISO),
     [scopedOrders, todayISO],
@@ -1220,6 +1239,7 @@ export default function App() {
   const handleAddCustomGarment = (e: React.FormEvent) => {
     e.preventDefault();
     setGarmentError(null);
+    if (!accessGateRef.current()) return;
     const { category, error } = buildCustomGarmentCategory(
       newGarmentLabel,
       customGarments,
@@ -1244,6 +1264,7 @@ export default function App() {
   };
 
   const handleRemoveCustomGarment = (category: CustomGarmentCategory) => {
+    if (!accessGateRef.current()) return;
     const next = customGarments.filter((item) => item.id !== category.id);
     setCustomGarments(next);
     writeCustomGarmentCategories(next);
@@ -1263,11 +1284,29 @@ export default function App() {
       );
       return false;
     }
+    // Without an account there is nothing to register: nobody works without one.
+    if (!user && !isEmployee) {
+      setAuthModalOpen(true);
+      showToast(
+        lang === 'en' ? 'Create your account to continue.' : 'Créez votre compte pour continuer.',
+        true,
+      );
+      return false;
+    }
     if (subscriptionStatus.isAccessAllowed) return true;
     if (!isEmployee) setTab('subscription');
-    showToast(t(lang, 'Votre essai gratuit d’un mois est terminé.'), true);
+    showToast(
+      isUnregistered
+        ? lang === 'en'
+          ? 'Pay the sign-up fee to open your account.'
+          : 'Payez l’inscription pour ouvrir votre compte.'
+        : t(lang, 'Votre essai gratuit d’un mois est terminé.'),
+      true,
+    );
     return false;
-  }, [data.suspendedReason, isEmployee, isSuspended, lang, showToast, subscriptionStatus.isAccessAllowed]);
+  }, [data.suspendedReason, isEmployee, isSuspended, isUnregistered, user, lang, showToast, subscriptionStatus.isAccessAllowed]);
+
+  accessGateRef.current = ensureAccessOrPrompt;
 
   const handleOpenNewOrder = () => {
     if (!ensureAccessOrPrompt()) return;
@@ -1819,7 +1858,34 @@ export default function App() {
     }
   };
 
-  const handleSaveProfile = async (profile: AtelierProfile) => {
+  usePaymentSmsAutoDetect({
+    enabled: Boolean(user) && !isEmployee && isOnline,
+    direction: data.isAdmin ? 'received' : 'sent',
+    settings: paymentSettings,
+    submit: async (sms, parsed) => {
+      if (data.isAdmin) {
+        const res = await authFetch('/api/admin/mobile-money/ingest-sms', {
+          method: 'POST',
+          body: JSON.stringify({ rawBody: sms.body, smsSender: sms.sender }),
+        });
+        return res.ok;
+      }
+      const outcome = await handleVerifySubscriptionSms({
+        planId: matchPlanByAmount(parsed.amount!) ?? '1m',
+        methodId: parsed.provider === 'mtn_momo' ? 'mtn_momo' : 'orange_money',
+        phone: '',
+        transactionCode: parsed.transactionId!,
+        smsText: sms.body,
+      });
+      if (outcome.status === 'error') {
+        showToast(outcome.message, true);
+        return false;
+      }
+      return true;
+    },
+  });
+
+  const handleSaveProfile =async (profile: AtelierProfile) => {
     const composedAddress =
       profile.address?.trim() ||
       [profile.street, profile.neighborhood, profile.city, profile.country]
@@ -1896,6 +1962,7 @@ export default function App() {
     tel: string;
     autres?: string;
   }) => {
+    if (!accessGateRef.current()) return;
     const cleanName = input.nom.trim();
     if (!cleanName) return;
     const key = cleanName.toLowerCase();
@@ -1948,6 +2015,7 @@ export default function App() {
   };
 
   const handleDeletePermanentClient = async (clientKey: string) => {
+    if (!accessGateRef.current()) return;
     const key = clientKey.trim().toLowerCase();
     if (!key) return;
     const nowIso = new Date().toISOString();
@@ -2120,6 +2188,7 @@ export default function App() {
 
   const handleImportFullBackup = useCallback(
     async (file: File) => {
+    if (!accessGateRef.current()) return;
       try {
         const rawText = await file.text();
         let rawObj: Record<string, unknown> | null = null;
@@ -2936,7 +3005,16 @@ export default function App() {
           )}
 
           {/* Expired Trial Banner */}
-          {!isSuspended && subscriptionStatus.status === 'expired' && tab !== 'subscription' && !isEmployee && (
+          {!isSuspended && !isEmployee && (!user || isUnregistered) && (
+            <RegistrationNotice
+              lang={lang}
+              signedIn={Boolean(user)}
+              settings={paymentSettings}
+              onAction={() => (user ? setTab('subscription') : setAuthModalOpen(true))}
+            />
+          )}
+
+          {!isSuspended && !isUnregistered && subscriptionStatus.status === 'expired' && tab !== 'subscription' && !isEmployee && (
             <div className="rounded-2xl border border-[#f2c8c6] dark:border-[#6e3030] bg-[#fef3f2] dark:bg-[#2d1a1a] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-0.5">
                 <p className="text-sm font-semibold text-[#b92b27] dark:text-[#f27c75]">

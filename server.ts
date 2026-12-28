@@ -64,6 +64,7 @@ import {
 } from './src/db/atelier.ts';
 import {
   ingestAdminMobileMoneySms,
+  paymentNotice,
   listMobileMoneyReceipts,
   verifyClientSubscriptionSms,
 } from './src/db/mobileMoney.ts';
@@ -2385,7 +2386,7 @@ app.post(
             actor: 'admin',
             status: 'approved',
             userEmail: result.activatedUserEmail,
-            message: 'Paiement Mobile Money vérifié automatiquement. Abonnement actif !',
+            message: paymentNotice(result.receipt.amount),
           },
           {
             admin: true,
@@ -2741,7 +2742,7 @@ app.post(
             actor: 'admin',
             status: 'approved',
             userEmail: req.user?.email ?? '',
-            message: 'Paiement Mobile Money confirmé automatiquement. Votre abonnement est actif !',
+            message: paymentNotice(result.amount),
           },
           { admin: true, userUid: req.user!.uid, userEmail: req.user?.email ?? '' },
         );

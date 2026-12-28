@@ -21,11 +21,57 @@ import {
 } from '../utils/mobileMoneySms';
 import {
   calculateSubscriptionExpiry,
+  FREE_TRIAL_DAYS,
   getSubscriptionPlan,
+  isRegistrationUnpaid,
+  REGISTRATION_FEE,
   isValidPlanId,
   type PaymentMethodId,
   type SubscriptionPlanId,
 } from '../utils/tailor';
+
+/** What a deposit changes: the sign-up fee opens the free month, a price extends the plan. */
+function activationFor(
+  owner: typeof users.$inferSelect,
+  matchedPlan: SubscriptionPlanId | null,
+  now: Date,
+) {
+  if (!matchedPlan) {
+    const end = new Date(now.getTime() + FREE_TRIAL_DAYS * 24 * 60 * 60 * 1000);
+    return {
+      planId: 'reg',
+      durationDays: FREE_TRIAL_DAYS,
+      periodStart: now,
+      periodEnd: end,
+      userPatch: { trialStartedAt: now, updatedAt: now },
+    };
+  }
+  const { periodStart, periodEnd, plan } = calculateSubscriptionExpiry(
+    owner.subscriptionExpiresAt?.toISOString() ?? null,
+    matchedPlan,
+  );
+  return {
+    planId: plan.id as string,
+    durationDays: plan.durationDays,
+    periodStart: new Date(periodStart),
+    periodEnd: new Date(periodEnd),
+    userPatch: {
+      subscriptionPlan: plan.id,
+      subscriptionExpiresAt: new Date(periodEnd),
+      updatedAt: now,
+    },
+  };
+}
+
+/** Text sent to the tailor once a deposit has been applied. */
+export function paymentNotice(amount: number): string {
+  if (amount === REGISTRATION_FEE) {
+    return `Inscription payée (${amount} F) : votre compte est ouvert, 1 mois gratuit.`;
+  }
+  const plan = matchPlanByAmount(amount);
+  const months = plan === '1y' ? 12 : plan === '6m' ? 6 : 1;
+  return `Abonnement payé (${amount} F) : ${months} mois ajouté${months > 1 ? 's' : ''} à votre compte.`;
+}
 
 export interface MobileMoneyReceiptDTO {
   id: string;
@@ -148,7 +194,8 @@ export async function ingestAdminMobileMoneySms(input: {
   }
 
   const matchedPlan = matchPlanByAmount(parsed.amount);
-  const initialStatus = matchedPlan ? 'unmatched' : 'ignored';
+  const isFee = parsed.amount === REGISTRATION_FEE;
+  const initialStatus = matchedPlan || isFee ? 'unmatched' : 'ignored';
 
   const insertedRows = await db
     .insert(mobileMoneyReceipts)
@@ -194,7 +241,7 @@ export async function ingestAdminMobileMoneySms(input: {
 
   const receiptRow = insertedRows[0];
 
-  if (!matchedPlan) {
+  if (!matchedPlan && !isFee) {
     return {
       status: 'stored',
       matched: false,
@@ -260,22 +307,24 @@ export async function ingestAdminMobileMoneySms(input: {
       return null;
     }
 
+    // The fee only registers a new account; a subscription needs the fee first.
+    if (isFee !== isRegistrationUnpaid(owner.trialStartedAt)) {
+      return null;
+    }
+
     // Server-authoritative plan duration comes strictly from the received amount
-    const { periodStart, periodEnd, plan } = calculateSubscriptionExpiry(
-      owner.subscriptionExpiresAt?.toISOString() ?? null,
-      matchedPlan,
-    );
+    const activated = activationFor(owner, matchedPlan, new Date());
 
     const updatedPayment = await tx
       .update(subscriptionPayments)
       .set({
         status: 'confirmed_auto',
-        plan: plan.id,
+        plan: activated.planId,
         amount: parsed.amount!,
-        durationDays: plan.durationDays,
+        durationDays: activated.durationDays,
         providerTxId: txId,
-        periodStart: new Date(periodStart),
-        periodEnd: new Date(periodEnd),
+        periodStart: activated.periodStart,
+        periodEnd: activated.periodEnd,
       })
       .where(
         and(
@@ -292,11 +341,7 @@ export async function ingestAdminMobileMoneySms(input: {
     const now = new Date();
     await tx
       .update(users)
-      .set({
-        subscriptionPlan: plan.id,
-        subscriptionExpiresAt: new Date(periodEnd),
-        updatedAt: now,
-      })
+      .set(activated.userPatch)
       .where(eq(users.id, owner.id));
 
     const [updatedReceipt] = await tx
@@ -451,11 +496,22 @@ export async function verifyClientSubscriptionSms(input: {
     }
 
     const matchedPlan = matchPlanByAmount(receipt.amount);
-    if (!matchedPlan) {
+    const isFee = receipt.amount === REGISTRATION_FEE;
+    if (!matchedPlan && !isFee) {
       return {
         status: 'invalid_amount',
         amount: receipt.amount,
-        error: `Le montant reçu (${receipt.amount} F) ne correspond à aucune formule (4 900 F, 27 000 F ou 50 000 F).`,
+        error: `Le montant reçu (${receipt.amount} F) ne correspond à aucune formule (1 500 F d’inscription, 4 900 F, 27 000 F ou 50 000 F).`,
+      };
+    }
+
+    if (isFee !== isRegistrationUnpaid(user.trialStartedAt)) {
+      // The receipt stays unmatched, so it can be used once the fee is settled.
+      return {
+        status: 'invalid_input',
+        error: isFee
+          ? 'Votre inscription est déjà payée.'
+          : 'Payez d’abord l’inscription de 1 500 F pour activer un abonnement.',
       };
     }
 
@@ -483,10 +539,7 @@ export async function verifyClientSubscriptionSms(input: {
         .where(eq(users.id, user.id))
         .limit(1);
 
-      const { periodStart, periodEnd, plan } = calculateSubscriptionExpiry(
-        owner?.subscriptionExpiresAt?.toISOString() ?? null,
-        matchedPlan,
-      );
+      const activated = activationFor(owner, matchedPlan, now);
 
       const existingPending = await tx
         .select()
@@ -510,12 +563,12 @@ export async function verifyClientSubscriptionSms(input: {
           .update(subscriptionPayments)
           .set({
             status: 'confirmed_auto',
-            plan: plan.id,
+            plan: activated.planId,
             amount: receipt.amount,
-            durationDays: plan.durationDays,
+            durationDays: activated.durationDays,
             phone: cleanPhone || receipt.senderPhone || existingPending[0].phone,
-            periodStart: new Date(periodStart),
-            periodEnd: new Date(periodEnd),
+            periodStart: activated.periodStart,
+            periodEnd: activated.periodEnd,
           })
           .where(eq(subscriptionPayments.id, existingPending[0].id))
           .returning({ id: subscriptionPayments.id });
@@ -526,16 +579,16 @@ export async function verifyClientSubscriptionSms(input: {
           .insert(subscriptionPayments)
           .values({
             userId: user.id,
-            plan: plan.id,
+            plan: activated.planId,
             method: provider,
             amount: receipt.amount,
-            durationDays: plan.durationDays,
+            durationDays: activated.durationDays,
             phone: cleanPhone || receipt.senderPhone,
             reference,
             providerTxId: txId,
             status: 'confirmed_auto',
-            periodStart: new Date(periodStart),
-            periodEnd: new Date(periodEnd),
+            periodStart: activated.periodStart,
+            periodEnd: activated.periodEnd,
           })
           .returning({ id: subscriptionPayments.id });
         paymentId = inserted.id;
@@ -548,14 +601,10 @@ export async function verifyClientSubscriptionSms(input: {
 
       await tx
         .update(users)
-        .set({
-          subscriptionPlan: plan.id,
-          subscriptionExpiresAt: new Date(periodEnd),
-          updatedAt: now,
-        })
+        .set(activated.userPatch)
         .where(eq(users.id, user.id));
 
-      return { reference, planId: plan.id };
+      return { reference, planId: matchedPlan ?? ('1m' as const) };
     });
 
     if (!activation) {
@@ -631,12 +680,16 @@ export async function verifyClientSubscriptionSms(input: {
     planObj.id,
   );
 
+  const isFeeRequest =
+    parsed?.amount === REGISTRATION_FEE ||
+    (!detectedPlan && isRegistrationUnpaid(user.trialStartedAt));
+
   await db.insert(subscriptionPayments).values({
     userId: user.id,
-    plan: planObj.id,
+    plan: isFeeRequest ? 'reg' : planObj.id,
     method: provider,
-    amount: planObj.price,
-    durationDays: planObj.durationDays,
+    amount: isFeeRequest ? REGISTRATION_FEE : planObj.price,
+    durationDays: isFeeRequest ? FREE_TRIAL_DAYS : planObj.durationDays,
     phone: cleanPhone || parsed?.counterpartyPhone || '',
     reference,
     providerTxId: txId,

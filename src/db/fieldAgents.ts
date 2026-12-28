@@ -1,3 +1,4 @@
+import { UNPAID_TRIAL_START_MS } from '../utils/tailor';
 import crypto from 'crypto';
 import { and, desc, eq, gt, isNull, lte, sql } from 'drizzle-orm';
 import { db } from './index.ts';
@@ -606,7 +607,7 @@ export async function agentCreateTailorWorkshop(
     // L'agent saisit l'adresse : elle n'est pas prouvée tant que le titulaire
     // ne s'est pas connecté avec Google ou un code reçu par e-mail.
     emailVerifiedAt: null,
-    trialStartedAt: now,
+    trialStartedAt: new Date(UNPAID_TRIAL_START_MS),
     recruitedByAgentId: agentId,
     recruitedAt: now,
     createdAt: now,

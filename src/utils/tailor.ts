@@ -271,6 +271,14 @@ export function formatPhoneDisplay(raw: string): string {
 
 export const REGISTRATION_FEE = 1500;
 export const FREE_TRIAL_DAYS = 30;
+/**
+ * Trial start of an account that has not paid the sign-up fee yet: so far in the
+ * past that it reads as expired everywhere. Paying the fee sets it to that day.
+ */
+export const UNPAID_TRIAL_START_MS = 0;
+export function isRegistrationUnpaid(trialStartedAt: Date): boolean {
+  return trialStartedAt.getTime() === UNPAID_TRIAL_START_MS;
+}
 export const MONTHLY_SUBSCRIPTION_PRICE = 4900;
 export const ANNUAL_SUBSCRIPTION_PRICE = 50000;
 

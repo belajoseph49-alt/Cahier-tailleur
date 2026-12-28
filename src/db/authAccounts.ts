@@ -1,3 +1,4 @@
+import { UNPAID_TRIAL_START_MS } from '../utils/tailor';
 import { and, asc, desc, eq, gt, isNull, sql } from 'drizzle-orm';
 import { db } from './index.ts';
 import { appSessions, authCodes, employees, orders, users } from './schema.ts';
@@ -532,6 +533,7 @@ export async function consumeAuthCodeAndLogin(input: {
         uid: manualUid,
         email,
         emailVerifiedAt: now,
+        trialStartedAt: new Date(UNPAID_TRIAL_START_MS),
       })
       .returning();
     user = created;

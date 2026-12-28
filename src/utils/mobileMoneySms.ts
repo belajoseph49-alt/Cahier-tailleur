@@ -2,6 +2,7 @@ import {
   ANNUAL_SUBSCRIPTION_PRICE,
   LEGACY_SIX_MONTH_PLAN,
   MONTHLY_SUBSCRIPTION_PRICE,
+  REGISTRATION_FEE,
   type PaymentSettings,
   type SubscriptionPlanId,
 } from './tailor';
@@ -212,6 +213,32 @@ export function parseMobileMoneySms(rawBody: string, rawSender = ''): ParsedMobi
 }
 
 /**
+ * Keeps only the messages that may be submitted without any tap, oldest first.
+ * Personal messages and payments to other people never leave the phone.
+ */
+export function selectAutoPaymentSms<T extends { body: string; sender: string; timestamp: number }>(
+  messages: readonly T[],
+  direction: MobileMoneyDirection,
+  settings: Pick<PaymentSettings, 'mtnNumber' | 'orangeNumber'>,
+): { sms: T; parsed: ParsedMobileMoneySms }[] {
+  return [...messages]
+    .sort((a, b) => a.timestamp - b.timestamp)
+    .map((sms) => ({ sms, parsed: parseMobileMoneySms(sms.body, sms.sender) }))
+    .filter(
+      ({ parsed }) =>
+        parsed.provider !== 'unknown' &&
+        Boolean(parsed.transactionId) &&
+        parsed.direction === direction &&
+        parsed.amount !== null &&
+        (parsed.amount === REGISTRATION_FEE || matchPlanByAmount(parsed.amount) !== null) &&
+        (direction !== 'sent' || smsMatchesConfiguredDepositNumber(parsed, settings)),
+    );
+}
+
+/** Tailors often send the round figure instead of the exact monthly price. */
+export const ROUNDED_MONTHLY_DEPOSIT = 5000;
+
+/**
  * Maps an exact received Mobile Money deposit amount to the matching subscription plan.
  * Returns null if the amount does not cover any configured plan price exactly.
  */
@@ -220,7 +247,7 @@ export function matchPlanByAmount(amount: number): SubscriptionPlanId | null {
   const rounded = Math.round(amount);
   if (rounded === ANNUAL_SUBSCRIPTION_PRICE) return '1y';
   if (rounded === LEGACY_SIX_MONTH_PLAN.price) return '6m';
-  if (rounded === MONTHLY_SUBSCRIPTION_PRICE) return '1m';
+  if (rounded === MONTHLY_SUBSCRIPTION_PRICE || rounded === ROUNDED_MONTHLY_DEPOSIT) return '1m';
   return null;
 }
 
