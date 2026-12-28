@@ -1,35 +1,22 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  AlertCircle,
   ArrowLeft,
   Check,
   CheckCircle2,
   Clock,
   Copy,
   Download,
-  Globe,
-  KeyRound,
-  LayoutDashboard,
-  LogOut,
-  Megaphone,
-  Menu,
   MessageCircle,
   MessageSquareText,
   Moon,
   Plus,
   Radio,
-  ReceiptText,
   RefreshCw,
   Save,
   Search,
-  Settings2,
   Sparkles,
-  Store,
   Sun,
   Trash2,
-  UserPlus,
-  Users,
-  X,
   XCircle,
 } from 'lucide-react';
 import { authFetch, getAuthHeaders, type ManualSessionUser } from '../lib/firebase';
@@ -66,6 +53,9 @@ import { AdminCreateWorkshopModal } from './AdminCreateWorkshopModal';
 import { AdminAgentsSection } from './AdminAgentsSection';
 import { AdminMapSection } from './AdminMapSection';
 import { AdminUpdatesSection } from './AdminUpdatesSection';
+import { AdminShell } from './admin/AdminShell';
+import { AdminOverviewSection } from './admin/AdminOverviewSection';
+import { sectionFromHash, type AdminSection } from './admin/adminSections';
 
 export interface ActiveSessionAccount {
   uid: string;
@@ -171,17 +161,6 @@ interface GeneratedCodeResult {
   emailed: boolean;
 }
 
-type AdminSection =
-  | 'overview'
-  | 'workshops'
-  | 'map'
-  | 'updates'
-  | 'agents'
-  | 'payments'
-  | 'codes'
-  | 'admins'
-  | 'security';
-
 interface AdminViewProps {
   lang: Lang;
   darkMode: boolean;
@@ -254,9 +233,23 @@ export function AdminView({
   onPinUpdated,
   onFeedback,
 }: AdminViewProps) {
-  const [section, setSection] = useState<AdminSection>('overview');
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [section, setSection] = useState<AdminSection>(() =>
+    typeof window === 'undefined' ? 'overview' : sectionFromHash(window.location.hash),
+  );
 
+  // Each screen keeps its own link: /admin#payments, /admin#workshops…
+  useEffect(() => {
+    const hash = section === 'overview' ? '' : `#${section}`;
+    if (window.location.hash !== hash) {
+      window.history.replaceState(null, '', `${window.location.pathname}${hash}`);
+    }
+  }, [section]);
+
+  useEffect(() => {
+    const follow = () => setSection(sectionFromHash(window.location.hash));
+    window.addEventListener('hashchange', follow);
+    return () => window.removeEventListener('hashchange', follow);
+  }, []);
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [loading, setLoading] = useState(false);
   const [errorCode, setErrorCode] = useState<number | null>(null);
@@ -1105,7 +1098,7 @@ export function AdminView({
 
   const copyAdminLink = async () => {
     try {
-      await navigator.clipboard.writeText(adminUrl);
+      await navigator.clipboard.writeText(`${adminUrl}${window.location.hash}`);
       setCopiedLink(true);
       onFeedback('Lien console copié.');
       window.setTimeout(() => setCopiedLink(false), 2000);
@@ -1113,33 +1106,6 @@ export function AdminView({
       onFeedback('Impossible de copier automatiquement.', true);
     }
   };
-
-  const navItems: Array<{
-    id: AdminSection;
-    label: string;
-    icon: React.ComponentType<{ className?: string }>;
-    count?: number;
-  }> = [
-    { id: 'overview', label: 'Vue d’ensemble', icon: LayoutDashboard },
-    {
-      id: 'workshops',
-      label: 'Ateliers',
-      icon: Store,
-      count: overview?.stats.totalWorkshops,
-    },
-    { id: 'map', label: 'Carte des ateliers', icon: Globe },
-    { id: 'updates', label: 'Mises à jour', icon: Megaphone },
-    { id: 'agents', label: 'Agents terrain', icon: UserPlus },
-    {
-      id: 'payments',
-      label: 'Paiements',
-      icon: ReceiptText,
-      count: pendingPayments.length > 0 ? pendingPayments.length : undefined,
-    },
-    { id: 'codes', label: 'Codes d’accès', icon: KeyRound },
-    { id: 'admins', label: 'Administrateurs', icon: Users },
-    { id: 'security', label: 'Outils & sécurité', icon: Settings2 },
-  ];
 
   // --- Unauthenticated or Forbidden Sign-in Shell ---
   if (!account || errorCode === 401 || errorCode === 403) {
@@ -1207,362 +1173,38 @@ export function AdminView({
   }
 
   return (
-    <div className="min-h-[100dvh] bg-[#f4f6f4] dark:bg-[#0b0f0d] text-[#101613] dark:text-[#f1f4f2] flex flex-col">
-      {/* Top Bar */}
-      <header className="sticky top-0 z-30 bg-[#f4f6f4]/95 dark:bg-[#0b0f0d]/95 backdrop-blur-md border-b border-[#dfe5e0] dark:border-[#232d28]">
-        <div className="w-full px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <button
-              type="button"
-              onClick={() => setMobileNavOpen(true)}
-              aria-label="Ouvrir le menu admin"
-              className="lg:hidden w-9 h-9 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] flex items-center justify-center"
-            >
-              <Menu className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={onBackToApp}
-              className="min-h-[38px] px-3 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs font-semibold text-[#101613] dark:text-[#f1f4f2] hover:bg-[#ebefec] dark:hover:bg-[#1e2722] flex items-center gap-1.5 shrink-0 whitespace-nowrap transition-colors"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span className="hidden sm:inline">Cahier</span>
-            </button>
-            <div className="min-w-0">
-              <h1 className="text-base sm:text-lg font-display font-semibold tracking-tight truncate">
-                Administration
-              </h1>
-              <p className="text-[11px] text-[#5b665f] dark:text-[#a9b5ae] truncate hidden sm:block">
-                {account.email}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => void loadOverview()}
-              className="min-h-[38px] px-3 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs font-semibold flex items-center gap-1.5 hover:bg-[#ebefec] dark:hover:bg-[#1e2722] whitespace-nowrap transition-colors"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">Actualiser</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => void copyAdminLink()}
-              aria-label="Copier le lien admin"
-              className="min-h-[38px] px-3 py-1.5 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-xs font-semibold hidden md:flex items-center gap-1.5 hover:bg-[#ebefec] dark:hover:bg-[#1e2722] whitespace-nowrap transition-colors"
-            >
-              {copiedLink ? (
-                <Check className="w-3.5 h-3.5 text-[#0f5c46] dark:text-[#36c18b]" />
-              ) : (
-                <Copy className="w-3.5 h-3.5" />
-              )}
-              <span>{copiedLink ? 'Copié' : 'Lien admin'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={onToggleDark}
-              aria-label="Changer de thème"
-              className="w-9 h-9 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-[#4e5953] dark:text-[#a9b5ae] flex items-center justify-center hover:bg-[#ebefec] dark:hover:bg-[#1e2722] transition-colors"
-            >
-              {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
-            <button
-              type="button"
-              onClick={() => void onSignOut()}
-              aria-label="Déconnexion"
-              className="w-9 h-9 rounded-xl border border-[#dfe5e0] dark:border-[#2a3630] bg-white dark:bg-[#131916] text-[#b92b27] dark:text-[#f27c75] hover:bg-[#fdf2f2] dark:hover:bg-[#2d1616] flex items-center justify-center transition-colors"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <div className="flex-1 flex w-full">
-        {/* Desktop Sidebar */}
-        <aside className="hidden lg:flex flex-col w-64 shrink-0 border-r border-[#dfe5e0] dark:border-[#232d28] bg-[#f4f6f4] dark:bg-[#0f1512] p-4 space-y-1">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = section === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setSection(item.id)}
-                className={`w-full min-h-[42px] px-3.5 py-2 rounded-xl text-sm font-medium flex items-center justify-between gap-2 transition-colors ${
-                  active
-                    ? 'bg-white dark:bg-[#1e2722] text-[#101613] dark:text-[#f1f4f2] font-semibold shadow-xs border border-[#dfe5e0] dark:border-[#2a3630]'
-                    : 'text-[#4e5953] dark:text-[#a9b5ae] hover:bg-[#e8ede9] dark:hover:bg-[#18201c] hover:text-[#101613] dark:hover:text-[#f1f4f2]'
-                }`}
-              >
-                <span className="flex items-center gap-2.5 truncate">
-                  <Icon
-                    className={`w-4 h-4 shrink-0 ${
-                      active
-                        ? 'text-[#8c641c] dark:text-[#d8b268]'
-                        : 'text-[#6c7770] dark:text-[#6c7770]'
-                    }`}
-                  />
-                  <span className="truncate">{item.label}</span>
-                </span>
-                {typeof item.count === 'number' && (
-                  <span
-                    className={`text-xs font-mono-num font-semibold ${
-                      item.id === 'payments' && item.count > 0
-                        ? 'text-[#9e6e1d] dark:text-[#dfb55b]'
-                        : 'text-[#6c7770] dark:text-[#89988f]'
-                    }`}
-                  >
-                    {item.count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </aside>
-
-        {/* Mobile Drawer Nav */}
-        {mobileNavOpen && (
-          <div
-            className="lg:hidden fixed inset-0 z-50 flex bg-[#0b0f0d]/55 backdrop-blur-[2px]"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) setMobileNavOpen(false);
-            }}
-          >
-            <div className="w-72 max-w-[82vw] h-full bg-[#f4f6f4] dark:bg-[#0f1512] border-r border-[#dfe5e0] dark:border-[#232d28] p-4 space-y-1.5">
-              <div className="flex items-center justify-between pb-3 mb-2 border-b border-[#dfe5e0] dark:border-[#232d28]">
-                <span className="text-sm font-display font-semibold">Menu administration</span>
-                <button
-                  type="button"
-                  onClick={() => setMobileNavOpen(false)}
-                  aria-label="Fermer le menu"
-                  className="w-8 h-8 rounded-lg border border-[#dfe5e0] dark:border-[#2a3630] flex items-center justify-center"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const active = section === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      setSection(item.id);
-                      setMobileNavOpen(false);
-                    }}
-                    className={`w-full min-h-[42px] px-3.5 py-2 rounded-xl text-sm flex items-center justify-between gap-2 ${
-                      active
-                        ? 'bg-white dark:bg-[#1e2722] text-[#101613] dark:text-[#f1f4f2] font-semibold border border-[#dfe5e0] dark:border-[#2a3630]'
-                        : 'text-[#4e5953] dark:text-[#a9b5ae]'
-                    }`}
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <Icon
-                        className={`w-4 h-4 ${
-                          active ? 'text-[#8c641c] dark:text-[#d8b268]' : ''
-                        }`}
-                      />
-                      <span>{item.label}</span>
-                    </span>
-                    {typeof item.count === 'number' && (
-                      <span className="text-xs font-mono-num font-semibold">{item.count}</span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Main Workspace (full width) */}
-        <main className="flex-1 min-w-0 w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-          {/* OVERVIEW SECTION */}
+    <>
+      <AdminShell
+        section={section}
+        onSelect={setSection}
+        counts={{
+          workshops: overview?.stats.totalWorkshops,
+          payments: pendingPayments.length,
+        }}
+        email={account.email}
+        loading={loading}
+        darkMode={darkMode}
+        linkCopied={copiedLink}
+        onRefresh={() => void loadOverview()}
+        onCopyLink={() => void copyAdminLink()}
+        onToggleDark={onToggleDark}
+        onSignOut={() => void onSignOut()}
+        onBack={onBackToApp}
+      >
           {section === 'overview' && (
-            <div className="space-y-6">
-              {/* Actionable pending payments alert */}
-              {pendingPayments.length > 0 && (
-                <div className="rounded-2xl border border-[#e3d4b5] dark:border-[#5f4920] bg-[#fbf6ea] dark:bg-[#241f14] px-5 py-4 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <AlertCircle className="w-5 h-5 text-[#9e6e1d] dark:text-[#dfb55b] shrink-0" />
-                    <div>
-                      <p className="text-sm font-semibold text-[#82550d] dark:text-[#e9cc86]">
-                        {pendingPayments.length} demande(s) d’abonnement en attente de validation
-                      </p>
-                      <p className="text-xs text-[#8c641c] dark:text-[#e3d4b5]">
-                        Vérifiez les dépôts MTN MoMo / Orange Money et activez les ateliers en un clic.
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setSection('payments')}
-                    className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs font-semibold whitespace-nowrap transition-colors"
-                  >
-                    Vérifier maintenant
-                  </button>
-                </div>
-              )}
-
-              {/* Header + single primary action */}
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-xl sm:text-2xl font-display font-semibold tracking-tight">
-                    Vue d’ensemble
-                  </h2>
-                  <p className="text-xs sm:text-sm text-[#5b665f] dark:text-[#a9b5ae]">
-                    Suivi des ateliers, abonnements et paiements.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setCreateWorkshopOpen(true)}
-                  className="min-h-[42px] px-4 py-2 rounded-xl bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs sm:text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Nouvel atelier</span>
-                </button>
-              </div>
-
-              {/* Unified 4-metric couture KPI strip */}
-              <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] grid grid-cols-2 xl:grid-cols-4 divide-y xl:divide-y-0 divide-x divide-[#e8ede9] dark:divide-[#1e2722] overflow-hidden">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setWorkshopStatusFilter('all');
-                    setSection('workshops');
-                  }}
-                  className="text-left p-5 hover:bg-[#f4f6f4] dark:hover:bg-[#19211d] transition-colors"
-                >
-                  <p className="text-xs font-medium uppercase tracking-wider text-[#6c7770] dark:text-[#89988f]">
-                    Ateliers inscrits
-                  </p>
-                  <p className="text-2xl sm:text-3xl font-semibold font-mono-num mt-1.5 text-[#101613] dark:text-[#f1f4f2]">
-                    {overview?.stats.totalWorkshops ?? 0}
-                  </p>
-                  <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae] mt-1 font-mono-num">
-                    {overview?.stats.totalOrders ?? 0} commandes
-                  </p>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setWorkshopStatusFilter('active');
-                    setSection('workshops');
-                  }}
-                  className="text-left p-5 hover:bg-[#f4f6f4] dark:hover:bg-[#19211d] transition-colors"
-                >
-                  <p className="text-xs font-medium uppercase tracking-wider text-[#6c7770] dark:text-[#89988f]">
-                    Abonnés actifs
-                  </p>
-                  <p className="text-2xl sm:text-3xl font-semibold font-mono-num mt-1.5 text-[#0f5c46] dark:text-[#36c18b]">
-                    {overview?.stats.activeCount ?? 0}
-                  </p>
-                  <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae] mt-1 font-mono-num">
-                    {overview?.stats.pinEnabledCount ?? 0} avec PIN
-                  </p>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setWorkshopStatusFilter('trial');
-                    setSection('workshops');
-                  }}
-                  className="text-left p-5 hover:bg-[#f4f6f4] dark:hover:bg-[#19211d] transition-colors"
-                >
-                  <p className="text-xs font-medium uppercase tracking-wider text-[#6c7770] dark:text-[#89988f]">
-                    Essai / Expirés
-                  </p>
-                  <p className="text-2xl sm:text-3xl font-semibold font-mono-num mt-1.5 text-[#101613] dark:text-[#f1f4f2]">
-                    {overview?.stats.trialCount ?? 0}
-                    <span className="text-base font-medium text-[#9e6e1d] dark:text-[#dfb55b]">
-                      {' '}
-                      / {overview?.stats.expiredCount ?? 0}
-                    </span>
-                  </p>
-                  <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae] mt-1 font-mono-num">
-                    Suspendus : {overview?.stats.suspendedCount ?? 0}
-                  </p>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSection('payments')}
-                  className="text-left p-5 hover:bg-[#f4f6f4] dark:hover:bg-[#19211d] transition-colors"
-                >
-                  <p className="text-xs font-medium uppercase tracking-wider text-[#6c7770] dark:text-[#89988f]">
-                    Revenus abonnements
-                  </p>
-                  <p className="text-xl sm:text-2xl font-semibold font-mono-num mt-1.5 text-[#8c641c] dark:text-[#d8b268]">
-                    {formatMoney(overview?.stats.totalSubscriptionRevenue ?? 0)}
-                  </p>
-                  <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae] mt-1">
-                    {pendingPayments.length} en attente
-                  </p>
-                </button>
-              </div>
-
-              {/* Recent Workshops Quick Access */}
-              <div className="rounded-2xl border border-[#dfe5e0] dark:border-[#232d28] bg-white dark:bg-[#131916] overflow-hidden">
-                <div className="px-5 py-4 border-b border-[#e8ede9] dark:border-[#1e2722] flex items-center justify-between gap-2">
-                  <h3 className="text-sm font-display font-semibold">Derniers ateliers inscrits</h3>
-                  <button
-                    type="button"
-                    onClick={() => setSection('workshops')}
-                    className="text-xs font-semibold text-[#8c641c] dark:text-[#d8b268] hover:underline"
-                  >
-                    Voir tous les ateliers →
-                  </button>
-                </div>
-                {(overview?.workshops ?? []).length === 0 ? (
-                  <p className="p-8 text-center text-xs text-[#6c7770] dark:text-[#89988f]">
-                    Aucun atelier inscrit pour le moment.
-                  </p>
-                ) : (
-                  <div className="divide-y divide-[#e8ede9] dark:divide-[#1e2722]">
-                    {(overview?.workshops ?? []).slice(0, 6).map((w) => {
-                      const st = workshopStatusText(w);
-                      return (
-                        <div
-                          key={w.id}
-                          className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 hover:bg-[#f4f6f4] dark:hover:bg-[#19211d] transition-colors"
-                        >
-                          <div className="min-w-0">
-                            <p className="text-sm font-semibold truncate">
-                              {w.atelierName || 'Atelier sans nom'}
-                            </p>
-                            <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae] truncate">
-                              {w.email}
-                              {w.recruitedByAgentName
-                                ? ` · Agent : ${w.recruitedByAgentName}`
-                                : ''}
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-3 shrink-0">
-                            <span className={`text-xs font-semibold ${st.tone}`}>
-                              {st.text}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => setSelectedWorkshopId(w.id)}
-                              className="min-h-[34px] px-3.5 py-1 rounded-lg bg-[#0f5c46] hover:bg-[#0b4a38] dark:bg-[#d8b268] dark:hover:bg-[#e5c27b] text-white dark:text-[#0b0f0d] text-xs font-semibold transition-colors"
-                            >
-                              Gérer
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
+            <AdminOverviewSection
+              stats={overview?.stats}
+              workshops={overview?.workshops ?? []}
+              pendingCount={pendingPayments.length}
+              statusOf={workshopStatusText}
+              onOpenSection={setSection}
+              onOpenWorkshops={(filter) => {
+                setWorkshopStatusFilter(filter);
+                setSection('workshops');
+              }}
+              onManage={setSelectedWorkshopId}
+              onCreate={() => setCreateWorkshopOpen(true)}
+            />
           )}
 
           {/* WORKSHOPS SECTION */}
@@ -1642,11 +1284,11 @@ export function AdminView({
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="border-b border-[#e8ede9] dark:border-[#1e2722] bg-[#f4f6f4] dark:bg-[#0d1310] text-[11px] font-semibold uppercase tracking-wider text-[#6c7770] dark:text-[#89988f]">
-                        <th className="py-3 px-4">Atelier &amp; contact</th>
-                        <th className="py-3 px-4">Statut &amp; échéance</th>
-                        <th className="py-3 px-4">Activité</th>
-                        <th className="py-3 px-4">Origine / PIN</th>
-                        <th className="py-3 px-4 text-right">Actions</th>
+                        <th className="py-3 px-2 md:px-4">Atelier &amp; contact</th>
+                        <th className="py-3 px-2 md:px-4">Statut &amp; échéance</th>
+                        <th className="hidden md:table-cell py-3 px-2 md:px-4">Activité</th>
+                        <th className="hidden md:table-cell py-3 px-2 md:px-4">Origine / PIN</th>
+                        <th className="py-3 px-2 md:px-4 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#e8ede9] dark:divide-[#1e2722] text-sm">
@@ -1673,11 +1315,11 @@ export function AdminView({
                               key={w.id}
                               className="hover:bg-[#f4f6f4] dark:hover:bg-[#19211d] transition-colors"
                             >
-                              <td className="py-3.5 px-4">
+                              <td className="py-3.5 px-2 md:px-4">
                                 <p className="font-semibold text-[#101613] dark:text-[#f1f4f2]">
                                   {w.atelierName || 'Atelier sans nom'}
                                 </p>
-                                <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae]">
+                                <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae] break-all md:break-normal">
                                   {w.email}
                                   {w.atelierPhone
                                     ? ` · ${formatPhoneDisplay(w.atelierPhone)}`
@@ -1692,7 +1334,7 @@ export function AdminView({
                                 )}
                               </td>
 
-                              <td className="py-3.5 px-4">
+                              <td className="py-3.5 px-2 md:px-4">
                                 <p className={`text-xs font-semibold ${st.tone}`}>
                                   {st.text}
                                 </p>
@@ -1708,14 +1350,14 @@ export function AdminView({
                                 )}
                               </td>
 
-                              <td className="py-3.5 px-4 text-xs font-mono-num">
+                              <td className="hidden md:table-cell py-3.5 px-2 md:px-4 text-xs font-mono-num">
                                 <p className="font-semibold">{w.ordersCount} cmd</p>
                                 <p className="text-[#6c7770] dark:text-[#89988f]">
                                   {w.employeesCount ?? 0} employé(s)
                                 </p>
                               </td>
 
-                              <td className="py-3.5 px-4 text-xs">
+                              <td className="hidden md:table-cell py-3.5 px-2 md:px-4 text-xs">
                                 <p className="font-medium text-[#101613] dark:text-[#f1f4f2]">
                                   {w.recruitedByAgentName
                                     ? `Agent : ${w.recruitedByAgentName}`
@@ -1726,7 +1368,7 @@ export function AdminView({
                                 </p>
                               </td>
 
-                              <td className="py-3.5 px-4">
+                              <td className="py-3.5 px-2 md:px-4">
                                 <div className="flex items-center justify-end gap-1.5">
                                   {waHref && (
                                     <a
@@ -2629,8 +2271,7 @@ export function AdminView({
               </div>
             </div>
           )}
-        </main>
-      </div>
+      </AdminShell>
 
       {/* Workshop Management Slide-Over Drawer */}
       <AdminWorkshopDrawer
@@ -2655,6 +2296,6 @@ export function AdminView({
         onClose={() => setCreateWorkshopOpen(false)}
         onCreate={handleCreateWorkshop}
       />
-    </div>
+    </>
   );
 }
