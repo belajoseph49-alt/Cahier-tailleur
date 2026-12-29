@@ -5,6 +5,7 @@ export const ADMIN_SECTIONS = [
   'updates',
   'agents',
   'payments',
+  'finance',
   'codes',
   'admins',
   'security',

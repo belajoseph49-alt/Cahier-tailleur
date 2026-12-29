@@ -18,6 +18,7 @@ import {
   UserPlus,
   Users,
   X,
+  Wallet,
 } from 'lucide-react';
 import type { AdminSection } from './adminSections';
 
@@ -39,7 +40,10 @@ const NAV_GROUPS: ReadonlyArray<{ title: string; items: NavItem[] }> = [
   },
   {
     title: 'Argent',
-    items: [{ id: 'payments', label: 'Paiements', icon: ReceiptText }],
+    items: [
+      { id: 'payments', label: 'Paiements', icon: ReceiptText },
+      { id: 'finance', label: 'Finance du mois', icon: Wallet },
+    ],
   },
   {
     title: 'Réglages',

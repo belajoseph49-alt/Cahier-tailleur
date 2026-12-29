@@ -1,3 +1,4 @@
+import { AdminFinanceSection } from './admin/AdminFinanceSection';
 import { AdminPaymentLedger } from './admin/AdminPaymentLedger';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -1428,6 +1429,8 @@ export function AdminView({
               refreshSignal={agentRefreshSignal}
             />
           )}
+
+          {section === 'finance' && <AdminFinanceSection onFeedback={onFeedback} />}
 
           {/* PAYMENTS SECTION */}
           {section === 'payments' && (

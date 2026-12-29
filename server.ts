@@ -113,6 +113,8 @@ import {
   verifyFieldAgentLogin,
   type AgentSessionIdentity,
 } from './src/db/fieldAgents.ts';
+import { addExpense, getMonthFinance, recordAgentPay } from './src/db/finance.ts';
+import { isMonthKey, parseExpense } from './src/utils/finance.ts';
 import {
   DEFAULT_APK_FILENAME,
   isSafePublicHttpsUrl,
@@ -1823,6 +1825,48 @@ app.post('/api/admin/maintenance/cleanup', requireAuth, requireAdmin, async (_re
   } catch (error) {
     console.error('POST /api/admin/maintenance/cleanup failed:', error);
     res.status(500).json({ error: 'Impossible de nettoyer les sessions et codes expirés.' });
+  }
+});
+
+// ---------- Admin monthly accounts ----------
+
+app.get('/api/admin/finance', requireAuth, requireAdmin, async (req, res) => {
+  const month = req.query.month;
+  if (!isMonthKey(month)) return res.status(400).json({ error: 'Mois invalide.' });
+  try {
+    res.json(await getMonthFinance(month));
+  } catch (error) {
+    console.error('GET /api/admin/finance failed:', error);
+    res.status(500).json({ error: 'Impossible de charger les comptes.' });
+  }
+});
+
+app.post('/api/admin/finance/expenses', requireAuth, requireAdmin, async (req: AuthRequest, res) => {
+  const parsed = parseExpense(req.body);
+  if (parsed.ok === false) return res.status(400).json({ error: parsed.error });
+  try {
+    await addExpense(parsed.value, req.user?.email ?? '');
+    res.status(201).json({ ok: true });
+  } catch (error) {
+    console.error('POST /api/admin/finance/expenses failed:', error);
+    res.status(500).json({ error: 'Impossible d’enregistrer la dépense.' });
+  }
+});
+
+app.post('/api/admin/finance/agent-pay', requireAuth, requireAdmin, async (req: AuthRequest, res) => {
+  const { agentId, month } = req.body ?? {};
+  if (!Number.isInteger(agentId) || !isMonthKey(month)) {
+    return res.status(400).json({ error: 'Demande invalide.' });
+  }
+  try {
+    const outcome = await recordAgentPay(agentId, month, req.user?.email ?? '');
+    if (outcome === 'recorded') return res.status(201).json({ ok: true });
+    res.status(409).json({
+      error: outcome === 'already_paid' ? 'Cet agent est déjà noté comme payé.' : 'Rien à payer pour ce mois.',
+    });
+  } catch (error) {
+    console.error('POST /api/admin/finance/agent-pay failed:', error);
+    res.status(500).json({ error: 'Impossible de noter la paie.' });
   }
 });
 
