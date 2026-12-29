@@ -45,7 +45,9 @@ import {
   type TailorOrder,
 } from '../utils/tailor';
 
-type ToolTab = 'agenda' | 'finance' | 'stock' | 'team';
+type ToolTab = 'agenda' | 'finance' | 'stock' | 'team' | 'yardage';
+
+import { YardageView } from './YardageView';
 
 interface AtelierToolsViewProps {
   lang: Lang;
@@ -166,11 +168,6 @@ export function AtelierToolsView({
   );
   const [selectedDayISO, setSelectedDayISO] = useState(todayISO);
 
-  // Yardage calculator state
-  const [calcGarment, setCalcGarment] = useState<GarmentYardageId>('grand_boubou');
-  const [calcSize, setCalcSize] = useState<GarmentSize>('L');
-  const [calcWidth, setCalcWidth] = useState<115 | 150>(150);
-
   // Expense form state
   const [expLabel, setExpLabel] = useState('');
   const [expCat, setExpCat] = useState<ExpenseCategory>('fil_mercerie');
@@ -221,10 +218,6 @@ export function AtelierToolsView({
     [stockItems],
   );
 
-  const yardage = useMemo(
-    () => estimateFabricLength(calcGarment, calcSize, calcWidth),
-    [calcGarment, calcSize, calcWidth],
-  );
 
   // Build monthly calendar grid (Monday-first)
   const calendarData = useMemo(() => {
@@ -372,6 +365,7 @@ export function AtelierToolsView({
       badge: payroll.length || undefined,
       badgeTone: 'neutral',
     },
+    { id: 'yardage', label: 'Métrage', icon: Ruler, anim: 'fx-ico-ruler', sound: 'pop' },
   ];
 
   const activeCurrency = getActiveCurrency();
@@ -616,115 +610,11 @@ export function AtelierToolsView({
               </div>
             </div>
 
-            {/* Fabric Yardage Calculator */}
-            <div className="xl:col-span-5 rounded-3xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-4 sm:p-5 shadow-xs space-y-4">
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#f7f1e3] dark:bg-[#262116] border border-[#e3d4b5] dark:border-[#4b3e24] flex items-center justify-center text-[#a87e34] dark:text-[#d8b268] shrink-0">
-                  <Ruler className="w-5 h-5 fx-ico-ruler" />
-                </div>
-                <div>
-                  <h3 className="font-display text-base sm:text-lg font-semibold text-[#17221e] dark:text-[#f1f4f2]">
-                    {ta(lang, 'yardageCalcTitle')}
-                  </h3>
-                  <p className="text-xs text-[#5b665f] dark:text-[#a9b5ae]">
-                    {ta(lang, 'calcSubtitle')}
-                  </p>
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                <label className="block space-y-1 text-xs font-semibold text-[#3b4741] dark:text-[#c7d2cb]">
-                  <span>{ta(lang, 'calcModelLabel')}</span>
-                  <select
-                    value={calcGarment}
-                    onChange={(e) => setCalcGarment(e.target.value as GarmentYardageId)}
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#e9e3d7] dark:border-[#2a3630] bg-[#fcfaf6] dark:bg-[#0d1310] text-sm text-[#17221e] dark:text-[#f1f4f2]"
-                  >
-                    {YARDAGE_GARMENT_IDS.map((id) => (
-                      <option key={id} value={id}>
-                        {ta(lang, `garment_${id}` as AtelierKey)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <div className="space-y-1">
-                  <span className="block text-xs font-semibold text-[#3b4741] dark:text-[#c7d2cb]">
-                    {ta(lang, 'calcSizeLabel')}
-                  </span>
-                  <div className="grid grid-cols-5 gap-1.5">
-                    {GARMENT_SIZES.map((sz) => (
-                      <button
-                        key={sz}
-                        type="button"
-                        data-sound="pop"
-                        onClick={() => setCalcSize(sz)}
-                        className={`min-h-[38px] rounded-xl border text-xs font-bold cursor-pointer transition-colors ${
-                          calcSize === sz
-                            ? 'bg-[#14382c] border-[#14382c] text-white dark:bg-[#d8b268] dark:border-[#d8b268] dark:text-[#0b0f0d]'
-                            : 'bg-[#fcfaf6] border-[#e9e3d7] text-[#4e5953] dark:bg-[#0d1310] dark:border-[#2a3630] dark:text-[#a9b5ae]'
-                        }`}
-                      >
-                        {sz}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <span className="block text-xs font-semibold text-[#3b4741] dark:text-[#c7d2cb]">
-                    {ta(lang, 'calcWidthLabel')}
-                  </span>
-                  <div className="grid grid-cols-2 gap-2">
-                    {([115, 150] as const).map((w) => (
-                      <button
-                        key={w}
-                        type="button"
-                        data-sound="pop"
-                        onClick={() => setCalcWidth(w)}
-                        className={`min-h-[38px] rounded-xl border text-xs font-semibold font-mono-num cursor-pointer transition-colors ${
-                          calcWidth === w
-                            ? 'bg-[#14382c] border-[#14382c] text-white dark:bg-[#d8b268] dark:border-[#d8b268] dark:text-[#0b0f0d]'
-                            : 'bg-[#fcfaf6] border-[#e9e3d7] text-[#4e5953] dark:bg-[#0d1310] dark:border-[#2a3630] dark:text-[#a9b5ae]'
-                        }`}
-                      >
-                        {w} cm
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2.5 pt-2">
-                <div className="rounded-2xl bg-[#ebf4f0] dark:bg-[#10241c] border border-[#c5e2d5] dark:border-[#1f4f3c] p-3 text-center">
-                  <p className="font-mono-num text-xl font-bold text-[#14382c] dark:text-[#36c18b] ltr-num">
-                    {yardage.meters} m
-                  </p>
-                  <p className="text-[11px] font-medium text-[#4e5953] dark:text-[#a9b5ae]">
-                    {ta(lang, 'unitMeters')}
-                  </p>
-                </div>
-                <div className="rounded-2xl bg-[#fbf6ea] dark:bg-[#241f14] border border-[#e3d4b5] dark:border-[#4b3e24] p-3 text-center">
-                  <p className="font-mono-num text-xl font-bold text-[#8c641c] dark:text-[#d8b268] ltr-num">
-                    {yardage.yards} yd
-                  </p>
-                  <p className="text-[11px] font-medium text-[#4e5953] dark:text-[#a9b5ae]">
-                    {ta(lang, 'unitYards')}
-                  </p>
-                </div>
-                <div className="rounded-2xl bg-[#faf7f2] dark:bg-[#0d1310] border border-[#e9e3d7] dark:border-[#2a3630] p-3 text-center">
-                  <p className="font-mono-num text-xl font-bold text-[#17221e] dark:text-[#f1f4f2] ltr-num">
-                    {yardage.pagnes}
-                  </p>
-                  <p className="text-[11px] font-medium text-[#4e5953] dark:text-[#a9b5ae]">
-                    {yardage.pagnes > 1 ? ta(lang, 'unitPagnes') : ta(lang, 'unitPagne')}
-                  </p>
-                </div>
-              </div>
-            </div>
           </div>
         </div>
       )}
+
+      {activeTab === 'yardage' && <YardageView />}
 
       {/* ── EXPENSES, NET PROFIT & CSV EXPORTS ── */}
       {activeTab === 'finance' && (

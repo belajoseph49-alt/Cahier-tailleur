@@ -87,6 +87,8 @@ export interface MobileMoneyReceiptDTO {
   matchedPaymentId: string | null;
   receivedAt: string;
   matchedAt: string | null;
+  /** Sent to administrators only. */
+  rawMessage?: string;
 }
 
 function serializeReceipt(
@@ -121,7 +123,7 @@ export async function listMobileMoneyReceipts(limit = 40): Promise<MobileMoneyRe
     .from(mobileMoneyReceipts)
     .orderBy(desc(mobileMoneyReceipts.receivedAt))
     .limit(safeLimit);
-  return rows.map(serializeReceipt);
+  return rows.map((row) => ({ ...serializeReceipt(row), rawMessage: row.rawMessage }));
 }
 
 export type IngestAdminSmsResult =

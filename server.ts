@@ -2392,7 +2392,7 @@ app.get(
   requireAdmin,
   async (_req, res) => {
     try {
-      const receipts = await listMobileMoneyReceipts(40);
+      const receipts = await listMobileMoneyReceipts(100);
       res.json({ receipts });
     } catch (error) {
       console.error('GET /api/admin/mobile-money/receipts failed:', error);
@@ -2446,7 +2446,7 @@ app.post(
         );
       }
 
-      const receipts = await listMobileMoneyReceipts(40);
+      const receipts = await listMobileMoneyReceipts(100);
       res.json({ result, receipts });
     } catch (error) {
       console.error('POST /api/admin/mobile-money/ingest-sms failed:', error);

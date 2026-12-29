@@ -1,3 +1,4 @@
+import { AdminPaymentLedger } from './admin/AdminPaymentLedger';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
@@ -94,6 +95,7 @@ interface AdminMobileMoneyReceipt {
   matchedPaymentId: string | null;
   receivedAt: string;
   matchedAt: string | null;
+  rawMessage?: string;
 }
 
 interface AdminMember {
@@ -1734,65 +1736,14 @@ export function AdminView({
                 </form>
 
                 <div className="pt-3 border-t border-[#efeae0] dark:border-[#1e2722] space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-semibold text-[#4e5953] dark:text-[#a9b5ae]">
-                      Derniers reçus SMS ({mmReceipts.length})
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => void loadMobileMoneyReceipts()}
-                      className="text-xs font-semibold text-[#14382c] dark:text-[#36c18b] hover:underline"
-                    >
-                      Actualiser
-                    </button>
-                  </div>
-                  {mmReceipts.length === 0 ? (
-                    <p className="text-xs text-[#6c7770] dark:text-[#89988f] py-1">
-                      Aucun SMS Mobile Money reçu pour le moment.
-                    </p>
-                  ) : (
-                    <div className="divide-y divide-[#efeae0] dark:divide-[#1e2722] max-h-60 overflow-y-auto">
-                      {mmReceipts.slice(0, 15).map((r) => (
-                        <div
-                          key={r.id}
-                          className="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
-                        >
-                          <div className="min-w-0 space-y-0.5">
-                            <p className="font-semibold text-[#17221e] dark:text-[#f1f4f2] font-mono-num ltr-num">
-                              {r.provider === 'orange_money' ? 'Orange' : 'MTN'} · {r.transactionId}
-                            </p>
-                            <p className="text-[11px] text-[#6c7770] dark:text-[#89988f]">
-                              {r.senderPhone ? `De ${r.senderPhone} · ` : ''}
-                              {formatDateTime(r.receivedAt)}
-                              {r.matchedPlan
-                                ? ` · ${t('fr', getSubscriptionPlan(r.matchedPlan).labelKey)}`
-                                : ' · Montant non standard'}
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-2.5 shrink-0">
-                            <span className="font-mono-num font-bold ltr-num">
-                              {formatMoney(r.amount)}
-                            </span>
-                            <span
-                              className={`text-[11px] font-semibold ${
-                                r.status === 'matched'
-                                  ? 'text-[#14382c] dark:text-[#36c18b]'
-                                  : r.status === 'ignored'
-                                    ? 'text-[#6c7770]'
-                                    : 'text-[#9e6e1d] dark:text-[#d8b268]'
-                              }`}
-                            >
-                              {r.status === 'matched'
-                                ? 'Apparié'
-                                : r.status === 'ignored'
-                                  ? 'Ignoré'
-                                  : 'En attente'}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => void loadMobileMoneyReceipts()}
+                    className="text-xs font-semibold text-[#14382c] dark:text-[#36c18b] hover:underline"
+                  >
+                    Actualiser
+                  </button>
+                  <AdminPaymentLedger receipts={mmReceipts} />
                 </div>
               </div>
 
