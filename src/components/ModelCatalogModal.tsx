@@ -22,6 +22,7 @@ import {
   type ModelCategoryId,
   type SavedModelItem,
 } from '../utils/modelBank';
+import { ModelViewer, type ViewedModel } from './ModelViewer';
 import {
   loadImageUrlToDataUrl,
   REAL_LOOKBOOK_MODELS,
@@ -138,6 +139,7 @@ export function ModelCatalogModal({
   const [webSearchedOnce, setWebSearchedOnce] = useState(false);
   const [webRateLimited, setWebRateLimited] = useState(false);
   const [webError, setWebError] = useState<string | null>(null);
+  const [viewed, setViewed] = useState<ViewedModel | null>(null);
   const [failedImgIds, setFailedImgIds] = useState<Record<string, boolean>>({});
 
   // Pre-filter local real lookbook photos
@@ -519,7 +521,14 @@ export function ModelCatalogModal({
                       >
                         <button
                           type="button"
-                          onClick={() => void handlePickRealLookbook(model)}
+                          onClick={() =>
+                            setViewed({
+                              src: model.imageUrl,
+                              title: label,
+                              onChoose: () => void handlePickRealLookbook(model),
+                              onShare: () => void handleShareRealLookbook(model, 'native'),
+                            })
+                          }
                           disabled={isBusy}
                           className="group relative aspect-[3/4] w-full bg-[#e9eeea] dark:bg-[#1b241f] overflow-hidden cursor-pointer"
                         >
@@ -660,7 +669,15 @@ export function ModelCatalogModal({
                       >
                         <button
                           type="button"
-                          onClick={() => void handleImportWebResult(item, 'select')}
+                          onClick={() =>
+                            setViewed({
+                              src: item.thumbUrl,
+                              title: item.title,
+                              onChoose: () => void handleImportWebResult(item, 'select'),
+                              onShare: () => void handleImportWebResult(item, 'share'),
+                              onKeep: () => void handleImportWebResult(item, 'save'),
+                            })
+                          }
                           disabled={isBusy}
                           className="group relative aspect-[3/4] w-full bg-[#e9eeea] dark:bg-[#1b241f] overflow-hidden cursor-pointer"
                         >
@@ -782,10 +799,17 @@ export function ModelCatalogModal({
                   >
                     <button
                       type="button"
-                      onClick={() => {
-                        onSelectModel(item.imageDataUrl, item.label);
-                        onClose();
-                      }}
+                      onClick={() =>
+                        setViewed({
+                          src: item.imageDataUrl,
+                          title: item.label,
+                          onChoose: () => {
+                            onSelectModel(item.imageDataUrl, item.label);
+                            onClose();
+                          },
+                          onShare: () => void handleShareSaved(item, 'native'),
+                        })
+                      }
                       className="aspect-[3/4] w-full bg-[#eef3ef] dark:bg-[#1b241f] overflow-hidden cursor-pointer"
                     >
                       <img
@@ -846,6 +870,7 @@ export function ModelCatalogModal({
             ))}
         </div>
       </div>
+      {viewed && <ModelViewer model={viewed} onClose={() => setViewed(null)} />}
     </div>
   );
 }

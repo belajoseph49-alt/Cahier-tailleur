@@ -1,4 +1,5 @@
 import { AdminFinanceSection } from './admin/AdminFinanceSection';
+import { AdminSecurityPanels } from './admin/AdminSecurityPanels';
 import { AdminPaymentLedger } from './admin/AdminPaymentLedger';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -2143,6 +2144,7 @@ export function AdminView({
           {/* SECURITY & MAINTENANCE SECTION */}
           {section === 'security' && (
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+              <AdminSecurityPanels onFeedback={onFeedback} />
               {/* Maintenance & Cleanup (clean, no noisy telemetry) */}
               <div className="rounded-2xl border border-[#e9e3d7] dark:border-[#232d28] bg-white dark:bg-[#131916] p-5 sm:p-6 space-y-5">
                 <div className="flex items-start justify-between gap-3">

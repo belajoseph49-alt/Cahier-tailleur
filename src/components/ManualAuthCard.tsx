@@ -859,8 +859,9 @@ export function ManualAuthCard({
                     // ignore
                   }
                 }
-                void onGoogleSignIn().catch(() => {
-                  setError(ts(lang, 'authGoogleFailedErr'));
+                void onGoogleSignIn().catch((cause: { code?: string } | null) => {
+                  const code = cause?.code ? ` (${cause.code})` : '';
+                  setError(`${ts(lang, 'authGoogleFailedErr')}${code}`);
                 });
               }}
               className="w-full min-h-[48px] px-6 py-2.5 rounded-xl border border-[#e2dbcd] dark:border-[#2a3630] bg-white hover:bg-[#f6f8f6] dark:bg-[#19211d] dark:hover:bg-[#212b26] text-[#17221e] dark:text-[#f1f4f2] text-sm font-semibold flex items-center justify-center gap-2.5 shadow-xs transition-all whitespace-nowrap cursor-pointer"

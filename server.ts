@@ -114,6 +114,7 @@ import {
   type AgentSessionIdentity,
 } from './src/db/fieldAgents.ts';
 import { addExpense, getMonthFinance, recordAgentPay } from './src/db/finance.ts';
+import { disconnectDevice, listAdminActions, listConnectedDevices, logAdminAction } from './src/db/adminSecurity.ts';
 import { isMonthKey, parseExpense } from './src/utils/finance.ts';
 import {
   DEFAULT_APK_FILENAME,
@@ -230,6 +231,18 @@ app.use('/api', (req, res, next) => {
 });
 
 app.use(express.json({ limit: '4mb' }));
+
+// Journal: every change an administrator made successfully.
+app.use('/api/admin', (req: AuthRequest, res, next) => {
+  if (req.method === 'GET' || req.method === 'OPTIONS') return next();
+  const action = `${req.method} ${req.path}`;
+  res.on('finish', () => {
+    const email = req.user?.email;
+    if (!email || res.statusCode >= 400) return;
+    logAdminAction(email, action).catch((error) => console.error('admin journal failed:', error));
+  });
+  next();
+});
 
 // Simple in-memory sliding-window rate limiter for auth endpoints
 const authRateBuckets = new Map<string, { count: number; resetAt: number }>();
@@ -1825,6 +1838,38 @@ app.post('/api/admin/maintenance/cleanup', requireAuth, requireAdmin, async (_re
   } catch (error) {
     console.error('POST /api/admin/maintenance/cleanup failed:', error);
     res.status(500).json({ error: 'Impossible de nettoyer les sessions et codes expirés.' });
+  }
+});
+
+// ---------- Admin security: journal and signed-in devices ----------
+
+app.get('/api/admin/security/journal', requireAuth, requireAdmin, async (_req, res) => {
+  try {
+    res.json({ items: await listAdminActions() });
+  } catch (error) {
+    console.error('GET /api/admin/security/journal failed:', error);
+    res.status(500).json({ error: 'Impossible de lire le journal.' });
+  }
+});
+
+app.get('/api/admin/security/devices', requireAuth, requireAdmin, async (_req, res) => {
+  try {
+    res.json({ items: await listConnectedDevices() });
+  } catch (error) {
+    console.error('GET /api/admin/security/devices failed:', error);
+    res.status(500).json({ error: 'Impossible de lire les appareils.' });
+  }
+});
+
+app.delete('/api/admin/security/devices/:id', requireAuth, requireAdmin, async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'Appareil invalide.' });
+  try {
+    if (!(await disconnectDevice(id))) return res.status(404).json({ error: 'Appareil déjà déconnecté.' });
+    res.json({ ok: true });
+  } catch (error) {
+    console.error('DELETE /api/admin/security/devices failed:', error);
+    res.status(500).json({ error: 'Impossible de déconnecter cet appareil.' });
   }
 });
 

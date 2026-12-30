@@ -3,6 +3,7 @@ import { Camera, Loader2, Shirt, Sparkles, X } from 'lucide-react';
 import { authFetch } from '../lib/firebase';
 import { compressImageFileToDataUrl } from '../utils/modelBank';
 import { t, type Lang } from '../utils/tailor';
+import { SilhouetteEstimate } from './SilhouetteEstimate';
 
 interface TryOnModalProps {
   clientName: string;
@@ -108,6 +109,7 @@ export function TryOnModal({ clientName, lang, onClose }: TryOnModalProps) {
           {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : <Sparkles className="w-5 h-5" />}
           <span>{busy ? t(lang, 'Un instant…') : t(lang, 'Habiller')}</span>
         </button>
+        <SilhouetteEstimate />
         {error && <p role="alert" className="text-sm text-[#b92b27]">{error}</p>}
         {result && (
           <>

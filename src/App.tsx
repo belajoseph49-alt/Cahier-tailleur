@@ -2112,7 +2112,8 @@ export default function App() {
         showToast(ts(lang, 'authApkGoogleHint'), true);
         return;
       }
-      showToast(ts(lang, 'authGoogleFailedErr'), true);
+      // The sign-in window sits above the toasts: it shows the failure itself.
+      throw error;
     }
   };
 
