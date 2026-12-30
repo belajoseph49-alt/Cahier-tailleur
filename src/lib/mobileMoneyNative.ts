@@ -23,9 +23,12 @@ interface MobileMoneySmsPluginInterface {
 
 const MobileMoneySms = registerPlugin<MobileMoneySmsPluginInterface>('MobileMoneySms');
 
+// Android refuses to install a downloaded APK that asks for SMS access, so the public
+// app does not declare it: payment messages are pasted by hand instead.
+const SMS_READING_IN_BUILD = false;
+
 export function isNativeAndroidSmsSupported(): boolean {
-  // Needs READ_SMS / RECEIVE_SMS in the manifest; the browser and iPhone have neither.
-  return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
+  return SMS_READING_IN_BUILD && Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
 }
 
 export async function ensureNativeSmsPermission(): Promise<boolean> {

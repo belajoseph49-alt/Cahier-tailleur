@@ -1687,7 +1687,7 @@ export function AdminView({
                     </div>
                   ) : (
                     <span className="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-[#faf7f2] dark:bg-[#1a241f] text-[#5b665f] dark:text-[#a9b5ae] shrink-0">
-                      Écoute auto disponible dans l’APK Android
+                      Collez le SMS reçu pour valider le paiement
                     </span>
                   )}
                 </div>
