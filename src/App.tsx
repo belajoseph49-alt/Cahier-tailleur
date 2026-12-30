@@ -3022,6 +3022,7 @@ export default function App() {
             <RegistrationNotice
               lang={lang}
               signedIn={Boolean(user)}
+              email={user?.email}
               settings={paymentSettings}
               onAction={() => (user ? setTab('subscription') : setAuthModalOpen(true))}
             />

@@ -4,12 +4,13 @@ import { formatMoney, REGISTRATION_FEE } from '../utils/tailor';
 interface RegistrationNoticeProps {
   lang: Lang;
   signedIn: boolean;
+  email?: string | null;
   settings: Pick<PaymentSettings, 'mtnNumber' | 'orangeNumber'>;
   onAction: () => void;
 }
 
 /** Shown until the account exists and its sign-up fee is paid. */
-export function RegistrationNotice({ lang, signedIn, settings, onAction }: RegistrationNoticeProps) {
+export function RegistrationNotice({ lang, signedIn, email, settings, onAction }: RegistrationNoticeProps) {
   const fee = formatMoney(REGISTRATION_FEE);
   const english = lang === 'en';
   const title = english ? `Sign-up ${fee}: 1 month free` : `Inscription ${fee} : 1 mois gratuit`;
@@ -29,6 +30,12 @@ export function RegistrationNotice({ lang, signedIn, settings, onAction }: Regis
 
   return (
     <div className="max-w-xl mx-auto w-full rounded-3xl bg-white dark:bg-[#131916] border border-[#e9e3d7] dark:border-[#232d28] p-4 space-y-3">
+      {signedIn && (
+        <div role="status" className="rounded-2xl bg-[#e7f6ee] dark:bg-[#16261f] text-[#0f5c3f] dark:text-[#36c18b] p-3 text-center">
+          <p className="text-base font-bold">{english ? '✅ Your account is created' : '✅ Votre compte est créé'}</p>
+          {email && <p className="text-sm break-all">{email}</p>}
+        </div>
+      )}
       <div className="rounded-3xl bg-[#14382c] text-white p-4 text-center">
         <p className="text-base font-bold">{title}</p>
       </div>
